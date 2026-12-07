@@ -1,6 +1,5 @@
 local mod	= DBM:NewMod("IronCouncil", "DBM-Ulduar")
 local L		= mod:GetLocalizedStrings()
-DBM_COMMON_L = {}
 local CL = DBM_COMMON_L
 
 mod:SetRevision("20210501003000")

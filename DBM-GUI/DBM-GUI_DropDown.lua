@@ -60,6 +60,7 @@ end
 _G[tabFrame1:GetName() .. "Bottom"]:SetVertexColor(1, 1, 1)
 tabFrame1:Hide()
 tabFrame1:SetFrameStrata("TOOLTIP")
+tabFrame1:SetClampedToScreen(true)
 tabFrame1.offset = 0
 tabFrame1:SetBackdrop({
 	bgFile		="Interface\\ChatFrame\\ChatFrameBackground",
