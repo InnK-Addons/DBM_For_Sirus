@@ -53,7 +53,7 @@ local function replaceSpellLinks(id)
 	return ("|cff71d5ff|Hspell:%d|h%s|h|r"):format(spellId, spellName)
 end
 
-local tabFrame1 = CreateFrame("Frame", "DBM_GUI_DropDown", _G["DBM_GUI_OptionsFrame"], "OptionsFrameListTemplate")
+local tabFrame1 = CreateFrame("Frame", "DBM_GUI_DropDown", UIParent, "OptionsFrameListTemplate")
 for _, button in ipairs(tabFrame1.buttons) do
 	button:Hide()
 end
@@ -138,7 +138,7 @@ _G[button:GetName() .. "Check"]:Hide()
 	if i == 1 then
 		button:SetPoint("TOPLEFT", tabFrame1, "TOPLEFT", 11, -4) -- VERIFY
 	else
-		button:SetPoint("TOPLEFT", tabFrame1.buttons[i - 1]:GetName(), "BOTTOMLEFT")
+		button:SetPoint("TOPLEFT", tabFrame1.buttons[i - 1], "BOTTOMLEFT")
 	end
 	button:SetScript("OnEnter", function(self)
 		_G[self:GetName() .. "Highlight"]:Show()
