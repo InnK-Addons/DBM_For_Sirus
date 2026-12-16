@@ -34,9 +34,6 @@
 					ToggleDropDownMenu(1, nil, DBMLichKingMenu, "DBMLichKingMenu", 30, 50)
 				end
 			</OnMouseUp>
-			<OnShow>
-				DBM:GetModByName("LichKing"):CreateFrame()
-			</OnShow>
 		</Scripts>
 	</Frame>
 	<Frame name="DBMLichKingMenu" parent="DBMLichKingFrameDrag" inherits="UIDropDownMenuTemplate" id="1" hidden="true">
@@ -168,6 +165,7 @@
 			<OnMouseUp>
 				self.moving = false
 				DBMLichKingFrameDrag:StopMovingOrSizing()
+				DBM:GetModByName("LichKing"):SaveFramePosition()
 				if button == "RightButton" then
 					UIDropDownMenu_Initialize(DBMLichKingMenu, DBM:GetModByName("LichKing").InitializeMenu, "MENU")
 					ToggleDropDownMenu(1, nil, DBMLichKingMenu, "DBMLichKingMenu", 30, 50)
@@ -176,6 +174,7 @@
 			<OnHide>
 				if self.moving then
 					DBMLichKingFrameDrag:StopMovingOrSizing()
+					DBM:GetModByName("LichKing"):SaveFramePosition()
 					self.moving = false
 				end
 			</OnHide>

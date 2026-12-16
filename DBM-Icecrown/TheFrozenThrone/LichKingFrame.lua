@@ -63,7 +63,8 @@ local function createBarFrame(name, grp, rt)
 		frame = CreateFrame("Frame", "DBMLichKingFrame"..fCounter, DBMLichKingFrameDrag, "DBMLichKingFrameTemplate")
 		fCounter = fCounter + 1
 	end
-	_G[frame:GetName().."BarName"]:SetText(string.format("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:22:22|t%s (%d)", rt, name, grp))
+	local icon = rt and string.format("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:22:22|t", rt) or ""
+	_G[frame:GetName().."BarName"]:SetText(string.format("%s%s (%d)", icon, name, grp))
 	return frame
 end
 
@@ -160,6 +161,7 @@ function LichKing:CreateFrame()
 		lastEntry = nil
 	end
 	DBMLichKingFrameDrag:Show()
+	DBMLichKingFrameDrag:ClearAllPoints()
 	DBMLichKingFrameDrag:SetPoint(self.Options.PermanentFramePoint or "CENTER", nil, self.Options.PermanentFramePoint or "CENTER", self.Options.PermanentFrameX or 150, self.Options.PermanentFrameY or -50)
 end
 
@@ -184,52 +186,28 @@ function LichKing:ChangeFrameOrientation()
 	end
 end
 
+function barMethods:UpdateColor()
+	local color = LichKing.Options.FrameClassColor and RAID_CLASS_COLORS[self.data.class or ""]
+	local r, g, b = 1, 0.7, 0
+	if color then
+		r, g, b = color.r, color.g, color.b
+	end
+	self:GetBar():SetStatusBarColor(r, g, b)
+	self:GetSpark():SetVertexColor(r, g, b)
+end
+
 function LichKing:UpdateColors()
-	if firstEntry then
-		local entry = firstEntry
-		while entry do
-			if self.Options.FrameClassColor then
-				local _, _, name = entry.data.name:find("(.+) %(%d%)")
-				local class
-				for uId in DBM:GetGroupMembers() do
-					local name2 = UnitName(uId)
-					local _, fileName = UnitClass(uId)
-					if name2 == name then
-						class = fileName
-						break
-					end
-				end
-				local r, g, b = 1, 0.7, 0
-				if self.Options.FrameClassColor then
-					if RAID_CLASS_COLORS[class or ""] then
-						r = RAID_CLASS_COLORS[class].r
-						g = RAID_CLASS_COLORS[class].g
-						b = RAID_CLASS_COLORS[class].b
-					end
-				end
-				entry:GetBar():SetStatusBarColor(r, g, b)
-				entry:GetSpark():SetVertexColor(r, g, b)
-			else
-				entry:GetBar():SetStatusBarColor(1, 0.7, 0)
-				entry:GetSpark():SetVertexColor(1, 0.7, 0)
-			end
-			entry = entry:GetNext()
-		end
+	local entry = firstEntry
+	while entry do
+		entry:UpdateColor()
+		entry = entry:GetNext()
 	end
 end
 
 function LichKing:AddEntry(name, grp, class, rt)
 	local entry = createBar(name, grp, rt)
-	local r, g, b = 1, 0.7, 0
-	if self.Options.FrameClassColor then
-		if RAID_CLASS_COLORS[class or ""] then
-			r = RAID_CLASS_COLORS[class].r
-			g = RAID_CLASS_COLORS[class].g
-			b = RAID_CLASS_COLORS[class].b
-		end
-	end
-	entry:GetBar():SetStatusBarColor(r, g, b)
-	entry:GetSpark():SetVertexColor(r, g, b)
+	entry.data.class = class
+	entry:UpdateColor()
 	entry:SetPosition()
 end
 

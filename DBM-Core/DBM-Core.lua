@@ -2004,9 +2004,6 @@ do
 				end
 				return false
 			end
-			if not InCombatLockdown() and not UnitAffectingCombat("player") and not IsFalling() then --We loaded in combat but still need to avoid garbage collect in combat
-				collectgarbage("collect")
-			end
 			firstLoad = true
 		end
 		DBM_GUI:ShowHide()
@@ -2048,13 +2045,14 @@ do
 				raid[playerName].displayVersion = DBM.DisplayVersion
 				raid[playerName].locale = GetLocale()
 				raid[playerName].enabledIcons = tostring(not DBM.Options.DontSetIcons)
-				raidGuids[UnitGUID("player") or ""] = playerName
+				if raid[playerName].guid then raidGuids[raid[playerName].guid] = playerName end
 			end
 		end, 6)
 	end)
 
 	local function updateAllRoster(self)
 		DBM:Debug("Updating roster", 3)
+		twipe(raidGuids)
 		if GetNumRaidMembers() >= 1 then
 			if not inRaid then
 				inRaid = true
@@ -2083,14 +2081,13 @@ do
 					raid[name].groupId = i
 					raid[name].guid = UnitGUID(id) or ""
 					raid[name].updated = true
-					raidGuids[UnitGUID(id) or ""] = name
+					if raid[name].guid ~= "" then raidGuids[raid[name].guid] = name end
 				end
 			end
 			--private.enableIcons = false
 			twipe(iconSeter)
 			for i, v in pairs(raid) do
 				if not v.updated then
-					raidGuids[v.guid] = nil
 					raid[i] = nil
 					removeEntry(newerVersionPerson, i)
 					fireEvent("raidLeave", i) -- backwards compatibility
@@ -2126,29 +2123,30 @@ do
 					id = "party" .. i
 				end
 				local name = GetUnitName(id, true)
-				local shortname = UnitName(id)
-				local rank = UnitIsPartyLeader(id) and 2 or 0
-				local _, className = UnitClass(id)
-				if (not raid[name]) and inRaid then
-					fireEvent("partyJoin", name) -- backwards compatibility
-					fireEvent("DBM_partyJoin", name)
+				if name and name ~= UNKNOWN then
+					local shortname = UnitName(id)
+					local rank = UnitIsPartyLeader(id) and 2 or 0
+					local _, className = UnitClass(id)
+					if (not raid[name]) and inRaid then
+						fireEvent("partyJoin", name) -- backwards compatibility
+						fireEvent("DBM_partyJoin", name)
+					end
+					raid[name] = raid[name] or {}
+					raid[name].name = name
+					raid[name].shortname = shortname
+					raid[name].guid = UnitGUID(id) or ""
+					raid[name].rank = rank
+					raid[name].class = className
+					raid[name].id = id
+					raid[name].groupId = i
+					raid[name].updated = true
+					if raid[name].guid ~= "" then raidGuids[raid[name].guid] = name end
 				end
-				raid[name] = raid[name] or {}
-				raid[name].name = name
-				raid[name].shortname = shortname
-				raid[name].guid = UnitGUID(id) or ""
-				raid[name].rank = rank
-				raid[name].class = className
-				raid[name].id = id
-				raid[name].groupId = i
-				raid[name].updated = true
-				raidGuids[UnitGUID(id) or ""] = name
 			end
 			--private.enableIcons = false
 			twipe(iconSeter)
 			for k, v in pairs(raid) do
 				if not v.updated then
-					raidGuids[v.guid] = nil
 					raid[k] = nil
 					removeEntry(newerVersionPerson, k)
 					fireEvent("partyLeave", k) -- backwards compatibility
@@ -2188,7 +2186,7 @@ do
 			raid[playerName].version = DBM.ReleaseRevision
 			raid[playerName].displayVersion = DBM.DisplayVersion
 			raid[playerName].locale = GetLocale()
-			raidGuids[UnitGUID("player")] = playerName
+			if raid[playerName].guid then raidGuids[raid[playerName].guid] = playerName end
 		end
 	end
 
@@ -3546,9 +3544,6 @@ function DBM:LoadMod(mod, force, retry)
 				self:Schedule(15, finishTimerRecovery)
 				self:RAID_ROSTER_UPDATE(true)
 			end
-		end
-		if not InCombatLockdown() and not UnitAffectingCombat("player") and not IsFalling() then --We loaded in combat but still need to avoid garbage collect in combat
-			collectgarbage("collect")
 		end
 		return true
 	end
