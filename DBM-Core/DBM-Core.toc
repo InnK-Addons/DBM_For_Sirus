@@ -17,7 +17,6 @@
 ## Author: Barsoom, Bunny67, Zidras, DBM-Frostmourne contributors, original DBM team, fixes for sirus Stekolnyu, Waini, fxpw
 ## Version: 9.2.135
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
-## X-Sirus-Update: https://github.com/InnK-Addons/DBM_For_Sirus/tree/main/DBM-Core
 
 # Pre-pre-core loads
 AddFunctions.lua

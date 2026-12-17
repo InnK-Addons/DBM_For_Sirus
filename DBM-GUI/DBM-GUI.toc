@@ -22,7 +22,6 @@
 ## DefaultState: enabled
 ## Author: MysticalOS, QartemisT
 ## Version: 1.01
-## X-Sirus-Update: https://github.com/InnK-Addons/DBM_For_Sirus/tree/main/DBM-GUI
 
 
 locales\locales.xml
