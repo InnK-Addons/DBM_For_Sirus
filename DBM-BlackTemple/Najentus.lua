@@ -38,7 +38,7 @@ local pronzayous_ship     = mod:NewCDTimer(19, 321596, nil, nil, nil, 5)        
 
 mod.vb.MiniStage          = 1
 mod.vb.Urad               = 1
-mod.vb.GrohotCounter      = 0
+mod.vb.GrohotCounter      = 1
 --local CurseStages = {}
 --local PrilivStages = {}
 --local ShipStages = {19, 20}
@@ -64,13 +64,13 @@ function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 22887, "High Warlord Naj'entus")
 	self.vb.MiniStage = 1
 	self.vb.Urad = 1
-	self.vb.GrohotCounter = 0
+	self.vb.GrohotCounter = 1
 	StageUp = false
-	berserkTimer:Start(-delay)
-	kolossalnyi_udar:Start(5.5, self.vb.Urad)
-	grohot_priliva:Start(21, self.vb.GrohotCounter)
-	vodyanoe_proklyatie:Start(30)
-	pronzayous_ship:Start(19)
+	berserkTimer:Start(berserkTimer.timer - delay)
+	kolossalnyi_udar:Start(5.5 - delay, self.vb.Urad)
+	grohot_priliva:Start(21 - delay, self.vb.GrohotCounter)
+	vodyanoe_proklyatie:Start(-delay)
+	pronzayous_ship:Start(-delay)
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Show(8)
 	end
@@ -92,13 +92,12 @@ function mod:SPELL_CAST_START(args)
 		if self.vb.MiniStage ~= self.vb.Urad then
 			StageUp = false
 			local Test2 = ((self.vb.MiniStage - self.vb.Urad) * 3.7) + 2
-			kolossalnyi_udar:Start(3.7, self.vb.Urad)
+			kolossalnyi_udar:Start(3.7, self.vb.Urad + 1)
 			self:Unschedule(StagesUdar)
 			self:Schedule(4.5, StagesUdar, self)
 			if vodyanoe_proklyatie:GetRemaining() > Test2 and self.vb.Urad == 1 then -- #TODO Тест нужно проверить - 1 кд в неделю :)
 				vodyanoe_proklyatie:Stop()
-				vodyanoe_proklyatie:Start(Test2, self.vb.Urad)
-				print(self.vb.MiniStage - self.vb.Urad)
+				vodyanoe_proklyatie:Start(Test2)
 			end
 			self.vb.Urad = self.vb.Urad + 1
 		else
@@ -106,7 +105,7 @@ function mod:SPELL_CAST_START(args)
 			StageUp = true
 		end
 	elseif args:IsSpellID(grohot_priliva.spellId) then
-		--local timer = PrilivStages[self.vb.GrohotCounter]
+		self.vb.GrohotCounter = self.vb.GrohotCounter + 1
 		grohot_priliva:Start(nil, self.vb.GrohotCounter)
 	end
 end
@@ -140,23 +139,14 @@ function mod:SPELL_AURA_REMOVED(args)
 	end
 end
 
-function mod:UNIT_HEALTH(uId)
-	local hp = self:GetUnitCreatureId(uId) == 22887 and DBM:GetBossHP(22887) or nil
-	if hp and StageUp then
-		local thresholds = {
-			{ "warned_F1", 85 },
-			{ "warned_F2", 70 },
-			{ "warned_F3", 55 },
-			{ "warned_F4", 40 },
-			{ "warned_F5", 25 }
-		}
+local thresholds = { 85, 70, 55, 40, 25 }
 
-		for _, check in ipairs(thresholds) do
-			if not self[check[1]] and hp < check[2] then
-				self[check[1]] = true
-				self.vb.MiniStage = self.vb.MiniStage + 1
-				break
-			end
+function mod:UNIT_HEALTH(uId)
+	local threshold = thresholds[self.vb.MiniStage]
+	if StageUp and threshold and self:GetUnitCreatureId(uId) == 22887 then
+		local hp = DBM:GetBossHP(22887)
+		if hp and hp < threshold then
+			self.vb.MiniStage = self.vb.MiniStage + 1
 		end
 	end
 end

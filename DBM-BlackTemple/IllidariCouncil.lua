@@ -69,7 +69,7 @@ end
 function mod:OnCombatStart(delay)
 	self.vb.totalHeal = 0
 	self.vb.totalHealEnd = 0
-	berserkTimer:Start(-delay)
+	berserkTimer:Start(berserkTimer.timer - delay)
 	timerFlame:Start(16-delay)
 end
 

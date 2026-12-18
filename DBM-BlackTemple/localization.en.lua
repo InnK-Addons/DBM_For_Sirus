@@ -198,6 +198,8 @@ L:SetOptionLocalization({
 
 L:SetMiscLocalization({
 	Pull			= "Akama. Your duplicity is hardly surprising. I should have slaughtered you and your malformed brethren long ago.",
+	Flight			= "I will not be touched by rabble such as you!",
+	Flames			= "Behold the flames of Azzinoth!",
 	Eyebeam			= "Stare into the eyes of the Betrayer!",
 	Demon			= "Behold the power... of the demon within!",
 	Phase4			= "Is this it, mortals? Is this all the fury you can muster?"

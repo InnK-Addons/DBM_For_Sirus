@@ -15,7 +15,7 @@ mod:RegisterEvents(
 	"SPELL_AURA_APPLIED 374701 374707 374690 374693 374691",
 	"SPELL_AURA_APPLIED_DOSE 374701 374707 374690 374693 374691",
 	"SPELL_AURA_REMOVED 374701 374707 374690 374693 374691",
-	"SPELL_CAST_SUCCESS 374693",
+	"SPELL_CAST_SUCCESS 374693 374698 382835",
 	"UNIT_SPELLCAST_SUCCEEDED",
 	"UNIT_DIED"
 )
@@ -82,7 +82,7 @@ function mod:OnCombatStart(delay)
 	if self.Options.RemoveHealthBuffs then
 		mod:ScheduleMethod(0.1, "RemoveBuffs")
 	end
-	self.vb.Stage = false
+	self.vb.Stage = true
 --print("Start")
 	--timerShriekCD:Start(15.8-delay)
 	--timerFACD:Start(24.4-delay)
@@ -132,7 +132,8 @@ function mod:SPELL_AURA_APPLIED(args)
 		if args:IsPlayer() then
 			if ((args.amount or 1) >= 30) and self:AntiSpam(4, 2) and not self:IsTank() then
 				specWarnPassion:Show(args.amount)
-				if timerPunishment:GetRemaining() < 5 then
+				local remaining = timerPunishment:GetRemaining()
+				if remaining > 0 and remaining < 5 then
 					specWarnPunishment:Show()
 					specWarnPunishment:Play("aesoon")
 				end
@@ -157,9 +158,28 @@ function mod:SPELL_AURA_REMOVED(args)
 	end
 end
 
+local function startShahrazPhase(self)
+	if not self.vb.Stage then return end
+	self.vb.Stage = false
+	timerCDDA:Start(10)
+	timerDisire:Start(16)
+	timerPunishment:Start(20)
+	timerCdDB:Start(34)
+	StageTimer:Start(nil, 1)
+end
+
 function mod:SPELL_CAST_SUCCESS(args)
-	if args.spellId == 374693 then
+	if args.spellId == 374693 and self:AntiSpam(1, 374693) then
 		timerDisire:Start()
+	elseif args.spellId == 374698 then
+		startShahrazPhase(self)
+	elseif args.spellId == 382835 and self:AntiSpam(2, 382835) then
+		self.vb.Stage = true
+		timerCDDA:Stop()
+		timerDisire:Stop()
+		timerPunishment:Stop()
+		timerCdDB:Stop()
+		StageTimer:Stop()
 	end
 end
 
@@ -175,13 +195,8 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
-	if (msg == L.PhaseM or msg:find(L.PhaseM)) and self.vb.Stage then
-			timerPunishment:Start(15)
-			timerCDDA:Start(10)
-			timerDisire:Start(15)
-			timerCdDB:Start(35)
-			StageTimer:Start(nil, 1)
-			self.vb.Stage = false
+	if self.vb.Stage and (msg == L.PhaseM or msg:find(L.PhaseM)) then
+		startShahrazPhase(self)
 	end
 end
 

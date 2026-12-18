@@ -13,7 +13,7 @@ mod:RegisterEvents(
 	"SPELL_AURA_APPLIED_DOSE 371989 371997",
 	"SPELL_AURA_REMOVED",
 	"SPELL_CAST_START 371993 371992",
-	"SPELL_CAST_SUCCESS 371984 371999 371997 371994 371986",
+	"SPELL_CAST_SUCCESS 371984 371999 371997 371994 371986 371980",
 	"SPELL_DAMAGE 41545",
 	"SPELL_MISSED 41545",
 	"CHAT_MSG_MONSTER_YELL",
@@ -138,7 +138,11 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args.spellId == 371984 then --Aura of Desire
+	if args.spellId == 371980 then
+		timerNextGTFO:Start()
+	elseif args.spellId == 371994 then
+		timerNextRage:Start()
+	elseif args.spellId == 371984 then
 		timerNextGTFO:Start()
 		specWarnGTFO:Show(args.sourceName)
 	elseif args.spellId == 371999 and self:AntiSpam(3, 1) then --Aura of Anger

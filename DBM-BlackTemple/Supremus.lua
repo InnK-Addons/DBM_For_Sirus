@@ -36,10 +36,10 @@ local potustoron_metka		= mod:NewCDTimer(20, 322292, nil, nil, nil, 2, nil, DBM_
 local svyaz_udar			= mod:NewCDTimer(19, 322294, nil, nil, nil, 2, nil, DBM_COMMON_L.TANK_ICON) --SPELL_CAST_START (s)0:20 (1)0:45 (2)1:04
 
 function mod:OnCombatStart(delay)
-	berserkTimer:Start(-delay)
-	vozgoranie:Start(16)
-	prizrachnii_obstrel:Start(15)
-	potustoron_metka:Start()
+	berserkTimer:Start(berserkTimer.timer - delay)
+	vozgoranie:Start(16 - delay)
+	prizrachnii_obstrel:Start(15 - delay)
+	potustoron_metka:Start(-delay)
 end
 
 function mod:OnCombatEnd()

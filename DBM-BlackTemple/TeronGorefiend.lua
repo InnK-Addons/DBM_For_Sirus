@@ -104,7 +104,10 @@ end
 
 function mod:SPELL_CAST_START(args)
 	if args.spellId == 373799 then
+		self.vb.Aura = 1
 		specWarnDecapitation:Schedule(10)
+		timerNextDisease:Start(13)
+		timerNextBlood:Start()
 		timerDecapitation:Start()
 		StageTimer:Start(nil, StageAura[self.vb.Aura + 1])
 		timerCold:Stop()
@@ -123,6 +126,8 @@ function mod:SPELL_CAST_START(args)
 		--	timerCold:Start()
 		--	StageTimer:Start(nil, StageAura[self.vb.Aura+1])
 	elseif args.spellId == 373807 then
+		timerNextBlood:Stop()
+		timerNextDisease:Stop()
 		timerNextRepose:Start()
 		timerDecapitation:Stop()
 		specWarnDecapitation:Cancel()
@@ -149,7 +154,9 @@ function mod:SPELL_AURA_APPLIED(args)
 			specWarnColdMove:Show()
 		end
 	elseif args.spellId == 373801 then
-		timerNextDisease:Start()
+		if self:AntiSpam(1, 373801) then
+			timerNextDisease:Start()
+		end
 		DiseaseTargets[#DiseaseTargets + 1] = args.destName
 		self:Unschedule(warnDiseaseTargets)
 		self:Schedule(0.1, warnDiseaseTargets, self)

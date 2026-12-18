@@ -30,7 +30,7 @@ local specWarnBlood    = mod:NewSpecialWarningStack(373749, nil, 2, nil, nil, 1,
 
 local timerWaveCast    = mod:NewCastTimer(3, 373748, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
 local timerStrikeCast  = mod:NewCastTimer(1.5, 373745, nil, "Tank", nil, 2)
-local timerStrikeCD    = mod:NewCDTimer(6, 373745, nil, "Tank", 2, 5, nil, DBM_COMMON_L.TANK_ICON)
+local timerStrikeCD    = mod:NewCDTimer(7.5, 373745, nil, "Tank", 2, 5, nil, DBM_COMMON_L.TANK_ICON)
 
 --local berserkTimer		= mod:NewBerserkTimer(600)
 
@@ -63,7 +63,7 @@ function mod:OnCombatStart(delay)
 	if self.Options.RemoveHealthBuffs then
 		mod:ScheduleMethod(0.1, "RemoveBuffs")
 	end
-	timerStrikeCD:Start()
+	timerStrikeCD:Start(15.5 - delay)
 end
 
 function mod:OnCombatEnd()

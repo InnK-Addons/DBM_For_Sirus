@@ -115,11 +115,11 @@ function mod:OnCombatStart(delay)
 	self.vb.AddsLoop = 1
 	--self.vb.dominateMindIcon = 6
 	self.vb.ControlAkama = 1
-	Stage2:Start(nil, 2)
-	timerDispelAkama:Start(30, self.vb.ControlAkama)
-	timerDominateMindCD:Start(30)
-	self:Schedule(10, addsLoop, self)
-	timerAddsCD:Start(10, self.vb.AddsLoop)
+	Stage2:Start(-delay, 2)
+	timerDispelAkama:Start(30 - delay, self.vb.ControlAkama)
+	timerDominateMindCD:Start(30 - delay)
+	self:Schedule(10 - delay, addsLoop, self)
+	timerAddsCD:Start(10 - delay, self.vb.AddsLoop)
 	self:RegisterShortTermEvents(
 		"SWING_DAMAGE",
 		"SWING_MISSED",
@@ -216,7 +216,14 @@ function mod:SPELL_AURA_APPLIED(args)
 		if self.Options.Nameplate2 then
 			DBM.Nameplate:Show(args.destGUID, 322732)
 		end
-	elseif args:IsSpellID(322734) then
+	elseif args:IsSpellID(322734) and self.vb.phase == 1 then
+		self:Unschedule(addsLoop)
+		specWarnDef:Cancel()
+		specWarnAdds:Cancel()
+		timerDefendCD:Stop()
+		timerAddsCD:Stop()
+		timerDispelAkama:Stop()
+		Stage2:Stop()
 		warnPhase2:Show()
 		timerInferno:Start(15)
 		timerDomCD:Start(31)
@@ -248,9 +255,9 @@ function mod:SPELL_AURA_REMOVED(args)
 end
 
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg, mob)
-	if msg == L.SummonPepel or msg:find(L.SummonPepel) then
+	if self.vb.phase == 1 and (msg == L.SummonPepel or msg:find(L.SummonPepel)) then
 		self.vb.ControlAkama = self.vb.ControlAkama + 1
-		timerDispelAkama:Start(nil, self.vb.ControlAkama + 1)
+		timerDispelAkama:Start(nil, self.vb.ControlAkama)
 		specWarnFadeDebuff:Show()
 	end
 end

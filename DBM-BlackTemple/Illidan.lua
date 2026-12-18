@@ -11,11 +11,11 @@ mod:RegisterCombat("combat", 22917)
 
 
 mod:RegisterEvents(
-	"SPELL_AURA_APPLIED 376251 376249 376250",
-	"SPELL_AURA_APPLIED_DOSE 376251 376249 376285",
+	"SPELL_AURA_APPLIED 376251 376249 376250 376285",
+	"SPELL_AURA_APPLIED_DOSE 376251 376249",
 	"SPELL_AURA_REMOVED 376250 376249 376285 376251",
 	"SPELL_CAST_START 376249",
-	"SPELL_CAST_SUCCESS 41126 40647",
+	"SPELL_CAST_SUCCESS 376250 376279 376276 41126 40647",
 	"UNIT_DIED",
 	"CHAT_MSG_MONSTER_YELL",
 	"CHAT_MSG_MONSTER_EMOTE",
@@ -84,6 +84,8 @@ mod:AddBoolOption("RaidReportHeal", false)
 mod:AddBoolOption("RaidReportHealEnd", false)
 
 mod.vb.flamesDown 	= 0
+mod.vb.soulDraws	= 0
+mod.vb.demon		= false
 mod.vb.totalHeal	= 0
 mod.vb.flameBursts 	= 0
 mod.vb.totalHealEnd	= 0
@@ -139,12 +141,14 @@ function mod:OnCombatStart(delay)
 	self.vb.warned_preP2 = false
 	self.vb.warned_preP4 = false
 	self.vb.CombatEnded = false
+	self.vb.demon = false
+	self.vb.soulDraws = 0
 --	if self.Options.InfoFrame and not DBM.InfoFrame:IsShown() then
 --			DBM.InfoFrame:SetHeader("Иллидан Ярость ....ки")
 --			DBM.InfoFrame:Show(5, "function", UpdateThreatFrame)
 --	end
 	timerNextSoulDraw:Start(20 - delay)
-	berserkTimer:Start(-delay)
+	berserkTimer:Start(berserkTimer.timer - delay)
 end
 
 function mod:OnCombatEnd(wipe)
@@ -157,8 +161,13 @@ end
 
 function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
-	if args:IsSpellID(376251, 376250) then
-		timerNextSoulAdds:Start()
+	if spellId == 376285 then
+		self.vb.demon = true
+		self.vb.soulDraws = 0
+		timerNextDemon:Stop()
+		TimerChangeForm:Cancel()
+		timerNextHuman:Start(76)
+	elseif args:IsSpellID(376251, 376250) then
 		warnParasite:Show(args.destName)
 		timerParasite:Start(args.destName)
 		if args:IsPlayer() then
@@ -184,11 +193,12 @@ function mod:SPELL_AURA_REMOVED(args)
 			self:RemoveIcon(args.destName)
 		end
 	elseif spellId == 376285 then
-	timerNextSoulDraw:Start(30)
-	timerNextSoulAdds:Cancel()
-	timerNextSoulAdds:Start()
-	timerNextDemon:Start()
-	TimerChangeForm:Schedule(70)
+		self.vb.demon = false
+		self.vb.soulDraws = 0
+		timerNextHuman:Stop()
+		timerNextSoulDraw:Start(29.5)
+		timerNextSoulAdds:Start(67)
+		timerNextDemon:Start(69.5)
 	end
 end
 
@@ -196,7 +206,16 @@ function mod:SPELL_CAST_START(args)
 	local spellId = args.spellId
 	if spellId == 376249 then
 		self:BossTargetScanner(args.sourceGUID, "FingerTarget", 0.1, 12, true, nil, nil, nil, true)
-		timerNextSoulDraw:Start()
+		if self:IsStage(3) then
+			self.vb.soulDraws = self.vb.soulDraws + 1
+			if self.vb.soulDraws == 1 then
+				timerNextSoulDraw:Start(self.vb.demon and 23 or 21.3)
+			else
+				timerNextSoulDraw:Stop()
+			end
+		else
+			timerNextSoulDraw:Start()
+		end
 		--warnDrawSoul:Show()
 	elseif spellId == 41117 then
 		specWarnShadowDemon:Show()
@@ -210,9 +229,27 @@ function mod:SPELL_CAST_START(args)
 	end
 end
 
+local function startFlight(self)
+	if not self:IsStage(1) then return end
+	self:SetStage(2)
+	self.vb.flamesDown = 0
+	self.vb.warned_preP2 = true
+	timerNextSoulDraw:Stop()
+	timerNextSoulAdds:Stop()
+	warnPhase2:Show()
+end
+
 function mod:SPELL_CAST_SUCCESS(args)
 	local spellId = args.spellId
-	if spellId == 41126 then
+	if spellId == 376250 and self:AntiSpam(1, 376250) then
+		if self:IsStage(3) then
+			timerNextSoulAdds:Stop()
+		else
+			timerNextSoulAdds:Start(self:IsStage(1) and 60 or nil)
+		end
+	elseif spellId == 376279 or spellId == 376276 then
+		startFlight(self)
+	elseif spellId == 41126 then
 		warnFlameBurst:Show()
 		self.vb.flameBursts = self.vb.flameBursts + 1
 		if self.vb.flameBursts < 3 then
@@ -247,26 +284,37 @@ function mod:UNIT_DIED(args)
 	local cid = self:GetCIDFromGUID(args.destGUID)
 	if cid == 22997 or cid == 4519 then
 		self.vb.flamesDown = self.vb.flamesDown + 1
-		if self.vb.flamesDown >= 2 then
+		if self.vb.flamesDown == 2 then
 			self:SetStage(3)
+			self.vb.soulDraws = 0
 			if self.Options.RangeFrame then
 				DBM.RangeCheck:Show(6)
 			end
-			timerNextSoulDraw:Start(31)
-			timerNextSoulAdds:Start(73)
+			timerNextSoulDraw:Start(32)
+			timerNextSoulAdds:Start(69.5)
 			timerNextBarrage:Cancel()
 			warnPhase3:Show()
-			timerNextDemon:Start(76)
+			timerNextDemon:Start(72)
 		end
 	end
 end
 
+local function handlePhaseMessage(self, msg)
+	if msg:find(L.Flight, 1, true) or msg:find(L.Flames, 1, true) then
+		startFlight(self)
+		return true
+	end
+	local firstLine = msg:find(L.Pull, 1, true)
+	if not firstLine and not (L.Pullf and msg:find(L.Pullf, 1, true)) then return false end
+	if self:AntiSpam(20, "Intro") then
+		timerCombatStart:Start(firstLine and 38 or 25)
+	end
+	return true
+end
+
 function mod:CHAT_MSG_MONSTER_EMOTE(msg)
-	if msg == L.Pull or msg:find(L.Pull) then
-		timerCombatStart:Start()
-	elseif msg == L.Pullf or msg:find(L.Pullf) then
-		timerCombatStart:Start()
-	elseif msg == L.Eyebeam or msg:find(L.Eyebeam) then
+	if handlePhaseMessage(self, msg) then return end
+	if msg == L.Eyebeam or msg:find(L.Eyebeam) then
 		warnEyebeam:Show()
 	elseif msg == L.Demon or msg:find(L.Demon) then
 		self.vb.flameBursts = 0
@@ -293,16 +341,15 @@ end
 mod.SPELL_AURA_APPLIED_DOSE = mod.SPELL_AURA_APPLIED
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
-	if msg == L.Pull or msg:find(L.Pull) then
-		timerCombatStart:Start()
-	elseif msg == L.Pullf or msg:find(L.Pullf) then
-		timerCombatStart:Start()
-	elseif msg == L.Demon or msg:find(L.Demon) then
+	if handlePhaseMessage(self, msg) then return end
+	if msg == L.Demon or msg:find(L.Demon) then
 		self.vb.CombatEnded = true
+		self.vb.demon = true
+		self.vb.soulDraws = 0
 		warnDemon:Show()
-		timerNextHuman:Start(76)
-		--timerNextFlameBurst:Start()
-		--timerShadowDemon:Start()
+		timerNextDemon:Stop()
+		TimerChangeForm:Cancel()
+		TimerChangeForm:Start(6)
 		timerNextSoulDraw:Start(33)
 		timerNextSoulAdds:Start(43)
 	--	self:Schedule(74, humanForms, self)
