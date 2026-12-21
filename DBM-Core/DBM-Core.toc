@@ -15,7 +15,9 @@
 ## LoadOnDemand: 0
 ## DefaultState: enabled
 ## Author: Barsoom, Bunny67, Zidras, DBM-Frostmourne contributors, original DBM team, fixes for sirus Stekolnyu, Waini, fxpw
-## Version: 9.2.135
+## Version: 9.2.136
+## X-InnK: 1
+## X-InnK-Name: DBM
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 # Pre-pre-core loads
