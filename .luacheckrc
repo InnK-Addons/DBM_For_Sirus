@@ -61,6 +61,21 @@ ignore = {
 	"512", -- (W512) loop is executed at most once
 }
 
+read_globals = {
+	"C_Service.GetRealmID",
+	"C_ChallengeMode.GetActiveChallengeMapID",
+	"C_ChallengeMode.IsChallengeModeActive",
+	"C_NamePlate.GetNamePlateForUnit",
+	"C_NamePlate.GetNamePlates",
+	"GetWorldElapsedTimers",
+	"GetWorldElapsedTime",
+	"ObjectiveTrackerFrame.IsVisible",
+	"ObjectiveTrackerFrame.IsCollapsed",
+	"ObjectiveTrackerFrame.IsProtected",
+	"ObjectiveTrackerFrame.SetCollapsed",
+	"ObjectiveTrackerFrame.isForceCollapsed",
+}
+
 globals = {
 
 

@@ -118,7 +118,6 @@ DBM_UseDualProfile = false -- Having this as true requires user to know how mod 
 -- if playerClass == "MAGE" or playerClass == "WARLOCK" or playerClass == "ROGUE" or playerClass == "HUNTER" then
 --	DBM_UseDualProfile = false
 -- end
-DBM_CharSavedRevision = 2
 
 --Hard code STANDARD_TEXT_FONT since skinning mods like to taint it (or worse, set it to nil, wtf?)
 local standardFont
@@ -2636,7 +2635,9 @@ do
 			end
 		end
 		--]]
-		DBM_CharSavedRevision = self.Revision
+		if DBM_CharSavedRevision ~= self.Revision then
+			DBM_CharSavedRevision = self.Revision
+		end
 		-- load special warning options
 		self:UpdateWarningOptions()
 		self:UpdateSpecialWarningOptions()
