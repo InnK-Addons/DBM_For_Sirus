@@ -20,7 +20,7 @@
 ## X-DBM-Mod-LoadZone: The Obsidian Sanctum,The Ruby Sanctum,The Bronze Sanctum
 ## X-DBM-Mod-LoadZone-ruRU: Обсидиановое святилище,Рубиновое святилище,Бронзовое святилище
 ## Author: Accidev
-## Version: 10.1.15-Sirus
+## Version: 10.1.16-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua

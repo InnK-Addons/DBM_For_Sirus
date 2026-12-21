@@ -18,7 +18,7 @@
 ## X-DBM-Mod-Name-ruRU: Азерот (классический)
 ## X-DBM-Mod-LoadCID: 14889,14888,14887,14890,6109
 ## Author: Accidev
-## Version: 10.1.15-Sirus
+## Version: 10.1.16-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua

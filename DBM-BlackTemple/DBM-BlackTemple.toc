@@ -18,7 +18,7 @@
 ## X-DBM-Mod-LoadZone: Black Temple
 ## X-DBM-Mod-LoadZone-ruRU: Черный храм
 ## Author: Accidev
-## Version: 10.1.15-Sirus
+## Version: 10.1.16-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua

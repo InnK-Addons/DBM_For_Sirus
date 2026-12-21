@@ -81,9 +81,9 @@ local function currentFullDate()
 end
 
 DBM = {
-	Revision = parseCurseDate("20261221000000"),
+	Revision = parseCurseDate("20261221223500"),
 	DisplayVersion = GetAddOnMetadata("DBM-Core", "Version"), -- the string that is shown as version
-	ReleaseRevision = releaseDate(2026, 12, 21) -- the date of the latest stable version that is available, optionally pass hours, minutes, and seconds for multiple releases in one day
+	ReleaseRevision = releaseDate(2026, 12, 21, 22, 35) -- the date of the latest stable version that is available, optionally pass hours, minutes, and seconds for multiple releases in one day
 }
 
 local fakeBWVersion = 7558
