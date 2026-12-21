@@ -108,6 +108,8 @@ local tabFrame1, tabFrame1List, tabFrame1ScrollBar = DBM_GUI:CreateListFrame("DB
 end)
 tabFrame1:Hide()
 tabFrame1:SetFrameStrata("TOOLTIP")
+tabFrame1:SetClampedToScreen(true)
+tabFrame1:SetBackdropColor(0.1, 0.1, 0.1, 1)
 tabFrame1:SetBackdropBorderColor(0.4, 0.4, 0.4)
 tabFrame1List:SetWidth(18)
 _G[tabFrame1ScrollBar:GetName() .. "ScrollUpButton"]:SetSize(12, 12)
@@ -115,7 +117,8 @@ _G[tabFrame1ScrollBar:GetName() .. "ScrollDownButton"]:SetSize(12, 12)
 _G[tabFrame1ScrollBar:GetName() .. "ThumbTexture"]:SetSize(12, 16)
 
 local ClickFrame = CreateFrame("Button", nil, UIParent)
-ClickFrame:SetFrameStrata("TOOLTIP")
+ClickFrame:SetFrameStrata("FULLSCREEN_DIALOG")
+ClickFrame:SetAllPoints(UIParent)
 ClickFrame:RegisterForClicks("AnyDown")
 ClickFrame:SetScript("OnClick", function()
 	tabFrame1:Hide()
@@ -159,7 +162,8 @@ for i = 1, 10 do
 	end)
 	function button:Reset()
 		_G[self:GetName() .. "NormalText"]:SetFont(defaultFont, defaultFontSize)
-		self:SetHeight(0)
+		self:Hide()
+		self.entry = nil
 		self:SetText("")
 		self:SetBackdrop(nil)
 	end
@@ -171,6 +175,7 @@ function tabFrame1:ShowMenu()
 		local button, entry = self.buttons[i], self.dropdown.values[i + self.offset]
 		button:Reset()
 		if entry then
+			button:Show()
 			button:SetHeight(16)
 			button:SetText((entry.value == self.dropdown.value and "|TInterface\\Buttons\\UI-CheckBox-Check:0|t" or "   ") .. entry.text)
 			button.entry = entry
@@ -189,6 +194,7 @@ function tabFrame1:ShowFontMenu()
 		local button, entry = self.buttons[i], self.dropdown.values[i + self.offset]
 		button:Reset()
 		if entry then
+			button:Show()
 			button:SetHeight(16)
 			_G[button:GetName() .. "NormalText"]:SetFont(entry.font and entry.value or defaultFont, entry.fontsize or defaultFontSize, entry.flag and entry.value)
 			button:SetText((entry.value == self.dropdown.value and "|TInterface\\Buttons\\UI-CheckBox-Check:0|t" or "   ") .. entry.text)
@@ -211,30 +217,37 @@ function tabFrame1:Refresh()
 	end
 	self:SetHeight(math.min(count, #self.buttons) * 16 + 8)
 	if limit > 0 then tabFrame1List:Show() else tabFrame1List:Hide() end
-	local bwidth = 0
+	local field = _G[self.dropdown:GetName() .. "Field"]
+	local bwidth = field:GetWidth() * field:GetEffectiveScale() / self:GetEffectiveScale()
 	for _, button in pairs(self.buttons) do
 		bwidth = mmax(bwidth, button:GetTextWidth() + 16)
 	end
 	for _, button in pairs(self.buttons) do
 		button:SetWidth(bwidth)
 	end
-	self:SetWidth(bwidth + 16)
+	self:SetWidth(bwidth + 16 + (limit > 0 and tabFrame1List:GetWidth() or 0))
 	ClickFrame:Show()
 end
 
 local dropdownPrototype = CreateFrame("Frame")
 
+local function mediaPath(value)
+	if type(value) == "string" and value:find("[/\\]") then
+		return value:lower():gsub("/", "\\")
+	end
+end
+
 function dropdownPrototype:SetSelectedValue(selected)
-	if selected and self.values and type(self.values) == "table" then
-		local text = _G[self:GetName() .. "Text"]
-		for _, v in next, self.values do
-			if v.value ~= nil and v.value == selected or v.text == selected then
-				text:SetText(v.text)
-				self.value = v.value
-				self.text = v.text
-			end
+	if type(self.values) ~= "table" then return end
+	local path = mediaPath(selected)
+	self.value, self.text = selected, path and selected:match("[^/\\]+$")
+	for _, entry in ipairs(self.values) do
+		if entry.value == selected or entry.text == selected or (path and mediaPath(entry.value) == path) then
+			self.value, self.text = entry.value, entry.text
+			break
 		end
 	end
+	_G[self:GetName() .. "Text"]:SetText(self.text)
 end
 
 function DBM_GUI:CreateDropdown(title, values, vartype, var, callfunc, width, height, parent)
@@ -248,7 +261,7 @@ function DBM_GUI:CreateDropdown(title, values, vartype, var, callfunc, width, he
 			else
 				entry.text = "Missing entry.text"
 			end
-			entry.value = entry.value or entry.text
+			if entry.value == nil then entry.value = entry.text end
 		end
 	end
 
@@ -274,26 +287,37 @@ function DBM_GUI:CreateDropdown(title, values, vartype, var, callfunc, width, he
 		end
 	end
 	dropdown:SetSize(width + 30, height or 32)
-	dropdown:SetScript("OnHide", nil)
+	dropdown:SetScript("OnHide", function(self)
+		if tabFrame1.dropdown == self then tabFrame1:Hide() end
+	end)
 	dropdownText:SetWidth(width + 30)
 	dropdownText:SetJustifyH("LEFT")
 	dropdownText:SetPoint("LEFT", dropdown:GetName() .. "Left", 30, 2)
 	_G[dropdown:GetName() .. "Middle"]:SetWidth(width + 30)
 	local dropdownButton = _G[dropdown:GetName() .. "Button"]
+	local field = CreateFrame("Button", "$parentField", dropdown)
+	field:SetPoint("TOPLEFT", dropdown, "TOPLEFT", 20, -3)
+	field:SetPoint("BOTTOMRIGHT", dropdownButton, "BOTTOMLEFT")
+	field:SetScript("OnClick", function()
+		if dropdownButton:IsEnabled() then dropdownButton:Click() end
+	end)
 	dropdownButton:SetScript("OnMouseDown", nil)
 	dropdownButton:SetScript("OnClick", function(self)
-		DBM:PlaySound(856) -- UChatScrollButton
-		if tabFrame1:IsShown() then
-			tabFrame1:Hide()
-			tabFrame1.dropdown = nil
+		DBM:PlaySound(856)
+		local close = tabFrame1:IsShown() and tabFrame1.dropdown == dropdown
+		tabFrame1:Hide()
+		tabFrame1.dropdown = nil
+		if close then return end
+		tabFrame1ScrollBar:SetValue(0)
+		tabFrame1.dropdown = dropdown
+		tabFrame1:ClearAllPoints()
+		local height = math.min(#dropdown.values, #tabFrame1.buttons) * 16 + 8
+		if (self:GetBottom() or 0) * self:GetEffectiveScale() < (height + 3) * tabFrame1:GetEffectiveScale() then
+			tabFrame1:SetPoint("BOTTOMRIGHT", self, "TOPRIGHT", 0, 3)
 		else
-			tabFrame1:ClearAllPoints()
 			tabFrame1:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", 0, -3)
-			tabFrame1.dropdown = nil
-			tabFrame1ScrollBar:SetValue(0)
-			tabFrame1.dropdown = self:GetParent()
-			tabFrame1:Refresh()
 		end
+		tabFrame1:Refresh()
 	end)
 	if title ~= nil and title ~= "" then
 		local titleText = dropdown:CreateFontString(dropdown:GetName() .. "TitleText", "BACKGROUND")
@@ -314,13 +338,7 @@ function DBM_GUI:CreateDropdown(title, values, vartype, var, callfunc, width, he
 			dropdown:SetSelectedValue(vartype.Options[var])
 		end)
 	else -- For external modules like DBM-RaidLeadTools
-		for _, v in next, dropdown.values do
-			if v.value ~= nil and v.value == var or v.text == var then
-				dropdownText:SetText(v.text)
-				dropdown.value = v.value
-				dropdown.text = v.text
-			end
-		end
+		dropdownPrototype.SetSelectedValue(dropdown, var)
 	end
 	return setmetatable(dropdown, {
 		__index = dropdownPrototype

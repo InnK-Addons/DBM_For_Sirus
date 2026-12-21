@@ -1,48 +1,82 @@
 local L = DBM_GUI_L
 
-local select, ipairs, type, mfloor, mmax, mmin, strfind = select, pairs, type, math.floor, math.max, math.min, string.find
+local select, ipairs, type, mceil, mmax, mmin, strfind = select, pairs, type, math.ceil, math.max, math.min, string.find
 local CreateFrame, GameFontHighlightSmall, GameFontNormalSmall, GameFontNormal = CreateFrame, GameFontHighlightSmall, GameFontNormalSmall, GameFontNormal
 local DBM, DBM_GUI = DBM, DBM_GUI
 
 local frame = CreateFrame("Frame", "DBM_GUI_OptionsFrame", UIParent)
 
+local menuLabel = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+menuLabel:Hide()
+menuLabel:SetWordWrap(true)
+menuLabel:SetNonSpaceWrap(true)
+
+local function measureMenu(entries, width)
+	local height = 0
+	for i = 1, #entries do
+		local entry = entries[i]
+		entry.indent = 12 + 8 * entry.frame.depth
+		entry.textWidth = mmax(1, width - entry.indent - 5)
+		menuLabel:SetWidth(entry.textWidth)
+		menuLabel:SetText(entry.frame.displayName)
+		entry.rowHeight = mmax(18, mceil(menuLabel:GetStringHeight()) + 4)
+		height = height + entry.rowHeight
+	end
+	return height
+end
+
 function frame:UpdateMenuFrame()
-	local listFrame = _G["DBM_GUI_OptionsFrameList"]
-	if not listFrame.buttons then
-		return
-	end
-	local displayedElements = self.tab and DBM_GUI.tabs[self.tab]:GetVisibleTabs() or {}
-	local bigList = mfloor((listFrame:GetHeight() - 8) / 18)
-	if #displayedElements > bigList then
-		_G[listFrame:GetName() .. "List"]:Show()
-		_G[listFrame:GetName() .. "ListScrollBar"]:SetMinMaxValues(0, (#displayedElements - bigList) * 18)
+	local list = _G["DBM_GUI_OptionsFrameList"]
+	if not list.buttons then return end
+	local entries = self.tab and DBM_GUI.tabs[self.tab]:GetVisibleTabs() or {}
+	local track = _G[list:GetName() .. "List"]
+	local slider = _G[track:GetName() .. "ScrollBar"]
+	local width, available = list:GetWidth() - 4, list:GetHeight() - 16
+	local maxOffset = 0
+	if measureMenu(entries, width) > available then
+		width = width - track:GetWidth() - 3
+		measureMenu(entries, width)
+		local remaining = available
+		for i = #entries, 1, -1 do
+			remaining = remaining - entries[i].rowHeight
+			if remaining < 0 then
+				maxOffset = mmin(i, #entries - 1)
+				break
+			end
+		end
+		track:Show()
 	else
-		_G[listFrame:GetName() .. "List"]:Hide()
-		_G[listFrame:GetName() .. "ListScrollBar"]:SetValue(0)
+		track:Hide()
 	end
-	for i = 1, #listFrame.buttons do
-		local button = listFrame.buttons[i]
-		button:SetWidth(bigList and 185 or 209)
+	slider:SetMinMaxValues(0, maxOffset * 18)
+	local offset = mmin(list.offset, maxOffset)
+	for i = 1, #list.buttons do
+		local button, entry = list.buttons[i], entries[i + offset]
 		button:UnlockHighlight()
-		local element = displayedElements[i + (listFrame.offset or 0)]
-		if not element or i > bigList then
-			button:Hide()
-			button:SetHeight(-1)
-		else
-			self:DisplayButton(button, element.frame)
-			if (self.tab and self.tabs[self.tab].selection) == element.frame then
+		if entry and (i == 1 or entry.rowHeight <= available) then
+			button:SetSize(width, entry.rowHeight)
+			self:DisplayButton(button, entry)
+			available = available - entry.rowHeight
+			if self.tabs[self.tab].selection == entry.frame then
 				button:LockHighlight()
 			end
+		else
+			available = 0
+			button:Hide()
 		end
 	end
 end
 
-function frame:DisplayButton(button, element)
+function frame:DisplayButton(button, entry)
+	local element = entry.frame
 	button:Show()
-	button:SetHeight(18)
 	button.element = element
 	button.text:ClearAllPoints()
-	button.text:SetPoint("LEFT", 12 + 8 * element.depth, 2)
+	button.text:SetPoint("LEFT", entry.indent, 0)
+	button.text:SetWidth(entry.textWidth)
+	button.text:SetJustifyH("LEFT")
+	button.text:SetWordWrap(true)
+	button.text:SetNonSpaceWrap(true)
 	button.toggle:ClearAllPoints()
 	button.toggle:SetPoint("LEFT", 8 * element.depth - 2, 1)
 	button:SetNormalFontObject(element.depth > 2 and GameFontHighlightSmall or element.depth == 2 and GameFontNormalSmall or GameFontNormal)
@@ -143,7 +177,8 @@ local function resize(frame, first)
 						elseif child2.mytype == "dropdown" then
 							if not child2.width then
 								local ddWidth = 120
-								local dropdownText, titleText = _G[child2:GetName() .. "Text"], _G[child2:GetName() .. "TitleText"]:GetText()
+								local dropdownText, title = _G[child2:GetName() .. "Text"], _G[child2:GetName() .. "TitleText"]
+								local titleText = title and title:GetText()
 								if titleText ~= L.FontType and titleText ~= L.FontStyle and titleText ~= L.FontShadow then
 									for _, v in ipairs(child2.values) do
 										dropdownText:SetText(v.text)
@@ -317,6 +352,9 @@ function frame:CreateTab(tab)
 end
 
 function frame:ShowTab(tab)
+	if self.tab ~= tab then
+		_G["DBM_GUI_OptionsFrameListListScrollBar"]:SetValue(0)
+	end
 	self.tab = tab
 	self:UpdateMenuFrame()
 	for i = 1, #DBM_GUI.tabs do

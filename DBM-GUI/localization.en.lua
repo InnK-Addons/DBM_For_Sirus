@@ -34,6 +34,7 @@ L.PosX								= "Position X"
 L.PosY								= "Position Y"
 
 L.MoveMe							= "Move me"
+L.ResetBarPosition					= "Reset bar positions"
 L.Button_OK							= "OK"
 L.Button_Cancel						= "Cancel"
 L.Button_LoadMod					= "Load AddOn"
@@ -452,7 +453,7 @@ L.Slider_BarOffSetX					= "Offset X: %d"
 L.Slider_BarOffSetY					= "Offset Y: %d"
 L.Slider_BarWidth					= "Bar width: %d"
 L.Slider_BarScale					= "Bar scale: %0.2f"
-L.BarSaturation						= "Bar saturation for small timers (When huge bars are disabled): %0.2f"
+L.BarSaturation						= "Small bar saturation with huge bars off: %0.2f"
 
 --Types
 L.BarStartColorAdd					= "Start color\n(Add)"

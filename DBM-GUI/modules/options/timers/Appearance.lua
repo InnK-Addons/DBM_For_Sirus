@@ -5,7 +5,7 @@ local BarSetupPanel = DBM_GUI.Cat_Timers:CreateNewPanel(L.Panel_Appearance, "opt
 
 local BarSetup = BarSetupPanel:CreateArea(L.AreaTitle_BarSetup)
 local movemebutton = BarSetup:CreateButton(L.MoveMe, 100, 16)
-movemebutton:SetPoint("TOPRIGHT", BarSetup.frame, "TOPRIGHT", -2, -4)
+movemebutton:SetPoint("BOTTOMLEFT", BarSetup.frame, "BOTTOMLEFT", 12, 10)
 movemebutton:SetNormalFontObject(GameFontNormalSmall)
 movemebutton:SetHighlightFontObject(GameFontNormalSmall)
 movemebutton:SetScript("OnClick", function()
@@ -13,7 +13,7 @@ movemebutton:SetScript("OnClick", function()
 end)
 
 local testmebutton = BarSetup:CreateButton(L.Button_TestBars, 100, 16)
-testmebutton:SetPoint("BOTTOMRIGHT", BarSetup.frame, "BOTTOMRIGHT", -2, 4)
+testmebutton:SetPoint("BOTTOMRIGHT", BarSetup.frame, "BOTTOMRIGHT", -12, 10)
 testmebutton:SetNormalFontObject(GameFontNormalSmall)
 testmebutton:SetHighlightFontObject(GameFontNormalSmall)
 testmebutton:SetScript("OnClick", function()
@@ -44,10 +44,10 @@ color1text:SetPoint("BOTTOM", color1, "TOP", 0, 4)
 color2text:SetPoint("BOTTOM", color2, "TOP", 0, 4)
 color1text.myheight = 0
 color2text.myheight = 0
-color1:SetColorRGB(DBT.Options.StartColorR, DBM.Options.StartColorG, DBM.Options.StartColorB)
-color1text:SetTextColor(DBT.Options.StartColorR, DBM.Options.StartColorG, DBM.Options.StartColorB)
-color2:SetColorRGB(DBT.Options.EndColorR, DBM.Options.EndColorG, DBM.Options.EndColorB)
-color2text:SetTextColor(DBT.Options.EndColorR, DBM.Options.EndColorG, DBM.Options.EndColorB)
+color1:SetColorRGB(DBT.Options.StartColorR, DBT.Options.StartColorG, DBT.Options.StartColorB)
+color1text:SetTextColor(DBT.Options.StartColorR, DBT.Options.StartColorG, DBT.Options.StartColorB)
+color2:SetColorRGB(DBT.Options.EndColorR, DBT.Options.EndColorG, DBT.Options.EndColorB)
+color2text:SetTextColor(DBT.Options.EndColorR, DBT.Options.EndColorG, DBT.Options.EndColorB)
 color1:SetScript("OnColorSelect", function(self)
 	DBT:SetOption("StartColorR", select(1, self:GetColorRGB()))
 	DBT:SetOption("StartColorG", select(2, self:GetColorRGB()))
@@ -141,7 +141,7 @@ local Textures = DBM_GUI:MixinSharedMedia3("statusbar", {
 
 local TextureDropDown = BarSetup:CreateDropdown(L.BarTexture, Textures, "DBT", "Texture", function(value)
 	DBT:SetOption("Texture", value)
-end)
+end, 210)
 TextureDropDown:SetPoint("TOPLEFT", StyleDropDown, "BOTTOMLEFT", 0, -10)
 TextureDropDown.myheight = 0
 
@@ -166,7 +166,7 @@ local Fonts = DBM_GUI:MixinSharedMedia3("font", {
 
 local FontDropDown = BarSetup:CreateDropdown(L.FontType, Fonts, "DBT", "Font", function(value)
 	DBT:SetOption("Font", value)
-end)
+end, 210)
 FontDropDown:SetPoint("TOPLEFT", TextureDropDown, "BOTTOMLEFT", 0, -10)
 FontDropDown.myheight = 0
 
@@ -199,7 +199,7 @@ local FontFlags = {
 
 local FontFlagDropDown = BarSetup:CreateDropdown(L.FontStyle, FontFlags, "DBT", "FontFlag", function(value)
 	DBT:SetOption("FontFlag", value)
-end)
+end, 210)
 FontFlagDropDown:SetPoint("TOPLEFT", FontDropDown, "BOTTOMLEFT", 0, -10)
 FontFlagDropDown.myheight = 0
 
@@ -219,7 +219,7 @@ local ColorBars = BarSetup:CreateCheckButton(L.BarColorByType, false, nil, nil, 
 ColorBars:SetPoint("TOPLEFT", FlashBars, "BOTTOMLEFT")
 
 local InlineIcons = BarSetup:CreateCheckButton(L.BarInlineIcons, false, nil, nil, "InlineIcons")
-InlineIcons:SetPoint("LEFT", ColorBars, "LEFT", 130, 0)
+InlineIcons:SetPoint("TOPLEFT", ColorBars, "BOTTOMLEFT")
 
 -- Functions for bar setup
 local function createDBTOnValueChangedHandler(option)
@@ -235,12 +235,13 @@ local function resetDBTValueToDefault(slider, option)
 end
 
 local FontSizeSlider = BarSetup:CreateSlider(L.FontSize, 7, 18, 1)
-FontSizeSlider:SetPoint("TOPLEFT", BarSetup.frame, "TOPLEFT", 20, -180)
+FontSizeSlider:SetPoint("TOPLEFT", BarSetup.frame, "TOPLEFT", 20, -197)
 FontSizeSlider:SetValue(DBT.Options.FontSize)
 FontSizeSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("FontSize"))
 
 local DisableBarFade = BarSetup:CreateCheckButton(L.NoBarFade, false, nil, nil, "NoBarFade")
-DisableBarFade:SetPoint("TOPLEFT", FontSizeSlider, "BOTTOMLEFT", 0, -85)
+DisableBarFade:SetPoint("TOPLEFT", FontSizeSlider, "BOTTOMLEFT", 0, -105)
+DisableBarFade.myheight = 68
 
 local skins = {}
 for id, skin in pairs(DBT:GetSkins()) do
@@ -254,7 +255,7 @@ if #skins > 1 then
 		DBT:SetSkin(value)
 	end, 210)
 	BarSkin:SetPoint("TOPLEFT", DisableBarFade, "BOTTOMLEFT", -20, -10)
-	BarSkin.myheight = 45
+	BarSkin.myheight = 55
 end
 
 local Sorts = {
@@ -272,6 +273,7 @@ local Sorts = {
 	}
 }
 
+local sliderPitch = 52
 local BarSetupVariance = BarSetupPanel:CreateArea(L.AreaTitle_BarSetupVariance)
 
 local VarianceEnableCheckbox = BarSetupVariance:CreateCheckButton(L.EnableVarianceBar, true, nil, nil, "VarianceEnabled")
@@ -296,7 +298,8 @@ local VarianceBehaviors = {
 local VarianceBehaviourDropDown = BarSetupVariance:CreateDropdown(L.VarianceTimerTextBehavior, VarianceBehaviors, "DBT", "VarianceBehavior", function(value)
 	DBT:SetOption("VarianceBehavior", value)
 end)
-VarianceBehaviourDropDown:SetPoint("TOPLEFT", VarianceAlphaSlider, "BOTTOMLEFT", -15, -25)
+VarianceBehaviourDropDown:SetPoint("TOPLEFT", VarianceAlphaSlider, "TOPLEFT", -15, -sliderPitch)
+VarianceBehaviourDropDown.myheight = 52
 
 local BarSetupSmall = BarSetupPanel:CreateArea(L.AreaTitle_BarSetupSmall)
 
@@ -308,10 +311,10 @@ smalldummybar.frame:SetScript("OnUpdate", function(_, elapsed)
 end)
 
 local ExpandUpwards = BarSetupSmall:CreateCheckButton(L.ExpandUpwards, false, nil, nil, "ExpandUpwards")
-ExpandUpwards:SetPoint("TOPLEFT", smalldummybar.frame, "BOTTOMLEFT", -50, -15)
+ExpandUpwards:SetPoint("TOPLEFT", BarSetupSmall.frame, "TOP", -170, -47)
 
 local FillUpBars = BarSetupSmall:CreateCheckButton(L.FillUpBars, false, nil, nil, "FillUpBars")
-FillUpBars:SetPoint("TOPLEFT", smalldummybar.frame, "BOTTOMLEFT", 100, -15)
+FillUpBars:SetPoint("TOPLEFT", BarSetupSmall.frame, "TOP", 0, -47)
 
 local BarWidthSlider = BarSetupSmall:CreateSlider(L.Slider_BarWidth, 100, 400, 1, 310)
 BarWidthSlider:SetPoint("TOPLEFT", BarSetupSmall.frame, "TOPLEFT", 20, -90)
@@ -319,26 +322,26 @@ BarWidthSlider:SetValue(DBT.Options.Width)
 BarWidthSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("Width"))
 
 local BarHeightSlider = BarSetupSmall:CreateSlider(L.Bar_Height, 5, 35, 1, 310)
-BarHeightSlider:SetPoint("TOPLEFT", BarWidthSlider, "BOTTOMLEFT", 0, -10)
+BarHeightSlider:SetPoint("TOPLEFT", BarWidthSlider, "TOPLEFT", 0, -sliderPitch)
 BarHeightSlider:SetValue(DBT.Options.Height)
 BarHeightSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("Height"))
 
 local BarScaleSlider = BarSetupSmall:CreateSlider(L.Slider_BarScale, 0.75, 2, 0.05, 310)
-BarScaleSlider:SetPoint("TOPLEFT", BarHeightSlider, "BOTTOMLEFT", 0, -10)
+BarScaleSlider:SetPoint("TOPLEFT", BarHeightSlider, "TOPLEFT", 0, -sliderPitch)
 BarScaleSlider:SetValue(DBT.Options.Scale)
 BarScaleSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("Scale"))
 
-local saturateSlider = BarSetup:CreateSlider(L.BarSaturation, 0, 1, 0.05, 455)
-saturateSlider:SetPoint("TOPLEFT", BarScaleSlider, "BOTTOMLEFT", 0, -20)
+local saturateSlider = BarSetupSmall:CreateSlider(L.BarSaturation, 0, 1, 0.05, 455)
+saturateSlider:SetPoint("TOPLEFT", BarScaleSlider, "TOPLEFT", 0, -sliderPitch)
 saturateSlider:SetValue(DBT.Options.DesaturateValue)
 saturateSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("DesaturateValue"))
-saturateSlider.myheight = 55
+saturateSlider.myheight = sliderPitch
 
 local SortDropDown = BarSetupSmall:CreateDropdown(L.BarSort, Sorts, "DBT", "Sort", function(value)
 	DBT:SetOption("Sort", value)
 end)
-SortDropDown:SetPoint("TOPLEFT", saturateSlider, "BOTTOMLEFT", -20, -25)
-SortDropDown.myheight = 70
+SortDropDown:SetPoint("TOPLEFT", saturateSlider, "TOPLEFT", -20, -sliderPitch)
+SortDropDown.myheight = 118
 
 local BarOffsetXSlider = BarSetupSmall:CreateSlider(L.Slider_BarOffSetX, -50, 50, 1, 120)
 BarOffsetXSlider:SetPoint("TOPLEFT", BarSetupSmall.frame, "TOPLEFT", 350, -90)
@@ -347,13 +350,13 @@ BarOffsetXSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("Ba
 BarOffsetXSlider.myheight = 0
 
 local BarOffsetYSlider = BarSetupSmall:CreateSlider(L.Slider_BarOffSetY, -5, 35, 1, 120)
-BarOffsetYSlider:SetPoint("TOPLEFT", BarOffsetXSlider, "BOTTOMLEFT", 0, -10)
+BarOffsetYSlider:SetPoint("TOPLEFT", BarOffsetXSlider, "TOPLEFT", 0, -sliderPitch)
 BarOffsetYSlider:SetValue(DBT.Options.BarYOffset)
 BarOffsetYSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("BarYOffset"))
 BarOffsetYSlider.myheight = 0
 
 local AlphaSlider = BarSetupSmall:CreateSlider(L.Bar_Alpha, 0, 1, 0.1, 120)
-AlphaSlider:SetPoint("TOPLEFT", BarOffsetYSlider, "BOTTOMLEFT", 0, -10)
+AlphaSlider:SetPoint("TOPLEFT", BarOffsetYSlider, "TOPLEFT", 0, -sliderPitch)
 AlphaSlider:SetValue(DBT.Options.Alpha)
 AlphaSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("Alpha"))
 AlphaSlider.myheight = 0
@@ -377,7 +380,7 @@ BarSetupHuge:CreateCheckButton(L.EnableHugeBar, true, nil, nil, "HugeBarsEnabled
 
 local hugedummybar = DBT:CreateDummyBar(nil, nil, L.LARGE)
 hugedummybar.frame:SetParent(BarSetupHuge.frame)
-hugedummybar.frame:SetPoint("BOTTOM", BarSetupHuge.frame, "TOP", 0, -50)
+hugedummybar.frame:SetPoint("BOTTOM", BarSetupHuge.frame, "TOP", 0, -65)
 hugedummybar.frame:SetScript("OnUpdate", function(_, elapsed)
 	hugedummybar:Update(elapsed)
 end)
@@ -386,45 +389,46 @@ hugedummybar.dummyEnlarge = true
 hugedummybar:ApplyStyle()
 
 local ExpandUpwardsLarge = BarSetupHuge:CreateCheckButton(L.ExpandUpwards, false, nil, nil, "ExpandUpwardsLarge")
-ExpandUpwardsLarge:SetPoint("TOPLEFT", hugedummybar.frame, "BOTTOMLEFT", -50, -15)
+ExpandUpwardsLarge:SetPoint("TOPLEFT", BarSetupHuge.frame, "TOP", -170, -78)
 
 local FillUpBarsLarge = BarSetupHuge:CreateCheckButton(L.FillUpBars, false, nil, nil, "FillUpLargeBars")
-FillUpBarsLarge:SetPoint("TOPLEFT", hugedummybar.frame, "BOTTOMLEFT", 100, -15)
+FillUpBarsLarge:SetPoint("TOPLEFT", BarSetupHuge.frame, "TOP", 0, -78)
 
 local HugeBarWidthSlider = BarSetupHuge:CreateSlider(L.Slider_BarWidth, 100, 400, 1, 310)
-HugeBarWidthSlider:SetPoint("TOPLEFT", BarSetupHuge.frame, "TOPLEFT", 20, -105)
+HugeBarWidthSlider:SetPoint("TOPLEFT", BarSetupHuge.frame, "TOPLEFT", 20, -121)
 HugeBarWidthSlider:SetValue(DBT.Options.HugeWidth)
 HugeBarWidthSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("HugeWidth"))
 
 local HugeBarHeightSlider = BarSetupHuge:CreateSlider(L.Bar_Height, 5, 35, 1, 310)
-HugeBarHeightSlider:SetPoint("TOPLEFT", HugeBarWidthSlider, "BOTTOMLEFT", 0, -10)
+HugeBarHeightSlider:SetPoint("TOPLEFT", HugeBarWidthSlider, "TOPLEFT", 0, -sliderPitch)
 HugeBarHeightSlider:SetValue(DBT.Options.HugeHeight)
 HugeBarHeightSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("HugeHeight"))
 
 local HugeBarScaleSlider = BarSetupHuge:CreateSlider(L.Slider_BarScale, 0.75, 2, 0.05, 310)
-HugeBarScaleSlider:SetPoint("TOPLEFT", HugeBarHeightSlider, "BOTTOMLEFT", 0, -10)
+HugeBarScaleSlider:SetPoint("TOPLEFT", HugeBarHeightSlider, "TOPLEFT", 0, -sliderPitch)
 HugeBarScaleSlider:SetValue(DBT.Options.HugeScale)
 HugeBarScaleSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("HugeScale"))
 
 local SortDropDownLarge = BarSetupHuge:CreateDropdown(L.BarSort, Sorts, "DBT", "HugeSort", function(value)
 	DBT:SetOption("HugeSort", value)
 end)
-SortDropDownLarge:SetPoint("TOPLEFT", HugeBarScaleSlider, "BOTTOMLEFT", -20, -25)
+SortDropDownLarge:SetPoint("TOPLEFT", HugeBarScaleSlider, "TOPLEFT", -20, -sliderPitch)
+SortDropDownLarge.myheight = 124
 
 local HugeBarOffsetXSlider = BarSetupHuge:CreateSlider(L.Slider_BarOffSetX, -50, 50, 1, 120)
-HugeBarOffsetXSlider:SetPoint("TOPLEFT", BarSetupHuge.frame, "TOPLEFT", 350, -105)
+HugeBarOffsetXSlider:SetPoint("TOPLEFT", BarSetupHuge.frame, "TOPLEFT", 350, -121)
 HugeBarOffsetXSlider:SetValue(DBT.Options.HugeBarXOffset)
 HugeBarOffsetXSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("HugeBarXOffset"))
 HugeBarOffsetXSlider.myheight = 0
 
 local HugeBarOffsetYSlider = BarSetupHuge:CreateSlider(L.Slider_BarOffSetY, -5, 35, 1, 120)
-HugeBarOffsetYSlider:SetPoint("TOPLEFT", HugeBarOffsetXSlider, "BOTTOMLEFT", 0, -10)
+HugeBarOffsetYSlider:SetPoint("TOPLEFT", HugeBarOffsetXSlider, "TOPLEFT", 0, -sliderPitch)
 HugeBarOffsetYSlider:SetValue(DBT.Options.HugeBarYOffset)
 HugeBarOffsetYSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("HugeBarYOffset"))
 HugeBarOffsetYSlider.myheight = 0
 
 local HugeAlphaSlider = BarSetupHuge:CreateSlider(L.Bar_Alpha, 0.1, 1, 0.1, 120)
-HugeAlphaSlider:SetPoint("TOPLEFT", HugeBarOffsetYSlider, "BOTTOMLEFT", 0, -10)
+HugeAlphaSlider:SetPoint("TOPLEFT", HugeBarOffsetYSlider, "TOPLEFT", 0, -sliderPitch)
 HugeAlphaSlider:SetValue(DBT.Options.HugeAlpha)
 HugeAlphaSlider:HookScript("OnValueChanged", createDBTOnValueChangedHandler("HugeAlpha"))
 HugeAlphaSlider.myheight = 0
@@ -440,4 +444,16 @@ hugeBarResetbutton:SetScript("OnClick", function()
 	resetDBTValueToDefault(HugeBarOffsetXSlider, "HugeBarXOffset")
 	resetDBTValueToDefault(HugeBarOffsetYSlider, "HugeBarYOffset")
 	resetDBTValueToDefault(HugeAlphaSlider, "HugeAlpha")
+end)
+
+local resetPosition = BarSetup:CreateButton(L.ResetBarPosition, 144, 16, nil, GameFontNormalSmall)
+resetPosition:SetPoint("LEFT", movemebutton, "RIGHT", 8, 0)
+resetPosition:SetScript("OnClick", function()
+	for _, key in ipairs({"TimerPoint", "TimerX", "TimerY", "HugeTimerPoint", "HugeTimerX", "HugeTimerY"}) do
+		DBT.Options[key] = DBT.DefaultOptions[key]
+	end
+	if DBT.Options.Alpha < 0.1 then resetDBTValueToDefault(AlphaSlider, "Alpha") end
+	if DBT.Options.HugeAlpha < 0.1 then resetDBTValueToDefault(HugeAlphaSlider, "HugeAlpha") end
+	DBT:Rearrange()
+	DBT:ShowMovableBar()
 end)

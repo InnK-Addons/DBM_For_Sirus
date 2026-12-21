@@ -332,7 +332,6 @@ do
 		varianceTexBorder:SetWidth(1)
 		fCounter = fCounter + 1
 
-		frame:EnableMouse(not self.Options.ClickThrough or self.movable)
 		return frame
 	end
 
@@ -393,6 +392,11 @@ do
 		end
 
 		newBar.id = id
+		newBar.frame:EnableMouse(not self.Options.ClickThrough or self.movable)
+		if id == "Move1" or id == "Move2" then
+			newBar.previousStrata = newBar.previousStrata or newBar.frame:GetFrameStrata()
+			newBar.frame:SetFrameStrata("FULLSCREEN")
+		end
 		newBar.dead, newBar.paused, newBar.moving = nil, nil, nil
 		newBar.flashing, newBar.ftimer = nil, nil
 		newBar.lastUpdate = GetTime()
@@ -544,8 +548,8 @@ do
 	end
 
 	local function moveEnd(self)
-		updateClickThrough(self, self.Options.ClickThrough)
 		self.movable = false
+		updateClickThrough(self, self.Options.ClickThrough)
 		DBM.Options.InfoFrameLocked = oldInfoFrameLocked
 		DBM.InfoFrame:Hide()
 		DBM.Options.RangeFrameLocked = oldRangeFrameLocked
@@ -553,20 +557,24 @@ do
 	end
 
 	function DBT:ShowMovableBar(small, large)
-		if small or small == nil then
-			self:CreateBar(20, "Move1", "Interface\\Icons\\Spell_Nature_WispSplode", nil, true):SetText(DBM_CORE_L.MOVABLE_BAR)
+		if not self.movable then
+			oldInfoFrameLocked = DBM.Options.InfoFrameLocked
+			oldRangeFrameLocked = DBM.Options.RangeFrameLocked
 		end
-		if large or large == nil then
-			self:CreateBar(20, "Move2", "Interface\\Icons\\Spell_Nature_WispSplode", true):SetText(DBM_CORE_L.MOVABLE_BAR)
+		if small ~= false then
+			local bar = self:CreateBar(20, "Move1", "Interface\\Icons\\Spell_Nature_WispSplode", nil, true)
+			if bar then bar:SetText(DBM_CORE_L.MOVABLE_BAR) end
+		end
+		if large ~= false then
+			local bar = self:CreateBar(20, "Move2", "Interface\\Icons\\Spell_Nature_WispSplode", true)
+			if bar then bar:SetText(DBM_CORE_L.MOVABLE_BAR) end
 		end
 		updateClickThrough(self, false)
 		self.movable = true
 		DBM:Unschedule(moveEnd, self)
 		DBM:Schedule(20, moveEnd, self)
-		oldInfoFrameLocked = DBM.Options.InfoFrameLocked
 		DBM.Options.InfoFrameLocked = false
 		DBM.InfoFrame:Show(5, "test")
-		oldRangeFrameLocked = DBM.Options.RangeFrameLocked
 		DBM.Options.RangeFrameLocked = false
 		DBM.RangeCheck:Show(nil, nil, true)
 	end
@@ -616,8 +624,8 @@ do
 		dummy.frame:ClearAllPoints()
 		dummy.frame:SetScript("OnUpdate", nil)
 		dummy.Cancel = dummyCancel
-		dummy:ApplyStyle()
 		dummy.dummy = true
+		dummy:ApplyStyle()
 		return dummy
 	end
 end
@@ -1077,6 +1085,10 @@ function barPrototype:Cancel()
 	releaseHidden(self)
 	self.keyPlate = nil
 	self.frame:Hide()
+	if self.previousStrata then
+		self.frame:SetFrameStrata(self.previousStrata)
+		self.previousStrata = nil
+	end
 	self:RemoveFromList()
 	DBT.bars[self] = nil
 	unusedBarObjects[self] = self
@@ -1153,6 +1165,9 @@ function barPrototype:ApplyStyle()
 		else
 			frame:SetAlpha(barOptions.Alpha)
 		end
+	end
+	if (self.dummy or self.previousStrata) and (enlarged and barOptions.HugeAlpha or barOptions.Alpha) < 0.1 then
+		frame:SetAlpha(0.8)
 	end
 	if barOptions.IconLocked then
 		local sizeHeight = enlarged and barHugeHeight or barHeight
