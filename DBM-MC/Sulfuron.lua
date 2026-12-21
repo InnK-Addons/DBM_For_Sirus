@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Sulfuron", "DBM-MC", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Sulfuron", addon)
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(12098)--, 11662
+mod:SetRevision("20261220000000")
+mod:SetCreatureID(12098)
 
-mod:SetModelID(13030)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
@@ -13,7 +12,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 19775"
 )
 
---TODO, nameplate aura if classic API supports it enough
 local warnInspire		= mod:NewTargetNoFilterAnnounce(19779, 2, nil, "Tank|Healer", 2)
 local warnHandRagnaros	= mod:NewTargetAnnounce(19780, 2, nil, false, 2)
 local warnShadowPain	= mod:NewTargetAnnounce(19776, 2, nil, false, 2)
@@ -44,7 +42,7 @@ function mod:SPELL_AURA_REMOVED(args)
 end
 
 function mod:SPELL_CAST_START(args)
-	if args.spellId == 19775 and args:IsSrcTypeHostile() and self:CheckInterruptFilter(args.sourceGUID, false, true) then--Only show warning/timer for your own target.
+	if args.spellId == 19775 and args:IsSrcTypeHostile() and self:CheckInterruptFilter(args.sourceGUID, false, true) then
 		timerHeal:Start()
 		specWarnHeal:Show(args.sourceName)
 		specWarnHeal:Play("kickcast")

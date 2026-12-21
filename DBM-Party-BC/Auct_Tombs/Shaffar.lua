@@ -1,57 +1,63 @@
-local mod	= DBM:NewMod("Shaffar", "DBM-Party-BC", 8, 250)
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(18344)
-
+local _, BC = ...
+local mod = BC.New("Shaffar", 8, 18344)
 mod:SetModelScale(0.5)
-
-mod:RegisterCombat("combat")
-
 mod:RegisterEventsInCombat(
-	"SPELL_CAST_SUCCESS",
-	"SPELL_CAST_START",
-	"UNIT_SPELLCAST_SUCCEEDED"
+	"SPELL_CAST_START 32363 32364",
+	"SPELL_CAST_SUCCESS 32365 34605 33548 32371",
+	"UNIT_SPELLCAST_SUCCEEDED boss1 target focus"
 )
 
-local specWarnAdds	= mod:NewSpecialWarningAdds(32371, "-Healer", nil, nil, 1, 2)
-local timerFireballCD		= mod:NewCDTimer(5, 32363)
-local timerFrostboltCD		= mod:NewCDTimer(5, 32364)
-local timerNovaCD			= mod:NewCDTimer(24, 32365)
-local timerBlinkCD			= mod:NewCDTimer(24, 34605)
-local timerEtherealOrb		= mod:NewTimer(10, "TimerEtherealOrb",  64465)
-local timerEtherealSpawn	= mod:NewTimer(10, "TimerEtherealSpawn",  69960)
+local adds = mod:NewSpecialWarningAdds(32371, "-Healer", nil, nil, 1, 2)
+local fire = mod:NewCDTimer(5, 32363, nil, nil, nil, 3)
+local frost = mod:NewCDTimer(5, 32364, nil, nil, nil, 3)
+local nova = mod:NewCDTimer(24, 32365, nil, nil, nil, 2)
+local blink = mod:NewCDTimer(24, 34605, nil, nil, nil, 3)
+local beacon = mod:NewTimer(10, "TimerEtherealOrb", 32371, nil, nil, 1)
+local apprentice = mod:NewTimer(10, "TimerEtherealSpawn", 32369, nil, nil, 1)
 
-function mod:ethereal()
-	timerEtherealOrb:Start()
-	timerEtherealSpawn:Start()
-	self:ScheduleMethod(10, "ethereal")
+local function nextAdds(self)
+	if not self:IsInCombat() then return end
+	beacon:Start()
+	apprentice:Start()
+	self:Schedule(10, nextAdds, self)
 end
-function mod:OnCombatStart()
-	timerFireballCD:Start()
-	timerFrostboltCD:Start()
-	timerNovaCD:Start(15)
-	timerBlinkCD:Start(16)
-	timerEtherealOrb:Start()
-	timerEtherealSpawn:Start()
-	self:ScheduleMethod(10, "ethereal")
+
+function mod:OnCombatStart(delay)
+	BC.Open(fire, 5, delay)
+	BC.Open(frost, 5, delay)
+	BC.Open(nova, 15, delay)
+	BC.Open(blink, 16, delay)
+	local remaining = 10 - delay % 10
+	beacon:Start(remaining)
+	apprentice:Start(remaining)
+	self:Schedule(remaining, nextAdds, self)
+end
+
+function mod:SPELL_CAST_START(args)
+	if self:GetCIDFromGUID(args.sourceGUID) ~= 18344 then return end
+	if args.spellId == 32363 then fire:Start() else frost:Start() end
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(32365) then
-		timerNovaCD:Start()
-	elseif args:IsSpellID(34605) then
+	if args.spellId == 32365 then
+		nova:Start()
+	elseif args.spellId == 32371 then
+		self:OnSync("Adds")
+	else
+		blink:Start()
 	end
 end
 
-function mod:UNIT_SPELLCAST_SUCCEEDED(_, spellName)
-	if spellName == GetSpellInfo(32371) then
+function mod:UNIT_SPELLCAST_SUCCEEDED(unit, spellName)
+	if self:GetUnitCreatureId(unit) == 18344 and spellName == GetSpellInfo(32371) then
 		self:SendSync("Adds")
 	end
 end
 
 function mod:OnSync(msg)
-	if msg == "Adds" and self:AntiSpam(5, 1) then
-		specWarnAdds:Show()
-		specWarnAdds:Play("killmob")
-	end
+	if msg ~= "Adds" or not self:IsInCombat() or not self:AntiSpam(5, 1) then return end
+	self:Unschedule(nextAdds)
+	nextAdds(self)
+	adds:Show()
+	adds:Play("killmob")
 end

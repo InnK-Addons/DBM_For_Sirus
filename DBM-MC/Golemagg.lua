@@ -1,17 +1,15 @@
-local mod	= DBM:NewMod("Golemagg", "DBM-MC", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Golemagg", addon)
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(11988)--, 11672
+mod:SetRevision("20261220000000")
+mod:SetCreatureID(11988)
 
-mod:SetModelID(11986)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_SUCCESS 20553"
 )
 
---TODO, quake not in combat log on classic?
 local warnQuake		= mod:NewSpellAnnounce(20553)
 
 function mod:SPELL_CAST_SUCCESS(args)

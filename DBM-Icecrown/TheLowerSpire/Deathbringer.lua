@@ -1,7 +1,8 @@
-local mod	= DBM:NewMod("Deathbringer", "DBM-Icecrown", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Deathbringer", addon, 1)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(37813)
 mod:SetUsedIcons(1, 2, 3, 4, 5, 6, 7, 8)
 
@@ -22,9 +23,7 @@ mod:RegisterEventsInCombat(
 
 local canShadowmeld = select(2, UnitRace("player")) == "NightElf"
 local canVanish = select(2, UnitClass("player")) == "ROGUE"
-local myRealm = select(4, DBM:GetMyPlayerInfo())
 
--- General
 local timerCombatStart		= mod:NewCombatTimer(42.3)
 local enrageTimer			= mod:NewBerserkTimer(480)
 
@@ -33,7 +32,6 @@ mod:AddBoolOption("RunePowerFrame", false, "misc")
 mod:AddBoolOption("RemoveDI", false, "misc")
 mod:AddBoolOption("RemoveHOP", false, "misc")
 
--- Deathbringer Saurfang
 mod:AddTimerLine(BOSS)
 local warnFrenzySoon		= mod:NewSoonAnnounce(72737, 2, nil, "Tank|Healer")
 local warnFrenzy			= mod:NewSpellAnnounce(72737, 2, nil, "Tank|Healer")
@@ -56,7 +54,6 @@ mod:AddRangeFrameOption(12, 72378, "Ranged")
 mod:AddInfoFrameOption(72370, false)
 mod:AddSetIconOption("BoilingBloodIcons", 72385, false, false, {1, 2, 3})
 
--- Blood Beasts
 mod:AddTimerLine(DBM_COMMON_L.ADDS)
 local warnAddsSoon			= mod:NewPreWarnAnnounce(72173, 10, 3)
 local warnAdds				= mod:NewSpellAnnounce(72173, 4)
@@ -91,11 +88,7 @@ function mod:OnCombatStart(delay)
 	else
 		enrageTimer:Start(360-delay)
 	end
-	if myRealm == 4 then
-		timerCallBloodBeast:Start(30-delay)
-	else
-		timerCallBloodBeast:Start(40-delay)
-	end
+	timerCallBloodBeast:Start(40-delay)
 	warnAddsSoon:Schedule(30-delay)
 	timerBloodNova:Start(-delay)
 	timerRuneofBlood:Start(19.5-delay)
@@ -124,7 +117,7 @@ function mod:OnCombatEnd(wipe)
 	DBM.BossHealth:Clear()
 end
 
-do	-- add the additional Rune Power Bar
+do
 	local last = 0
 	local function getRunePowerPercent()
 		local guid = UnitGUID("focus")
@@ -159,7 +152,7 @@ function mod:FallenMarkTarget(targetname)
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(73058, 72378) then	-- Blood Nova (only 2 cast IDs, 4 spell damage IDs, and one dummy)
+	if args:IsSpellID(73058, 72378) then
 		warnBloodNova:Show()
 		timerBloodNova:Start()
 	elseif args.spellId == 72293 then
@@ -181,7 +174,7 @@ function mod:SPELL_CAST_SUCCESS(args)
 end
 
 function mod:SPELL_SUMMON(args)
-	if args:IsSpellID(72172, 72173) or args:IsSpellID(72356, 72357, 72358) then -- Summon Blood Beasts
+	if args:IsSpellID(72172, 72173) or args:IsSpellID(72356, 72357, 72358) then
 		if self:AntiSpam(5) then
 			warnAdds:Show()
 			warnAddsSoon:Schedule(30)
@@ -199,27 +192,27 @@ end
 
 function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
-	if spellId == 72293 then		-- Mark of the Fallen Champion
+	if spellId == 72293 then
 		self.vb.Mark = self.vb.Mark + 1
 		warnMark:Show(self.vb.Mark, args.destName)
 		specwarnMark:Show(args.destName)
-	elseif args:IsSpellID(72385, 72441, 72442, 72443) then	-- Boiling Blood
+	elseif args:IsSpellID(72385, 72441, 72442, 72443) then
 		boilingBloodTargets[#boilingBloodTargets + 1] = args.destName
 		if self.Options.BoilingBloodIcons then
 			self:SetIcon(args.destName, self.vb.boilingBloodIcon, 15)
 		end
 		self.vb.boilingBloodIcon = self.vb.boilingBloodIcon + 1
 		self:Unschedule(warnBoilingBloodTargets)
-		if self:IsDifficulty("normal10", "heroic10") or (self:IsDifficulty("normal25", "heroic25") and #boilingBloodTargets >= 3) then	-- Boiling Blood
+		if self:IsDifficulty("normal10", "heroic10") or (self:IsDifficulty("normal25", "heroic25") and #boilingBloodTargets >= 3) then
 			warnBoilingBloodTargets(self)
 		else
 			self:Schedule(0.5, warnBoilingBloodTargets, self)
 		end
-	elseif spellId == 72737 then						-- Frenzy
+	elseif spellId == 72737 then
 		warnFrenzy:Show()
-	elseif spellId == 19753 and self:IsInCombat() and self.Options.RemoveDI then	-- Remove Divine Intervention
+	elseif spellId == 19753 and args:IsPlayer() and self:IsInCombat() and self.Options.RemoveDI then
 		CancelUnitBuff("player", GetSpellInfo(19753))
-	elseif spellId == 10278 and self:IsInCombat() and self.Options.RemoveHOP then	-- Remove Divine Intervention
+	elseif spellId == 10278 and args:IsPlayer() and self:IsInCombat() and self.Options.RemoveHOP then
 		CancelUnitBuff("player", GetSpellInfo(10278))
 	end
 end
@@ -271,7 +264,7 @@ function mod:OnSync(msg, arg, sender)
     if arg == "off" then
         if self.Options.RemoveDI then
             self.Options.RemoveDI = false
-            DBM:AddMsg("|cff00ff00[DBM:Deathbringer]|r RemoveDI -> OFF от "..(sender or "RL"))
+            DBM:AddMsg(L.RemoveDIOff:format(sender or "RL"))
         end
 	end
 end

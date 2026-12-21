@@ -1,60 +1,57 @@
-local mod = DBM:NewMod("Rage", "DBM-Hyjal")
+local addon = ...
+local mod = DBM:NewMod("Rage", addon)
 local L   = mod:GetLocalizedStrings()
 local CL  = DBM_COMMON_L
 
-mod:SetRevision("20220813183528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(17767)
---mod:SetModelID("creature/lich/lich.m2")
+
 mod:SetUsedIcons(7)
 
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 317788 317801 317784 317807",
-	--"SPELL_CAST_SUCCESS 317799 317793 317796",
+
 	"SPELL_AURA_APPLIED 317807 317785 317799 317793 317796 317788",
 	"SPELL_AURA_APPLIED_DOSE 317807 317785 317799 317793 317796 317788",
 	"UNIT_HEALTH"
---"SPELL_AURA_REMOVED"
+
 )
-
-
 
 mod:AddTimerLine(L.name)
 local warnOskvCast         = mod:NewCastAnnounce(317788, nil, 2)
-local warnFingerofPain     = mod:NewTargetAnnounce(317801) --перст боли 317801
-local warnCursingBlowStack = mod:NewStackAnnounce(317807, 5, nil, "Tank|Healer") -- 317807 Проклинающий удар
+local warnFingerofPain     = mod:NewTargetAnnounce(317801)
+local warnCursingBlowStack = mod:NewStackAnnounce(317807, 5, nil, "Tank|Healer")
 local warn2plaseSoon       = mod:NewPrePhaseAnnounce(2, nil, nil, nil, nil, nil, 2)
 local warnPhase            = mod:NewPhaseChangeAnnounce(2, nil, nil, nil, nil, nil, 2)
 
 local warnOskvSoon              = mod:NewSpecialWarningMoveAway(317788, nil, nil, nil, 4, 5)
-local specwarnCurseofDeception  = mod:NewSpecialWarning("|cff71d5ff|Hspell:317799|hПроклятие обмана|h|r НЕ ДИСПЕЛИТЬ!"
+local specwarnCurseofDeception  = mod:NewSpecialWarning("NoDispel"
 	, "RemoveCurse")
 local specWarnOscv              = mod:NewSpecialWarningGTFO(317788, nil, nil, nil, 1, 5)
-local specWarnCurseofImpotence  = mod:NewSpecialWarningDispel(317793, "RemoveCurse", nil, nil, 1, 5) -- бессилие
-local specWarnCurseofFever      = mod:NewSpecialWarningDispel(317796, "RemoveCurse", nil, nil, 1, 5) -- лихорадка
+local specWarnCurseofImpotence  = mod:NewSpecialWarningDispel(317793, "RemoveCurse", nil, nil, 1, 5)
+local specWarnCurseofFever      = mod:NewSpecialWarningDispel(317796, "RemoveCurse", nil, nil, 1, 5)
 local specWarnVoltageofCircuits = mod:NewSpecialWarningStack(317785, nil, 18, nil, nil, 1, 6)
 
 local timerOskvCast          = mod:NewCastTimer(10, 317788, nil, nil, nil, 3)
---local timerOskvCast2         = mod:NewCDTimer(10, 317788, nil, nil, nil, 3)
+
 local timerCursingBlowBuff   = mod:NewBuffActiveTimer(60, 317807, nil, "Tank|Healer", nil, 6, nil, CL.TANK_ICON)
-local timerCursingBlowCD     = mod:NewCDTimer(14, 317807, nil, "Tank|Healer", nil, 3, nil, CL.TANK_ICON) --317807 Проклинающий удар
+local timerCursingBlowCD     = mod:NewCDTimer(14, 317807, nil, "Tank|Healer", nil, 3, nil, CL.TANK_ICON)
 local timerCurce             = mod:NewCDTimer(25, 301332, nil, nil, nil, 5, nil, CL.CURSE_ICON)
 local timerCurce2            = mod:NewCDTimer(53.5, 317806, nil, nil, nil, 5, nil, CL.CURSE_ICON)
-local timerFingerofPainCD    = mod:NewCDTimer(9, 317801, nil, nil, nil, 4, nil, CL.IMPORTANT_ICON) --перст боли кд 317801
-local timerChainsofDestinies = mod:NewCDTimer(10, 317784, nil, nil, nil, 4, nil, CL.IMPORTANT_ICON) --цепи
-local timerOskvCD            = mod:NewNextTimer(72, 317788, nil, nil, nil, 3, nil, CL.DEADLY_ICON) --оскв
+local timerFingerofPainCD    = mod:NewCDTimer(9, 317801, nil, nil, nil, 4, nil, CL.IMPORTANT_ICON)
+local timerChainsofDestinies = mod:NewCDTimer(10, 317784, nil, nil, nil, 4, nil, CL.IMPORTANT_ICON)
+local timerOskvCD            = mod:NewNextTimer(72, 317788, nil, nil, nil, 3, nil, CL.DEADLY_ICON)
 local timerVipe              = mod:NewNextTimer(90, 317805, nil, nil, nil, 3, nil, CL.DEADLY_ICON)
 
 mod:AddInfoFrameOption(317785, true)
 local RangeBuff = DBM:GetSpellInfoNew(317785)
 mod:AddRangeFrameOption(6, nil, true)
---mod:AddBoolOption("RangeFrame", true)
-mod:AddSetIconOption("SetIconOnFinger", 317801, true, false, { 7 })
-mod:AddBoolOption("AnnounceVoicePhase", true, "misc")
---mod:AddSetIconOption("IceBoltIcon", 31249, false, false, { 7 })
-local warned_p2 = false
 
+mod:AddSetIconOption("SetIconOnFinger", 317801, true, false, { 7 })
+
+local warned_p2 = false
 
 function mod:FingerTarget(targetname)
 	if not targetname then return end
@@ -86,7 +83,7 @@ function mod:OnCombatEnd(wipe)
 	timerFingerofPainCD:Stop()
 	timerCursingBlowCD:Stop()
 	timerCurce:Stop()
-	--timerCursingBlowBuff:Stop()
+
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Hide()
 	end
@@ -102,7 +99,7 @@ function mod:SPELL_CAST_START(args)
 		warnOskvSoon:Schedule(stage == 2 and 41 or 65)
 	elseif args:IsSpellID(317801) then
 		self:BossTargetScanner(17767, "FingerTarget", 0.05, 3)
-		--warnFingerofPain:Show()
+
 		timerFingerofPainCD:Start(stage == 2 and 5 or 9)
 	elseif args:IsSpellID(317784) then
 		if self.Options.InfoFrame then
@@ -114,32 +111,15 @@ function mod:SPELL_CAST_START(args)
 	end
 end
 
---[[
-function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(317799) then
-		specwarnCurseofDeception:Show()
-		timerCurce:Start()
-	elseif args:IsSpellID(317793) then
-		specWarnCurseofImpotence:Show()
-		timerCurce:Start()
-	elseif args:IsSpellID(317796) then
-		specWarnCurseofFever:Show()
-		timerCurce:Start()
-	elseif args:IsSpellID(317801) then
-		warnFingerofPain:Show(args.destName)
-	end
-end]]
-
 function mod:SPELL_AURA_APPLIED(args)
 	local amount = args.amount or 1
-	local stage = mod:GetStage()
 	if args:IsSpellID(317788) then
 		if args:IsPlayer() then
 			specWarnOscv:Show(args.spellName)
 		end
 	elseif args:IsSpellID(317807) then
-		--warnCursingBlowStack:Show(args.destName, amount)
-		--	timerCursingBlowBuff:Start(args.destName)
+		warnCursingBlowStack:Show(args.destName, amount)
+		timerCursingBlowBuff:Start()
 	elseif args:IsSpellID(317785) then
 		if args:IsPlayer() and amount >= 18 then
 			specWarnVoltageofCircuits:Show(args.amount)
@@ -158,7 +138,6 @@ end
 
 mod.SPELL_AURA_APPLIED_DOSE = mod.SPELL_AURA_APPLIED
 
-
 function mod:UNIT_HEALTH(uId)
 	local stage = mod:GetStage()
 	local hp = DBM:GetBossHPByUnitID("boss1")
@@ -173,9 +152,7 @@ function mod:UNIT_HEALTH(uId)
 	end
 	if hp and hp <= 35 and stage == 1 then
 		self:SetStage(2)
-		-- if self.Options.AnnounceVoicePhase then
-		-- 	DBM:PlaySoundFile("Interface\\AddOns\\DBM-Core\\sounds\\Ozvu4ka\\2phaseTrall.mp3")
-		-- end
+
 		warnPhase:Show(DBM_CORE_L.AUTO_ANNOUNCE_TEXTS.stage:format(2))
 		if self.Options.InfoFrame then
 			DBM.InfoFrame:Hide()

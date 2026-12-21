@@ -1,7 +1,8 @@
-local mod = DBM:NewMod("Kil", "DBM-Sunwell")
+local addon = ...
+local mod = DBM:NewMod("Kil", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(25315)
 mod:SetUsedIcons(4, 5, 6, 7, 8)
 
@@ -29,19 +30,17 @@ local specWarnSpike   = mod:NewSpecialWarningMove(46589)
 local yellSpike       = mod:NewYellMe(46589)
 local specWarnBloom   = mod:NewSpecialWarningYou(45641, nil, nil, nil, 1, 2)
 local yellBloom       = mod:NewYellMe(45641)
-local specWarnBomb    = mod:NewSpecialWarningMoveTo(46605, nil, nil, nil, 3, 2) --findshield
+local specWarnBomb    = mod:NewSpecialWarningMoveTo(46605, nil, nil, nil, 3, 2)
 local specWarnShield  = mod:NewSpecialWarningSpell(45848)
 local specWarnDarkOrb = mod:NewSpecialWarning("SpecWarnDarkOrb", false)
 local specWarnBlueOrb = mod:NewSpecialWarning("SpecWarnBlueOrb", false)
 
 local timerBloomCD = mod:NewCDTimer(20, 45641, nil, nil, nil, 2)
-local timerDartCD  = mod:NewCDTimer(20, 45740, nil, nil, nil, 2) --Targeted or aoe?
+local timerDartCD  = mod:NewCDTimer(20, 45740, nil, nil, nil, 2)
 local timerBomb    = mod:NewCastTimer(9, 46605, nil, nil, nil, 2, nil, DBM_COMMON_L.DEADLY_ICON)
 local timerBombCD  = mod:NewCDTimer(45, 46605, nil, nil, nil, 2, nil, DBM_COMMON_L.DEADLY_ICON)
 local timerSpike   = mod:NewCastTimer(28, 46680, nil, nil, nil, 3)
 local timerBlueOrb = mod:NewTimer(37, "TimerBlueOrb", 45109, nil, nil, 5)
-
---local berserkTimer		= mod:NewBerserkTimer(mod:IsTimewalking() and 600 or 900)
 
 mod:AddRangeFrameOption("12")
 mod:AddSetIconOption("BloomIcon", 45641, true, false, { 4, 5, 6, 7, 8 })
@@ -62,7 +61,7 @@ function mod:OnCombatStart(delay)
 	table.wipe(orbGUIDs)
 	self.vb.bloomIcon = 8
 	self:SetStage(1)
-	--berserkTimer:Start(-delay)
+
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Show()
 	end

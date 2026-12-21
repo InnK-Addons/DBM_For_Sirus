@@ -1,7 +1,8 @@
-local mod	= DBM:NewMod("Auriaya", "DBM-Ulduar")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Auriaya", addon)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 
 mod:SetCreatureID(33515)
 mod:RegisterCombat("combat")
@@ -33,8 +34,6 @@ local timerNextSwarm 	= mod:NewNextTimer(36, 312956, nil, nil, nil, 1)
 local timerNextSonic 	= mod:NewNextTimer(25, 312954, nil, nil, nil, 2)
 local timerSonic		= mod:NewCastTimer(312954, nil, nil, nil, 2)
 
--- mod:AddBoolOption("HealthFrame", true)
-
 mod.vb.catLives = 9
 mod.vb.DefenderCount = 0
 function mod:OnCombatStart(delay)
@@ -51,16 +50,16 @@ function mod:OnCombatEnd(wipe)
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(64678, 64389, 312600, 312953) then -- Sentinel Blast
+	if args:IsSpellID(64678, 64389, 312600, 312953) then
 		specWarnBlast:Show(args.sourceName)
 		specWarnBlast:Play("kickcast")
-	elseif args:IsSpellID(64386, 312602, 312955) then -- Terrifying Screech
+	elseif args:IsSpellID(64386, 312602, 312955) then
 		specWarnFear:Show()
 		specWarnFear:Play("fearsoon")
 		timerFear:Start()
 		timerNextFear:Schedule(2)
 		warnFearSoon:Schedule(34)
-	elseif args:IsSpellID(64688, 64422, 312601, 312954) then --Sonic Screech
+	elseif args:IsSpellID(64688, 64422, 312601, 312954) then
 		specWarnSonic:Show(TANK)
 		specWarnSonic:Play("gathershare")
 		timerSonic:Start()
@@ -70,17 +69,17 @@ end
 
 function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
-	if args:IsSpellID(64396, 312603, 312956) then -- Guardian Swarm
+	if args:IsSpellID(64396, 312603, 312956) then
 		warnSwarm:Show(args.destName)
 		timerNextSwarm:Start()
-	elseif args:IsSpellID(64455, 312619, 312972) then -- Feral Essence
+	elseif args:IsSpellID(64455, 312619, 312972) then
 		specWarnCat:Show(args.destName)
 		DBM.BossHealth:AddBoss(34035, L.Defender:format(9))
 	end
 end
 
 function mod:SPELL_DAMAGE(_, _, _, destGUID, _, _, spellId)
-	if (spellId == 64459 or spellId == 64675 or spellId == 312610 or spellId == 312963) and destGUID == UnitGUID("player") and self:AntiSpam(3) then -- Feral Defender Void Zone
+	if (spellId == 64459 or spellId == 64675 or spellId == 312610 or spellId == 312963) and destGUID == UnitGUID("player") and self:AntiSpam(3) then
 		specWarnVoid:Show()
 		specWarnVoid:Play("runaway")
 	end

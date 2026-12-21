@@ -1,15 +1,12 @@
---------------------------------------------------------------
---------------------------------------------------------------
-
-local mod = DBM:NewMod("Leotheras", "DBM-Serpentshrine")
+local addon = ...
+local mod = DBM:NewMod("Leotheras", addon)
 local L   = mod:GetLocalizedStrings()
 local CL  = DBM_COMMON_L
-mod:SetRevision("20220609123000") -- fxpw check 20220609123000
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(21215)
 mod:RegisterCombat("combat", 21215)
 mod:SetUsedIcons(4, 5, 6, 7, 8)
-mod:SetModelID(20514)
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_SUCCESS 310481 310484 310478 310516",
@@ -23,8 +20,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_PERIODIC_HEAL"
 )
 
--- local warnDemonSoon         = mod:NewAnnounce("WarnDemonSoon", 3, "Interface\\Icons\\Spell_Shadow_Metamorphosis")
--- local warnNormalSoon        = mod:NewAnnounce("WarnNormalSoon", 3, "Interface\\Icons\\INV_Weapon_ShortBlade_07")
 local warnDemons       = mod:NewTargetAnnounce(37676, 4)
 
 local specWarnDemon    = mod:NewSpecialWarningYou(37676)
@@ -37,23 +32,19 @@ local timerWhirlwindCD = mod:NewCDTimer(19, 37640)
 
 local berserkTimer     = mod:NewBerserkTimer(360)
 
-
----------------------------------хм---------------------------------
-
-local warnRass       = mod:NewStackAnnounce(310480, 5, nil, "Tank") -- Рассеченая душа
-local warnKogti      = mod:NewStackAnnounce(310502, 5, nil, "Tank") -- Когти
-local warnNat        = mod:NewTargetAnnounce(310478, 3)             -- Натиск
-local warnChardg     = mod:NewTargetAnnounce(310481, 3)             -- Рывок
-local warnPepels     = mod:NewTargetAnnounce(310514, 3)             -- Испепеление
-local warnKlei       = mod:NewTargetAnnounce(310496, 4)             -- Клеймо
-local warnMeta       = mod:NewSpellAnnounce(310484, 3)              --Мета
-local warnPepel      = mod:NewSpellAnnounce(310514, 3)              --пепел
-local warnVsp        = mod:NewStackAnnounce(310521, 5)              --Вспышка
+local warnRass       = mod:NewStackAnnounce(310480, 5, nil, "Tank")
+local warnKogti      = mod:NewStackAnnounce(310502, 5, nil, "Tank")
+local warnNat        = mod:NewTargetAnnounce(310478, 3)
+local warnChardg     = mod:NewTargetAnnounce(310481, 3)
+local warnPepels     = mod:NewTargetAnnounce(310514, 3)
+local warnKlei       = mod:NewTargetAnnounce(310496, 4)
+local warnMeta       = mod:NewSpellAnnounce(310484, 3)
+local warnPepel      = mod:NewSpellAnnounce(310514, 3)
+local warnVsp        = mod:NewStackAnnounce(310521, 5)
 local warnPhase2Soon = mod:NewPrePhaseAnnounce(2)
 local warnPhase2     = mod:NewPhaseAnnounce(2)
 local yellKlei       = mod:NewYell(310496)
 local yellKleiFade   = mod:NewShortFadesYell(310496)
-
 
 local specWarnChardg  = mod:NewSpecialWarningYou(310481, nil, nil, nil, 1, 2)
 local specWarnKlei    = mod:NewSpecialWarningYou(310496, nil, nil, nil, 1, 2)
@@ -65,17 +56,16 @@ local specWarnPechat  = mod:NewSpecialWarningSoak(310487, nil, nil, nil, 1, 2)
 local specWarnPepel   = mod:NewSpecialWarningSwitch(310514, "Healer", nil, nil, 1, 4)
 local specWarnPepely  = mod:NewSpecialWarningYou(310514, nil, nil, nil, 1, 4)
 
-local timerRass       = mod:NewTargetTimer(40, 310480, nil, "Tank", nil, 5, nil, CL.TANK_ICON) -- Рассеченая душа
-local timerKogti      = mod:NewTargetTimer(40, 310502, nil, "Tank", nil, 5, nil, CL.TANK_ICON) -- Когти
-local timerVsp        = mod:NewTargetTimer(60, 310521, nil, nil, nil, 5, nil, CL.TANK_ICON)    -- Когти
-local timerKlei       = mod:NewTargetTimer(30, 310497, nil, nil, nil, 3)                       -- Клеймо
-local timerAnigCast   = mod:NewCastTimer(10, 310508, nil, nil, nil, 2)                         -- Аниг
-local timerVzgCast    = mod:NewCastTimer(5, 310516, nil, nil, nil, 2)                          -- Взгляд
-local timerChardgCast = mod:NewCastTimer(3, 310481, nil, nil, nil, 3)                          -- Рывок
-local timerMetaCast   = mod:NewCastTimer(3, 310484, nil, nil, nil, 3)                          -- Мета
-local timerNatCast    = mod:NewCastTimer(3, 310478, nil, nil, nil, 3)                          -- Натиск
-local timerPepelCast  = mod:NewCastTimer(3, 310514, nil, nil, nil, 3)                          -- Испепел
-
+local timerRass       = mod:NewTargetTimer(40, 310480, nil, "Tank", nil, 5, nil, CL.TANK_ICON)
+local timerKogti      = mod:NewTargetTimer(40, 310502, nil, "Tank", nil, 5, nil, CL.TANK_ICON)
+local timerVsp        = mod:NewTargetTimer(60, 310521, nil, nil, nil, 5, nil, CL.TANK_ICON)
+local timerKlei       = mod:NewTargetTimer(30, 310497, nil, nil, nil, 3)
+local timerAnigCast   = mod:NewCastTimer(10, 310508, nil, nil, nil, 2)
+local timerVzgCast    = mod:NewCastTimer(5, 310516, nil, nil, nil, 2)
+local timerChardgCast = mod:NewCastTimer(3, 310481, nil, nil, nil, 3)
+local timerMetaCast   = mod:NewCastTimer(3, 310484, nil, nil, nil, 3)
+local timerNatCast    = mod:NewCastTimer(3, 310478, nil, nil, nil, 3)
+local timerPepelCast  = mod:NewCastTimer(3, 310514, nil, nil, nil, 3)
 
 mod:AddSetIconOption("SetIconOnDemonTargets", 37676, true, true, { 5, 6, 7, 8 })
 mod:AddSetIconOption("SetIconOnPepelTargets", 310514, true, true, { 4, 5, 6, 7 })
@@ -94,9 +84,7 @@ local KleiIcons = 8
 local PowerTr = false
 
 do
-	-- local function sort_by_group(v1, v2)
-	-- 	return DBM:GetRaidSubgroup(UnitName(v1)) < DBM:GetRaidSubgroup(UnitName(v2))
-	-- end
+
 	function mod:SetPepelIcons()
 		if DBM:GetRaidRank() >= 0 then
 			table.sort(PepelTargets, function(v1, v2) return DBM:GetRaidSubgroup(v1) < DBM:GetRaidSubgroup(v2) end)
@@ -117,7 +105,6 @@ do
 			if #PepelTargets >= 4 then
 				warnPepels:Show(table.concat(PepelTargets, "<, >"))
 				table.wipe(PepelTargets)
-				PepelIcons = 7
 			end
 		end
 	end
@@ -132,12 +119,11 @@ do
 		if incinerateTarget[destGUID] then
 			healed[destGUID] = healed[destGUID] + (absorbed or 0)
 			DBM.BossHealth:Update()
-			--print(destName .. ":" .. healed[destGUID])
+
 		end
 	end
 
 	mod.SPELL_PERIODIC_HEAL = mod.SPELL_HEAL
-
 
 	local function updatePepelTargets()
 		local maxAbsorb = 150000
@@ -168,7 +154,7 @@ do
 	end
 end
 
-do -- add the additional Rune Power Bar
+do
 	local last = 0
 	local function getPowerPercent()
 		local guid = UnitGUID("focus")
@@ -190,7 +176,6 @@ do -- add the additional Rune Power Bar
 		DBM.BossHealth:AddBoss(getPowerPercent, L.Power)
 	end
 end
-
 
 function mod:WarnDemons()
 	warnDemons:Show(table.concat(demonTargets, "<, >"))
@@ -269,18 +254,18 @@ function mod:SPELL_AURA_APPLIED(args)
 		end
 		self:UnscheduleMethod("WarnDemons")
 		self:ScheduleMethod(0.1, "WarnDemons")
-	elseif spellId == 310480 then --хм Рассеченая душа
+	elseif spellId == 310480 then
 		warnRass:Show(args.destName, args.amount or 1)
 		timerRass:Start(args.destName)
-	elseif spellId == 310502 then --хм Когти скверны
+	elseif spellId == 310502 then
 		warnKogti:Show(args.destName, args.amount or 1)
 		timerKogti:Start(args.destName)
-	elseif spellId == 310521 then --хм Вспышка
+	elseif spellId == 310521 then
 		if (args.amount or 1) > 3 then
 			warnVsp:Show(args.destName, args.amount or 1)
 			timerVsp:Start(args.destName)
 		end
-	elseif spellId == 310496 or spellId == 310497 then --хм Клеймо
+	elseif spellId == 310496 or spellId == 310497 then
 		warnKlei:Show(args.destName)
 		if self.Options.KleiIcon then
 			self:SetIcon(args.destName, 8, 30)
@@ -339,7 +324,7 @@ function mod:SPELL_CAST_START(args)
 	elseif spellId == 310487 then
 		specWarnPechat:Show()
 	elseif spellId == 310521 then
-		-- self:BossTargetScanner(21215, "ShadowCrashTarget", 0.05, 1) -- dont has function for return value -- todo
+
 		warnVsp:Show(args.destName)
 	elseif spellId == 310514 then
 		specWarnPepel:Show()

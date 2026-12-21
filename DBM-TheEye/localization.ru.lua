@@ -2,7 +2,6 @@ if GetLocale() ~= "ruRU" then return end
 local DBML = DBM_CORE_L
 local L
 
---Alar
 L = DBM:GetModLocalization("Alar")
 
 L:SetGeneralLocalization({
@@ -40,12 +39,10 @@ L:SetOptionLocalization({
 	WarnFireSign = "Объявить в рейд о касте знака огня"
 })
 
-
 L:SetMiscLocalization({
 	YellFeather = "Перо падает на меня!",
 })
 
---Solarian
 L = DBM:GetModLocalization("Solarian")
 
 L:SetGeneralLocalization({
@@ -90,7 +87,6 @@ L:SetMiscLocalization({
 
 })
 
---VoidReaver
 L = DBM:GetModLocalization("VoidReaver")
 
 L:SetGeneralLocalization({
@@ -114,7 +110,6 @@ L:SetMiscLocalization({
 	SignIcon = "Чародейский знак {rt%d} установлен на: %s"
 })
 
---KaelThas
 L = DBM:GetModLocalization("KaelThas")
 
 L:SetGeneralLocalization({
@@ -149,7 +144,6 @@ L:SetOptionLocalization({
 	SpecWarnTalaTarget        = "Спец. предупреждение для преследуемого Таладредом",
 	TimerTalaTarget           = "Отсчет времени до смены цели Таладреда",
 	TimerGravity              = DBML.AUTO_YELL_OPTION_TEXT.fade:format(35941),
-	RemoveWeaponOnMindControl = "Убирать оружие на МК.",
 	SetIconOnMC               = DBML.AUTO_ICONS_OPTION_TARGETS:format(36797),
 	VzrivIcon                 = DBML.AUTO_ICONS_OPTION_TARGETS:format(308797),
 	AnnounceVzriv             = "Объявлять игроков, на кого установлен взрыв, в рейд чат",
@@ -186,10 +180,21 @@ L:SetMiscLocalization({
 	YellAvenger = "{череп}|cff71d5ff|Hspell:308743|h[Щит мстителя]|h|r{череп}ЛЕТИТ В МЕНЯ!{череп}"
 })
 
-
---Trash
 L = DBM:GetModLocalization("Trash")
 
 L:SetGeneralLocalization({
 	name = "Трэш мобы"
+})
+
+L = DBM:GetModLocalization("KaelThas")
+L:SetWarningLocalization({
+	StopCastingNear = "|cff71d5ff|Hspell:308743|hЩит мстителя|h|r около вас - Стоп каст!"
+})
+L:SetOptionLocalization({
+	StopCastingNear = "|cff71d5ff|Hspell:308743|hЩит мстителя|h|r около вас - Стоп каст!"
+})
+
+L = DBM:GetModLocalization("KaelThas")
+L:SetMiscLocalization({
+	YellBomb = "{rt8} Живая бомба ужаса на мне! {rt8}"
 })

@@ -1,27 +1,24 @@
-local mod = DBM:NewMod("Prince", "DBM-Karazhan")
+local addon = ...
+local mod = DBM:NewMod("Prince", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20210502220000") -- fxpw check 202206151120000
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15690)
 mod:RegisterCombat("combat", 15690)
 
-mod:RegisterEvents(
+mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 305425 305443 305447 30852",
 	"SPELL_AURA_APPLIED 305433 305435 305429",
-	"CHAT_MSG_MONSTER_YELL"
-)
-mod:RegisterEventsInCombat(
+	"CHAT_MSG_MONSTER_YELL",
 	"UNIT_HEALTH"
 )
 
---обычка--
 local warningInfernal    = mod:NewSpellAnnounce(37277, 2)
-local timerInfernal      = mod:NewCDTimer(45, 37277) -- метеоры
-local timerNova          = mod:NewCDTimer(30, 30852) -- кольцо тьмы
+local timerInfernal      = mod:NewCDTimer(45, 37277)
+local timerNova          = mod:NewCDTimer(30, 30852)
 
---хм--
 local warningNovaCast    = mod:NewCastAnnounce(305425, 3)
-local timerNovaCD        = mod:NewCDTimer(12, 305425) -- кольцо мрака
+local timerNovaCD        = mod:NewCDTimer(12, 305425)
 local timerFlameCD       = mod:NewCDTimer(30, 305433)
 local specWarnFlame      = mod:NewSpecialWarningYou(305433)
 local warnFlame          = mod:NewTargetAnnounce(305433, 3)
@@ -34,8 +31,7 @@ local warnCallofDead     = mod:NewTargetAnnounce(305447, 3)
 local specWarnCallofDead = mod:NewSpecialWarningYou(305447)
 
 local warnNextPhaseSoon  = mod:NewAnnounce("WarnNextPhaseSoon", 1)
--- local warnSound						= mod:NewSoundAnnounce()
--- mod.vb.phaseCounter     = 1
+
 local warnPorch          = mod:NewTargetAnnounce(305429, 3)
 local yellPorch          = mod:NewYell(305429, nil, nil, nil, "YELL")
 local yellPorchFades     = mod:NewShortFadesYell(305429)
@@ -48,7 +44,7 @@ local aoe_count          = 0
 local need_4             = false
 local need_loop          = false
 mod:AddBoolOption("AnnouncePorch", false)
--- mod:SetStage(0)
+
 function mod:OnCombatStart(delay)
 	aoe_count = 0
 	need_4 = false
@@ -105,7 +101,6 @@ function mod:SPELL_CAST_START(args)
 	end
 end
 
--- 305433 logic 2 3 3 3 4 3 3 3 4 then loop 3 3 3 4
 function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
 	if args:IsSpellID(305433, 305434) then
@@ -198,9 +193,7 @@ function mod:UNIT_HEALTH(uId)
 end
 
 do
-	-- local function sort_by_group(v1, v2)
-	-- 	return DBM:GetRaidSubgroup(UnitName(v1)) < DBM:GetRaidSubgroup(UnitName(v2))
-	-- end
+
 	function mod:SetPorchIcons()
 		table.sort(PorchTargets, function(v1, v2) return DBM:GetRaidSubgroup(v1) < DBM:GetRaidSubgroup(v2) end)
 		for _, v in ipairs(PorchTargets) do

@@ -1,31 +1,26 @@
-local mod	= DBM:NewMod("Galdarah", "DBM-Party-WotLK", 5)
-local L		= mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(29306)
-
+local _, P = ...
+local mod, L = P.New("Galdarah", 5, 29306)
 mod:RegisterCombat("combat")
-
 mod:RegisterEventsInCombat(
-	"SPELL_CAST_SUCCESS 59824 59829",
+	"SPELL_CAST_SUCCESS 59824 59829 59827",
 	"CHAT_MSG_MONSTER_YELL"
 )
 
-local warnPhase1		= mod:NewAnnounce("TimerPhase1", 4, "Interface\\Icons\\Spell_Shadow_ShadesOfDarkness")
-local warnPhase2		= mod:NewAnnounce("TimerPhase2", 4, "Interface\\Icons\\Spell_Shadow_ShadesOfDarkness")
+local warnPhase1 = mod:NewAnnounce("WarnPhase1", 4, "Interface\\Icons\\Spell_Shadow_ShadesOfDarkness")
+local warnPhase2 = mod:NewAnnounce("WarnPhase2", 4, "Interface\\Icons\\Spell_Shadow_ShadesOfDarkness")
 
-local specWarnSlash		= mod:NewSpecialWarningMove(59824)
+local specWarnSlash = mod:NewSpecialWarningMove(59824)
 
-local timerStomp		= mod:NewCDTimer(20, 59829)
-local timerSlash		= mod:NewCDTimer(21, 59824)
-local timerCharge		= mod:NewCDTimer(21, 59827)
-local timerPhase1		= mod:NewTimer(52, "TimerPhase1", 72262)
-local timerPhase2		= mod:NewTimer(52, "TimerPhase2", 72262)
+local timerStomp = mod:NewCDTimer(20, 59829)
+local timerSlash = mod:NewCDTimer(21, 59824)
+local timerCharge = mod:NewCDTimer(21, 59827)
+local timerPhase1 = mod:NewTimer(52, "TimerPhase1", 72262)
+local timerPhase2 = mod:NewTimer(52, "TimerPhase2", 72262)
 
-function mod:OnCombatStart()
+function mod:OnCombatStart(delay)
 	self:SetStage(1)
-	timerSlash:Start()
-	timerPhase2:Start(52)
+	P.Open(timerSlash, 21, delay)
+	P.Open(timerPhase2, 52, delay)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
@@ -34,29 +29,31 @@ function mod:SPELL_CAST_SUCCESS(args)
 		specWarnSlash:Show()
 	elseif args.spellId == 59829 then
 		timerStomp:Start()
+	elseif args.spellId == 59827 then
+		timerCharge:Start()
 	end
 end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
-	if msg == L.YellPhase2_1 or msg:find(L.YellPhase2_1) or msg == L.YellPhase2_2 or msg:find(L.YellPhase2_2) then
+	if msg:find(L.YellPhase2_1, 1, true) or msg:find(L.YellPhase2_2, 1, true) then
 		if self.vb.phase == 1 then
 			self:SetStage(2)
-			timerPhase2:Cancel()
+			timerPhase2:Stop()
 			warnPhase2:Show()
 			timerPhase1:Start(52)
-			timerSlash:Cancel()
-			timerStomp:Cancel()
-			timerCharge:Cancel()
+			timerSlash:Stop()
+			timerStomp:Stop()
+			timerCharge:Stop()
 			timerStomp:Start(25)
 			timerCharge:Start(21)
 		elseif self.vb.phase == 2 then
 			self:SetStage(1)
-			timerPhase1:Cancel()
+			timerPhase1:Stop()
 			warnPhase1:Show()
 			timerPhase2:Start(52)
-			timerSlash:Cancel()
-			timerStomp:Cancel()
-			timerCharge:Cancel()
+			timerSlash:Stop()
+			timerStomp:Stop()
+			timerCharge:Stop()
 			timerSlash:Start()
 		end
 	end

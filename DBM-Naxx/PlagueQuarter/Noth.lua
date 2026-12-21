@@ -1,14 +1,16 @@
-local mod	= DBM:NewMod("Noth", "DBM-Naxx", 3)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Noth", addon, 3)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220629223621")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(15954)
 
 mod:RegisterCombat("combat_yell", L.Pull)
 
-mod:RegisterEvents(
+mod:RegisterEventsInCombat(
+	"SPELL_CAST_START 372059 372060 372061 373607",
 	"SPELL_CAST_SUCCESS 29213 54835 29212 29208",
-	"SPELL_AURA_APPLIED 29208 29209 29210 29211",
+	"SPELL_AURA_APPLIED 29208 29209 29210 29211 372059 372060 372061 373607 372056 300623",
 	"CHAT_MSG_RAID_BOSS_EMOTE",
 	"UNIT_SPELLCAST_SUCCEEDED boss1"
 )
@@ -31,7 +33,12 @@ mod.vb.teleCount = 0
 mod.vb.addsCount = 0
 mod.vb.curseCount = 0
 
+local timerImpale = mod:NewCDTimer(14, 372059)
+local warnImpale = mod:NewTargetAnnounce(372059, 3)
+
 function mod:Balcony()
+	self:SetStage(2)
+	if self:IsHeroic() then timerImpale:Start(4) end
 	self.vb.teleCount = self.vb.teleCount + 1
 	self.vb.addsCount = 0
 	timerCurseCD:Stop()
@@ -40,66 +47,58 @@ function mod:Balcony()
 	local timer
 	if self.vb.teleCount == 1 then
 		timer = 70
-		timerAddsCD:Start(5)--Always 5
+		timerAddsCD:Start(5)
 	elseif self.vb.teleCount == 2 then
 		timer = 97
-		timerAddsCD:Start(5)--Always 5
+		timerAddsCD:Start(5)
 	elseif self.vb.teleCount == 3 then
 		timer = 126
-		timerAddsCD:Start(5)--Always 5
+		timerAddsCD:Start(5)
 	else
 		timer = 55
 	end
 	timerTeleportBack:Start(timer)
 	warnTeleportSoon:Schedule(timer - 20)
 	warnTeleportNow:Schedule(timer)
---	self:ScheduleMethod(timer, "BackInRoom")
+
 end
 
--- function mod:BackInRoom(delay)
--- 	delay = delay or 0
--- 	self:SetStage(0)
--- 	local timer
--- 	if self.vb.phase == 1 then timer = 90 - delay
--- 	elseif self.vb.phase == 2 then timer = 110 - delay
--- 	elseif self.vb.phase == 3 then timer = 180 - delay
--- 	else return end
--- 	timerTeleport:Show(timer)
--- 	warnTeleportSoon:Schedule(timer - 20)
--- 	warnTeleportNow:Schedule(timer)
--- 	self:ScheduleMethod(timer, "Balcony")
--- end
-
 function mod:OnCombatStart(delay)
+	if self:IsHeroic() then
+		timerImpale:Start(16 - delay)
+	end
 	self:SetStage(1)
 	self.vb.teleCount = 0
 	self.vb.addsCount = 0
 	self.vb.curseCount = 0
 	timerAddsCD:Start(7-delay)
-	timerCurseCD:Start(9.5-delay)
+	timerCurseCD:Start((self:IsHeroic() and 22 or 9.5) - delay)
 	timerTeleport:Start(90.8-delay)
 	warnTeleportSoon:Schedule(70.8-delay)
 	self:ScheduleMethod(90.8-delay, "Balcony")
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(29213, 54835) then	-- Curse of the Plaguebringer
+	if args:IsSpellID(29213, 54835) then
 		self.vb.curseCount = self.vb.curseCount + 1
 		warnCurse:Show()
 		if self.vb.teleCount == 2 and self.vb.curseCount == 2 or self.vb.teleCount == 3 and self.vb.curseCount == 1 then
-			timerCurseCD:Start(67)--Niche cases it's 67 and not 53-55
+			timerCurseCD:Start(67)
 		elseif self.vb.curseCount < 2 then
 			timerCurseCD:Start()
 		end
---	elseif args.spellId == 29212 then--Cripple that's always cast when he teleports away
 
---	elseif args.spellId == 29208 then
---		warnBlink:Show()
 	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(29208, 29209, 29210, 29211) then -- Blink
+	if args:IsSpellID(372059, 372060, 372061, 373607) then
+		warnImpale:CombinedShow(0.4, args.destName)
+	elseif args:IsSpellID(372056, 300623) and self:AntiSpam(2, "curse") then
+		warnCurse:Show()
+		timerCurseCD:Start(30)
+	end
+	if args:IsSpellID(29208, 29209, 29210, 29211) then
 		warnBlink:Show()
 		timerBlink:Start()
 		warnBlinkSoon:Schedule(26)
@@ -108,14 +107,16 @@ end
 
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
 	if msg == L.Adds or msg:find(L.Adds) then
-		self:SendSync("Adds")--Syncing to help unlocalized clients
+		self:SendSync("Adds")
 	elseif msg == L.AddsTwo or msg:find(L.AddsTwo) then
-		self:SendSync("AddsTwo")--Syncing to help unlocalized clients
+		self:SendSync("AddsTwo")
 	end
 end
 
 function mod:UNIT_SPELLCAST_SUCCEEDED(_, spellName)
-	if spellName == GetSpellInfo(29231) then--Teleport Return
+	if spellName == GetSpellInfo(29231) then
+		self:SetStage(1)
+		if self:IsHeroic() then timerImpale:Start(15) end
 		self.vb.addsCount = 0
 		self.vb.curseCount = 0
 		timerAddsCD:Stop()
@@ -134,8 +135,10 @@ function mod:UNIT_SPELLCAST_SUCCEEDED(_, spellName)
 		timerTeleport:Start(timer)
 		warnTeleportSoon:Schedule(timer - 20)
 		warnTeleportNow:Show()
-		if self.vb.teleCount == 4 then--11-12 except after 4th return it's 17
-			timerCurseCD:Start(17)--verify consistency though
+		if self:IsHeroic() then
+			timerCurseCD:Start(24)
+		elseif self.vb.teleCount == 4 then
+			timerCurseCD:Start(17)
 		else
 			timerCurseCD:Start(11)
 		end
@@ -145,20 +148,20 @@ end
 
 function mod:OnSync(msg)
 	if not self:IsInCombat() then return end
-	if msg == "Adds" then--Boss Grounded
+	if msg == "Adds" then
 		self.vb.addsCount = self.vb.addsCount + 1
 		specWarnAdds:Show()
 		specWarnAdds:Play("killmob")
 		if self.vb.teleCount < 4 then
-			if self.vb.teleCount == 0 and self.vb.addsCount < 3 then--3 waves 30 seconds apart
+			if self.vb.teleCount == 0 and self.vb.addsCount < 3 then
 				timerAddsCD:Start(30)
-			elseif self.vb.teleCount == 1 then--3 waves 34 then 47 seconds apart
+			elseif self.vb.teleCount == 1 then
 				if self.vb.addsCount == 1 then
 					timerAddsCD:Start(33.9)
 				elseif self.vb.addsCount == 1 then
 					timerAddsCD:Start(47.3)
 				end
-			elseif self.vb.teleCount == 2 then--30, 32, 32, 30
+			elseif self.vb.teleCount == 2 then
 				if self.vb.addsCount == 1 or self.vb.addsCount == 4 then
 					timerAddsCD:Start(30)
 				elseif self.vb.addsCount == 2 or self.vb.addsCount == 3 then
@@ -166,20 +169,25 @@ function mod:OnSync(msg)
 				end
 			end
 		end
-	elseif msg == "AddsTwo" then--Boss away
+	elseif msg == "AddsTwo" then
 		self.vb.addsCount = self.vb.addsCount + 1
 		specWarnAdds:Show()
 		specWarnAdds:Play("killmob")
-		--He won't do anymore adds when teleported way on 4th and later teleport
-		--He'll never do more than 2 waves
+
 		if self.vb.teleCount < 4 and self.vb.addsCount == 1 then
 			if self.vb.teleCount == 3 then
-				timerAddsCD:Start(60)--2 big waves, 60 seconds apart
-			elseif self.vb.teleCount == 2 then--2 medium waves 46 seconds apart
+				timerAddsCD:Start(60)
+			elseif self.vb.teleCount == 2 then
 				timerAddsCD:Start(46)
-			else--2 smaller waves 30 seconds apart
+			else
 				timerAddsCD:Start(30)
 			end
 		end
+	end
+end
+
+function mod:SPELL_CAST_START(args)
+	if args:IsSpellID(372059, 372060, 372061, 373607) and self:AntiSpam(2, "impale") then
+		timerImpale:Start(self.vb.phase == 2 and 9 or 14)
 	end
 end

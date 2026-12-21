@@ -1,7 +1,8 @@
 local Kal 	= DBM:GetModByName("Kal")
 local L		= Kal:GetLocalizedStrings()
 
-function Kal:InitializeMenu()
+function Kal.InitializeMenu()
+	local self = Kal
 	local info1 = UIDropDownMenu_CreateInfo()
 	info1.text = L.name
 	info1.notClickable = 1
@@ -158,6 +159,7 @@ function Kal:CreateFrame()
 		lastEntry = nil
 	end
 	_G["DBMKalFrameDrag"]:Show()
+	_G["DBMKalFrameDrag"]:ClearAllPoints()
 	_G["DBMKalFrameDrag"]:SetPoint(self.Options.PermanentFramePoint or "CENTER", nil, self.Options.PermanentFramePoint or "CENTER", self.Options.PermanentFrameX or 150, self.Options.PermanentFrameY or -50)
 end
 

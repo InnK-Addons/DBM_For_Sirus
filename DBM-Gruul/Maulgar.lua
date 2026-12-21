@@ -1,15 +1,18 @@
-local mod 	= 	DBM:NewMod("Maulgar", "DBM-Gruul");
+local addon = ...
+local mod 	= 	DBM:NewMod("Maulgar", addon);
 local L		= 	mod:GetLocalizedStrings()
 
-mod:SetRevision(("$Revision: 183 $"):sub(12, -3))
+mod:SetRevision("20261221000000")
 mod:SetCreatureID(18831)
 mod:SetUsedIcons(8,7,6,5,4)
 
 mod:RegisterCombat("combat", 18831)
 mod:RegisterEventsInCombat(
-	"SPELL_CAST_START 305221",
+	"SPELL_CAST_START 305221 305231",
 	"SPELL_CAST_SUCCESS 16508",
-	"SPELL_AURA_APPLIED 305216 305247 33238 33054"
+	"SPELL_AURA_APPLIED 305216 305247 305248 33238 33054 305236",
+	"SPELL_AURA_REMOVED 305216 305215",
+	"UNIT_DIED"
 )
 
 local isDispeller = select(2, UnitClass("player")) == "PRIEST" or select(2, UnitClass("player")) == "SHAMAN" or select(2, UnitClass("player")) == "MAGE"
@@ -26,19 +29,26 @@ mod:AddTimerLine(DBM_CORE_L.HEROIC_MODE)
 
 local warnMight                      = mod:NewAnnounce("WarnMight", 2)
 
-local specWarnShield                 = mod:NewSpecialWarningDispel(33054 or 305247, isDispeller)
+local specWarnShield                 = mod:NewSpecialWarningDispel(33054, isDispeller)
 local specWarnKickCleanse            = mod:NewSpecialWarning("KickNow", "-Melee")
 
 local timerMight                     = mod:NewTargetTimer(60, 305216, "timerActive")
-local timerMightCD                   = mod:NewCDTimer(65, 305216)
+local timerMightCD                   = mod:NewCDTimer(60, 305216)
 
 mod:AddBoolOption("WarnMight",true)
 mod:AddBoolOption("AnnounceToChat",false)
 
+local warnHeroicShield = mod:NewSpecialWarningDispel(305247, isDispeller)
+local warnGreaterShield = mod:NewTargetAnnounce(305248, 3)
+local warnSacrifice = mod:NewSpellAnnounce(305231, 3)
+
+local warnBomb = mod:NewTargetAnnounce(305236, 4)
+local bombOnYou = mod:NewSpecialWarningYou(305236)
+
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 18831, "High King Maulgar")
-	if mod:IsDifficulty("heroic25") then
-		timerMightCD:Start(5)
+	if self:IsHeroic() and delay < 5 then
+		timerMightCD:Start(5 - delay)
 	end
 end
 
@@ -47,7 +57,9 @@ function mod:OnCombatEnd(wipe)
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(305221) then
+	if args.spellId == 305231 then
+		warnSacrifice:Show()
+	elseif args:IsSpellID(305221) then
 		specWarnKickCleanse:Show(args.spellName)
 	end
 end
@@ -59,24 +71,42 @@ function mod:SPELL_CAST_SUCCESS(args)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(305216) then
-		local activeIcon
-		for i = 1,40 do
-			if UnitName("raid" .. i .. "target") == L.name then
-				activeIcon = GetRaidTargetIndex("raid" .. i .. "targettarget")
-			end
-		end
+	if args.spellId == 305236 then
+		warnBomb:CombinedShow(0.3, args.destName)
+		if args:IsPlayer() then bombOnYou:Show() end
+	elseif args:IsSpellID(305216) then
 		timerMightCD:Start()
-		warnMight:Show(args.destName, activeIcon or "Interface\\Icons\\Inv_misc_questionmark")
-		timerMight:Start(args.destName, activeIcon or "Interface\\Icons\\Inv_misc_questionmark")
-		if self.Options.AnnounceToChat then
-			SendChatMessage((activeIcon and ("{rt" .. activeIcon .. "} ") or "") .. args.destName .. " активен", "RAID")
+		warnMight:Show(args.destName)
+		timerMight:Start(args.destName)
+		if self.Options.AnnounceToChat and IsInRaid() then
+			local unit = DBM:GetUnitIdFromGUID(args.destGUID)
+			local activeIcon = unit and GetRaidTargetIndex(unit)
+			SendChatMessage((activeIcon and ("{rt" .. activeIcon .. "} ") or "") .. self.localization.warnings.WarnMight:format(args.destName), "RAID")
 		end
-	elseif args:IsSpellID(305247) or args:IsSpellID(33054)then
-		specWarnShield:Show()
+	elseif args.spellId == 305248 then
+		warnGreaterShield:Show(args.destName)
+	elseif args:IsSpellID(305247) then
+		warnHeroicShield:Show(args.destName)
+	elseif args:IsSpellID(33054) then
+		specWarnShield:Show(args.destName)
 	elseif args:IsSpellID(33238) then
 		timerWhirlCD:Start()
 		timerWhirl:Start()
 		specWarnMelee:Show()
+	end
+end
+
+function mod:SPELL_AURA_REMOVED(args)
+	if args.spellId == 305216 then
+		timerMight:Stop(args.destName)
+	elseif args.spellId == 305215 and args:GetDestCreatureID() == 18831 then
+		timerMightCD:Stop()
+	end
+end
+
+function mod:UNIT_DIED(args)
+	local cid = args:GetDestCreatureID()
+	if (cid == 18832 or cid == 18834 or cid == 18835 or cid == 18836) and self:IsHeroic() then
+		timerMightCD:Start(5)
 	end
 end

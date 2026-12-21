@@ -2,9 +2,6 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
-----------------------
---  Coren Direbrew  --
-----------------------
 L = DBM:GetModLocalization("CorenDirebrew")
 
 L:SetGeneralLocalization({
@@ -26,9 +23,6 @@ L:SetMiscLocalization({
 	YellBarrel = "Бочка на мне!"
 })
 
--------------------------
---  Headless Horseman  --
--------------------------
 L = DBM:GetModLocalization("HeadlessHorseman")
 
 L:SetGeneralLocalization({
@@ -51,9 +45,6 @@ L:SetMiscLocalization({
 	SayCombatEnd     = "Со смертью мы давно уже друзья...Что ждет теперь на пустоши меня?"
 })
 
------------------------
---  Apothecary Trio  --
------------------------
 L = DBM:GetModLocalization("ApothecaryTrio")
 
 L:SetGeneralLocalization({
@@ -74,9 +65,6 @@ L:SetMiscLocalization({
 	SayCombatStart = "Тебе хоть сказали, кто я и чем занимаюсь?"
 })
 
--------------
---  Ahune  --
--------------
 L = DBM:GetModLocalization("Ahune")
 
 L:SetGeneralLocalization({
@@ -118,9 +106,6 @@ L:SetWarningLocalization({
 	OrbDiedCount = "Осталось ледяных духов: %s",
 })
 
-L:SetTimerLocalization({
-})
-
 L:SetOptionLocalization({
 	OrbDiedCount = "Показывать предупреждение о количестве оставшихся духов.",
 	PartySay = "Оповещение в чат Группы"
@@ -136,3 +121,8 @@ L:SetMiscLocalization({
 	Pull2 = "Узрите! Узрите величайшего снеговика из когда-либо созданных!",
 	End = "Победитель определен!"
 })
+
+L = DBM:GetModLocalization("Snowman")
+L:SetMiscLocalization({KillSpirits = "Убейте ледяных духов!"})
+L:SetWarningLocalization({OrbSoon = "Скоро ледяные духи"})
+L:SetOptionLocalization({OrbSoon = "Скоро ледяные духи"})

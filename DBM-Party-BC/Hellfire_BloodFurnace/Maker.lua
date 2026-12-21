@@ -1,82 +1,48 @@
-local mod	= DBM:NewMod("TheMaker", "DBM-Party-BC", 2, 256)
-local L		= mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(17381)
-
-mod:SetModelID(18369)
+local _, BC = ...
+local mod = BC.New("TheMaker", 2, 17381)
 mod:SetModelOffset(-4, 0, -0.4)
-mod:RegisterCombat("combat")
-
+mod:SetUsedIcons(6)
+mod:AddSetIconOption("SetIconOnDominateMind", 30923, true, 0, {6})
 mod:RegisterEventsInCombat(
+	"SPELL_CAST_SUCCESS 30925",
 	"SPELL_AURA_APPLIED 30923 30925",
 	"SPELL_AURA_REMOVED 30923"
 )
 
-local warnMindControl		= mod:NewTargetAnnounce(30923, 4)
-
-local timerBomb				= mod:NewCDTimer(10, 30925, nil, nil, nil, 2)
-local timerMindControlCD	= mod:NewCDTimer(34.6, 30923, nil, nil, nil, 2)
-local timerMindControl		= mod:NewTargetTimer(10, 30923, nil, nil, nil, 3)
-
-local MC = 1
-
-mod:AddSetIconOption("SetIconOnDominateMind", 30923, true, true, {5})
-mod:AddBoolOption("RemoveWeaponOnMindControl", true)
+local warnControl = mod:NewTargetAnnounce(30923, 4)
+local bomb = mod:NewCDTimer(10, 30925, nil, nil, nil, 2)
+local controlCD = mod:NewCDTimer(30, 30923, nil, nil, nil, 2)
+local control = mod:NewTargetTimer(10, 30923, nil, nil, nil, 3)
+local intervals = {25.1, 30.1}
 
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 17381, "The Maker")
-	MC = 2
+	self.vb.control = 0
+	BC.Open(bomb, 5, delay)
+	BC.Open(controlCD, 34.5, delay)
 end
 
 function mod:OnCombatEnd(wipe)
 	DBM:FireCustomEvent("DBM_EncounterEnd", 17381, "The Maker", wipe)
-	MC = 1
 end
 
-
-local MCTimers = {
-	[1] = 34.5,
-	[2] = 25.1,
-	[3] = 30.1,
-	[4] = 30,
-	[5] = 30,
-	[6] = 30
-}
+function mod:SPELL_CAST_SUCCESS()
+	if self:AntiSpam(1, 1) then bomb:Start() end
+end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args.spellId == 30923 then
-		warnMindControl:Show(args.destName)
-		timerMindControl:Start(args.destName)
-		if MC >= 2 then
-			timerMindControlCD:Start(MCTimers[MC])
-			MC = MC + 1
-		end
-		if args:IsPlayer() and self.Options.RemoveWeaponOnMindControl then	-- автоснятие шмоток
-			-- if self:IsWeaponDependent("player") then
-				PickupInventoryItem(16)
-				PutItemInBackpack()
-				PickupInventoryItem(17)
-				PutItemInBackpack()
-			if select(2, UnitClass("player")) == "HUNTER" then
-				PickupInventoryItem(18)
-				PutItemInBackpack()
-			end
-		end
-		if self.Options.SetIconOnDominateMind then
-			self:SetIcon(args.destName, 6, 6)
-		end
+	if args.spellId == 30925 then
+		self:SPELL_CAST_SUCCESS()
+		return
 	end
-	if args:IsSpellID(30925) then
-		timerBomb:Start()	-- думаю не нужный, ни урона ни опаски. пусть стоит пока что,но таймер не верный там скрипт кривой
-	end
+	warnControl:Show(args.destName)
+	control:Start(nil, args.destName)
+	self.vb.control = (self.vb.control or 0) + 1
+	controlCD:Start(intervals[self.vb.control])
+	if self.Options.SetIconOnDominateMind then self:SetIcon(args.destName, 6, 10) end
 end
 
 function mod:SPELL_AURA_REMOVED(args)
-	if args.spellId == 30923 then
-		timerMindControl:Stop(args.destName)
-		if self.Options.SetIconOnDominateMind then
-			self:RemoveIcon(args.destName)
-		end
-	end
+	control:Stop(args.destName)
+	if self.Options.SetIconOnDominateMind then self:RemoveIcon(args.destName) end
 end

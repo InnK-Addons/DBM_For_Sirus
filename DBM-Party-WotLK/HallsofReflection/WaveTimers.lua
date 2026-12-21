@@ -1,68 +1,41 @@
-local mod = DBM:NewMod("HoRWaveTimer", "DBM-Party-WotLK", 16)
-local L = mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(30658)
-mod:SetZone()
-
+local _, P = ...
+local mod, L = P.New("HoRWaveTimer", 16)
+mod:SetModelID(38172)
 mod:RegisterEvents(
 	"UPDATE_WORLD_STATES",
 	"UNIT_DIED"
 )
 
-local warnNewWaveSoon	= mod:NewAnnounce("WarnNewWaveSoon", 2)
-local warnNewWave		= mod:NewAnnounce("WarnNewWave", 3)
+local warnNewWaveSoon = mod:NewAnnounce("WarnNewWaveSoon", 2)
+local warnNewWave = mod:NewAnnounce("WarnNewWave", 3)
 
-local timerNextWave		= mod:NewTimer(150, "TimerNextWave")
+local timerNextWave = mod:NewTimer(150, "TimerNextWave")
 
 mod:AddBoolOption("ShowAllWaveWarnings", true, "announce")
 mod:AddBoolOption("ShowAllWaveTimers", false, "timer")
 
-mod:RemoveOption("HealthFrame")
-
-local lastWave = 0
-local FalricDead = false
-
 function mod:UPDATE_WORLD_STATES()
-	local text = select(3, GetWorldStateUIInfo(1))
-	if not text then return end
-	local _, _, wave = string.find(text, L.WaveCheck)
-	if not wave then
-		wave = 0
-	end
-	wave = tonumber(wave)
-	lastWave = tonumber(lastWave)
-	if wave < lastWave then
-		lastWave = 0
-	end
-	if wave > lastWave then
-		warnNewWaveSoon:Cancel()
-		timerNextWave:Cancel()
-		if (wave == 5 and not FalricDead) or wave == 10 then
-			warnNewWave:Show("Boss")
-		elseif wave > 0 then
-			if wave < 5 then
-				FalricDead = false
-			end
-			if self.Options.ShowAllWaveWarnings then
-				warnNewWave:Show("Wave")
-			end
-			if self.Options.ShowAllWaveTimers then
-				timerNextWave:Start()
-				warnNewWaveSoon:Schedule(140)
-			end
+	local wave = P.Wave(L.WaveCheck, 10)
+	if not wave or wave == self.vb.wave then return end
+	self.vb.wave = wave
+	warnNewWaveSoon:Cancel()
+	timerNextWave:Stop()
+	if wave == 0 then return end
+	if wave == 5 or wave == 10 then
+		warnNewWave:Show(L.Boss)
+	else
+		if self.Options.ShowAllWaveWarnings then warnNewWave:Show(L.Wave) end
+		if self.Options.ShowAllWaveTimers then
+			timerNextWave:Start()
+			warnNewWaveSoon:Schedule(140)
 		end
-	elseif wave == 0 then
-		warnNewWaveSoon:Cancel()
-		timerNextWave:Cancel()
 	end
-	lastWave = wave
 end
 
 function mod:UNIT_DIED(args)
-	if args.sourceName == L.Falric then
+	if args:GetDestCreatureID() == 38112 then
+		warnNewWaveSoon:Cancel()
 		timerNextWave:Start(60)
 		warnNewWaveSoon:Schedule(50)
-		FalricDead = true
 	end
 end

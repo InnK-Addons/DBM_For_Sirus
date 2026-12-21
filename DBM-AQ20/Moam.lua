@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Moam", "DBM-AQ20", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Moam", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15340)
 
-mod:SetModelID(15340)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
@@ -12,10 +11,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_REMOVED 25685"
 )
 
---Energize is mode boss goes in during Summon Mana Fiend Phase
---TODO, update timrs on mana drains/etc
---TODO, verify if arcane eruption wll always be the same
---"Arcane Eruption-25672-npc:15340 = pull:325.8", -- [1]
 local warnEnergize		= mod:NewSpellAnnounce(25685, 3)
 
 local timerEnergize		= mod:NewNextTimer(90, 25685, nil, nil, nil, 6)

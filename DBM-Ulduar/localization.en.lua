@@ -1,8 +1,5 @@
 local L
 
------------------------
---  Flame Leviathan  --
------------------------
 L = DBM:GetModLocalization("FlameLeviathan")
 
 L:SetGeneralLocalization({
@@ -28,18 +25,12 @@ L:SetOptionLocalization({
 	warnWardofLife			= "Show special warning for Ward of Life spawn"
 })
 
---------------------------------
---  Ignis the Furnace Master  --
---------------------------------
 L = DBM:GetModLocalization("Ignis the Furnace Master")
 
 L:SetGeneralLocalization({
 	name = "Ignis the Furnace Master"
 })
 
-------------------
---  Razorscale  --
-------------------
 L = DBM:GetModLocalization("Razorscale")
 
 L:SetGeneralLocalization({
@@ -76,18 +67,12 @@ L:SetMiscLocalization({
 	EmotePhase2			= "%%s grounded permanently!"
 })
 
-----------------------------
---  XT-002 Deconstructor  --
-----------------------------
 L = DBM:GetModLocalization("XT002")
 
 L:SetGeneralLocalization({
 	name = "XT-002 Deconstructor"
 })
 
---------------------
---  Iron Council  --
---------------------
 L = DBM:GetModLocalization("IronCouncil")
 
 L:SetGeneralLocalization({
@@ -95,6 +80,9 @@ L:SetGeneralLocalization({
 })
 
 L:SetOptionLocalization({
+	PlaySoundOnOverload = "Play sound on Overload",
+	PlaySoundLightningTendrils = "Play sound on Lightning Tendrils",
+	PlaySoundDeathRune = "Play sound on Rune of Death",
 	AlwaysWarnOnOverload		= "Always warn on $spell:63481 (otherwise, only when targeted)"
 })
 
@@ -102,21 +90,9 @@ L:SetMiscLocalization({
 	Steelbreaker		= "Steelbreaker",
 	RunemasterMolgeim	= "Runemaster Molgeim",
 	StormcallerBrundir	= "Stormcaller Brundir"
---	YellPull1					= "Whether the world's greatest gnats or the world's greatest heroes, you're still only mortal!",
---	YellPull2					= "Nothing short of total decimation will suffice.",
---	YellPull3					= "You will not defeat the Assembly of Iron so easily, invaders!",
---	YellRuneOfDeath				= "Decipher this!",
---	YellRunemasterMolgeimDied	= "What have you gained from my defeat? You are no less doomed, mortals!",
---	YellRunemasterMolgeimDied2	= "The legacy of storms shall not be undone.",
---	YellStormcallerBrundirDied	= "The power of the storm lives on...",
---	YellStormcallerBrundirDied2	= "You rush headlong into the maw of madness!",
---	YellSteelbreakerDied		= "My death only serves to hasten your demise.",
---	YellSteelbreakerDied2		= "Impossible!"
+
 })
 
-----------------------------
---  Algalon the Observer  --
-----------------------------
 L = DBM:GetModLocalization("Algalon")
 
 L:SetGeneralLocalization({
@@ -124,6 +100,9 @@ L:SetGeneralLocalization({
 })
 
 L:SetWarningLocalization({
+	WarningPhasePunch = "Phase Punch on >%s< (%d stacks)",
+	WarningCosmicSmash = "Cosmic Smash in 4 seconds",
+	WarnPhase2Soon = "Stage 2 soon",
 	warnStarLow				= "Collapsing Star is low"
 })
 
@@ -132,23 +111,23 @@ L:SetTimerLocalization({
 })
 
 L:SetOptionLocalization({
+	WarningPhasePunch = "Announce Phase Punch targets",
+	WarningCosmicSmash = "Warn before Cosmic Smash",
+	WarnPhase2Soon = "Warn before stage 2",
 	NextCollapsingStar		= "Show timer for next Collapsing Star",
 	warnStarLow				= "Show special warning when Collapsing Star is low (at ~25%)"
 })
 
 L:SetMiscLocalization({
---	HealthInfo				= "Heal for star",
---	FirstPull				= "See your world through my eyes: A universe so vast as to be immeasurable - incomprehensible even to your greatest minds.",
---	YellPull 				= "Your actions are illogical. All possible results for this encounter have been calculated. The Pantheon will receive the Observer's message regardless of outcome.",
+	YellPull = "Your actions are illogical. All possible results for this encounter have been calculated. The Pantheon will receive the Observer’s message regardless of outcome.",
+	Phase2 = "Behold the tools of creation!",
+	PullCheck = "Algalon the Observer will transmit the reply-code in (%d+) minutes",
 	YellKill				= "I have seen worlds bathed in the Makers' flames, their denizens fading without as much as a whimper. Entire planetary systems born and razed in the time that it takes your mortal hearts to beat once. Yet all throughout, my own heart devoid of emotion... of empathy. I. Have. Felt. Nothing. A million-million lives wasted. Had they all held within them your tenacity? Had they all loved life as you do?",
 	Emote_CollapsingStar	= "%s begins to Summon Collapsing Stars!",
---	Phase2					= "Behold the tools of creation",
+
 	CollapsingStar			= "Collapsing Star"
 })
 
-----------------
---  Kologarn  --
-----------------
 L = DBM:GetModLocalization("Kologarn")
 
 L:SetGeneralLocalization({
@@ -168,20 +147,13 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
---	Yell_Trigger_arm_left	= "Just a scratch!",
---	Yell_Trigger_arm_right	= "Only a flesh wound!",
---	YellEncounterStart		= "None shall pass!",
---	YellLeftArmDies			= "Just a scratch!",
---	YellRightArmDies		= "Only a flesh wound!",
+
 	Health_Body				= "Kologarn Body",
 	Health_Right_Arm		= "Right Arm",
 	Health_Left_Arm			= "Left Arm",
 	FocusedEyebeam			= "his eyes on you"
 })
 
----------------
---  Auriaya  --
----------------
 L = DBM:GetModLocalization("Auriaya")
 
 L:SetGeneralLocalization({
@@ -208,9 +180,6 @@ L:SetMiscLocalization({
 	YellPull = "Some things are better left alone!"
 })
 
--------------
---  Hodir  --
--------------
 L = DBM:GetModLocalization("Hodir")
 
 L:SetGeneralLocalization({
@@ -221,9 +190,6 @@ L:SetMiscLocalization({
 	YellKill	= "I... I am released from his grasp... at last."
 })
 
---------------
---  Thorim  --
---------------
 L = DBM:GetModLocalization("Thorim")
 
 L:SetGeneralLocalization({
@@ -247,9 +213,6 @@ L:SetMiscLocalization({
 	Charge		= "Lightning Charge fails (this try): %s"
 })
 
--------------
---  Freya  --
--------------
 L = DBM:GetModLocalization("Freya")
 
 L:SetGeneralLocalization({
@@ -257,6 +220,8 @@ L:SetGeneralLocalization({
 })
 
 L:SetWarningLocalization({
+	WarnLifebinderSoon = "Eonar's Gift soon",
+	EonarsGift = "Switch to Eonar's Gift",
 	WarnSimulKill		= "First add down - Resurrection in ~12 seconds"
 })
 
@@ -265,6 +230,9 @@ L:SetTimerLocalization({
 })
 
 L:SetOptionLocalization({
+	WarnLifebinderSoon = "Warn before Eonar's Gift",
+	EonarsGift = "Warn when Eonar's Gift appears",
+	MobsHealthFrame = "Show add health bars",
 	WarnSimulKill	= "Announce first mob down",
 	TimerSimulKill	= "Show timer for mob resurrection"
 })
@@ -277,13 +245,10 @@ L:SetMiscLocalization({
 	YellKill			= "His hold on me dissipates. I can see clearly once more. Thank you, heroes.",
 	YellAdds1			= "Eonar, your servant requires aid!",
 	YellAdds2			= "The swarm of the elements shall overtake you!",
-	EmoteLGift			= "begins to grow!", -- A |cFF00FFFFLifebinder's Gift|r begins to grow!
+	EmoteLGift			= "begins to grow!",
 	TrashRespawnTimer	= "Freya trash respawn"
 })
 
-----------------------
---  Freya's Elders  --
-----------------------
 L = DBM:GetModLocalization("Freya_Elders")
 
 L:SetGeneralLocalization({
@@ -298,9 +263,6 @@ L:SetMiscLocalization({
 	TrashRespawnTimer	= "Freya trash respawn"
 })
 
----------------
---  Mimiron  --
----------------
 L = DBM:GetModLocalization("Mimiron")
 
 L:SetGeneralLocalization({
@@ -320,31 +282,31 @@ L:SetTimerLocalization({
 })
 
 L:SetOptionLocalization({
+	HealthFramePhase4 = "Show health bars in stage 4",
+	RangeFrame = "Show the range frame",
 	TimeToPhase2			= "Show timer for Phase 2",
 	TimeToPhase3			= "Show timer for Phase 3",
 	TimeToPhase4			= "Show timer for Phase 4",
 	MagneticCore			= "Announce Magnetic Core looters",
-	AutoChangeLootToFFA		= "Switch loot mode to Free for All in Phase 3",
 	WarnBombSpawn			= "Show warning for Bomb Bots",
 	TimerHardmode			= "Show timer for hard mode"
 })
 
 L:SetMiscLocalization({
+	MobPhase4 = "V-07-TR-0N",
+	HARD_MODE = "Hard mode",
 	MobPhase1		= "Leviathan Mk II",
 	MobPhase2		= "VX-001",
 	MobPhase3		= "Aerial Command Unit",
 	YellPull		= "We haven't much time, friends! You're going to help me test out my latest and greatest creation. Now, before you change your minds, remember that you kind of owe it to me after the mess you made with the XT-002.",
 	YellHardPull	= "Self-destruct sequence initiated.",
 	YellPhase2		= "WONDERFUL! Positively marvelous results! Hull integrity at 98.9 percent! Barely a dent! Moving right along.",
-	YellPhase3		= "Thank you, friends! Your efforts have yielded some fantastic data! Now, where did I put-- oh, there it is!", -- ! last
+	YellPhase3		= "Thank you, friends! Your efforts have yielded some fantastic data! Now, where did I put-- oh, there it is!",
 	YellPhase4		= "Preliminary testing phase complete. Now comes the true test!",
 	YellKilled		= "It would appear that I've made a slight miscalculation. I allowed my mind to be corrupted by the fiend in the prison. overriding my primary directive. All systems seem to be functional now. Clear.",
 	LootMsg			= "([^%s]+).*Hitem:(%d+)"
 })
 
----------------------
---  General Vezax  --
----------------------
 L = DBM:GetModLocalization("GeneralVezax")
 
 L:SetGeneralLocalization({
@@ -364,9 +326,6 @@ L:SetMiscLocalization({
 	EmoteSaroniteVapors	= "A cloud of saronite vapors coalesces nearby!"
 })
 
-------------------
---  Yogg-Saron  --
-------------------
 L = DBM:GetModLocalization("YoggSaron")
 
 L:SetGeneralLocalization({
@@ -403,6 +362,12 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
+	Mozg = "Brain of Yogg-Saron",
+	HevTentacle = "Crusher Tentacle",
+	S1TheLucidDream = "Stage 1 – The Lucid Dream",
+	S2DescentIntoMadness = "Stage 2 – Descent into Madness",
+	S3TrueFaceofDeath = "Stage 3 – The True Face of Death",
+	DescentIntoMadness = "Descent into Madness",
 	YellPull 			= "The time to strike at the head of the beast will soon be upon us! Focus your anger and hatred on his minions!",
 	Sara 				= "Sara"
 })

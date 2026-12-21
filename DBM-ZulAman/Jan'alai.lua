@@ -1,16 +1,18 @@
-local mod	= DBM:NewMod("Janalai", "DBM-ZulAman")
+local addon = ...
+local mod	= DBM:NewMod("Janalai", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220831140000")
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(23578)
 mod:RegisterCombat("yell", L.YellPullJan)
 
 mod:RegisterEvents(
-	"SPELL_CAST_START 43140",
 	"CHAT_MSG_MONSTER_YELL"
 )
-
+mod:RegisterEventsInCombat(
+	"SPELL_CAST_START 43140"
+)
 local timerHatchers			= mod:NewTimer(145, "Hatchers", 26297)
 local timerBombs			= mod:NewTimer(50, "Bombs", 31961)
 local timerExplosion		= mod:NewTimer(11, "Explosion", 66313)

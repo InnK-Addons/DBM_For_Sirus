@@ -1,93 +1,87 @@
-local mod = DBM:NewMod("Murozond", "DBM-ChamberOfAspects", 3)
-local L   = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Murozond", addon, 3)
+local L = mod:GetLocalizedStrings()
 
 local CL  = DBM_COMMON_L
-mod:SetRevision("20220609123000") -- fxpw check 20220609123000
+mod:SetRevision("20261219000000")
 
 mod:SetCreatureID(50612)
 mod:RegisterCombat("combat", 50612)
--- mod:SetUsedIcons()
---mod.respawnTime = 20
-
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 313116 313120 313118 313122 317252 317253 317255 317262 313115",
 	"SPELL_CAST_SUCCESS 317259 313122",
 	"SPELL_AURA_APPLIED 313122 313115 313129 313130 317260 317256 313119 317262 317252 317259 317261",
 	"SPELL_AURA_APPLIED_DOSE 313122 313115 313129 313130 317260 313119 317256 317262 317252",
-	-- "UNIT_DIED",
+
 	"SPELL_AURA_REMOVED 313122 317262",
 	"CHAT_MSG_MONSTER_YELL",
 	"UNIT_HEALTH"
 )
 
-
 mod:AddTimerLine(CL.INTERMISSION)
 local warnPhase1           = mod:NewPhaseAnnounce(1, 2)
 local warnPhase2Soon       = mod:NewPrePhaseAnnounce(2, 2)
 
-local NewPrePhaseAnnounce  = mod:NewCDCountTimer(180, 313122, nil, nil, nil, 2)
+local timerEndTimeCD       = mod:NewCDCountTimer(180, 313122, nil, nil, nil, 2)
 
 local warnPhase2           = mod:NewPhaseAnnounce(2, 2)
 local warnEndofTimeSoonEnd = mod:NewAnnounce("EndofTimeSoonEnd", 2, 313122, nil, nil, nil, 313122)
 
-local specWarnPerPhase     = mod:NewSpecialWarning("PrePhase", 313122, nil, nil, 1, 6) -- Перефаза
-local specwarnBelay        = mod:NewSpecialWarning("BelayaSfera", 313125, nil, nil, 1, 6)
-local specwarnCern         = mod:NewSpecialWarning("Cernsfera", 313126, nil, nil, 1, 6)
-local specwarnPerebejka    = mod:NewSpecialWarning("Perebejkai", 313122, nil, nil, 1, 6)
+local specWarnPerPhase     = mod:NewSpecialWarning("PrePhase", nil, nil, nil, 1, 6, nil, nil, 313122)
+local specwarnBelay        = mod:NewSpecialWarning("BelayaSfera", nil, nil, nil, 1, 6, nil, nil, 313125)
+local specwarnCern         = mod:NewSpecialWarning("Cernsfera", nil, nil, nil, 1, 6, nil, nil, 313126)
+local specwarnPerebejka    = mod:NewSpecialWarning("Perebejkai", nil, nil, nil, 1, 6, nil, nil, 313122)
 
-local EndofTime            = mod:NewCastTimer(10, 313122, nil, nil, nil, 2) --перефаза
+local EndofTime            = mod:NewCastTimer(10, 313122, nil, nil, nil, 2)
 local EndofTimeBuff        = mod:NewBuffActiveTimer(60, 313122, nil, nil, nil, 3, nil, CL.DEADLY_ICON)
 
 mod:AddBoolOption("AnnounceOrb", false)
---------------------------------------HM--------------------------------
+
 mod:AddTimerLine(DBM_CORE_L.HEROIC_MODE25)
 
 local warnBredHM            = mod:NewStackAnnounce(317252, 5, nil, "Tank")
-local specwarnReflectSpells = mod:NewSpecialWarningCast(317262, "-Healer", nil, nil, 3, 2) -- Отражение заклинаний
+local specwarnReflectSpells = mod:NewSpecialWarningCast(317262, "-Healer", nil, nil, 3, 2)
 local specWarnTimeTrapGTFO  = mod:NewSpecialWarningGTFO(317260, nil, nil, nil, 3, 2)
 
---local SummoningtheTimelessHM 	= mod:NewCDTimer(90, 313120, nil, nil, nil, 2) -- призыв аддов
-local DistortionWaveHM      = mod:NewCDTimer(40, 317253, nil, nil, nil, 5, nil, CL.HEALER_ICON)                           -- Волна искажений
-local timerReflectBuff      = mod:NewBuffActiveTimer(4, 317262, nil, nil, nil, 2)                                         --отражение
-local TimeTrapCD            = mod:NewCDTimer(30, 317259, nil, nil, nil, 3)                                                -- Ловушка времени
-local BreathofInfinityHm    = mod:NewCDTimer(15, 317252, nil, "Tank", nil, 5, nil, CL.TANK_ICON)                          -- танк дабаф хм
-local ReflectSpellsCD       = mod:NewCDTimer(20, 317262, nil, "SpellCaster|-Healer", nil, 3, nil, CL.DEADLY_ICON, nil, 1) -- Отражение заклинаний
-local timerBredHM           = mod:NewTargetTimer(120, 313115, nil, "Tank", nil, 5, nil, CL.TANK_ICON)
-local TerrifyingFutureHM    = mod:NewCDTimer(40, 317255, nil, "Melee", nil, 2, nil, CL.DEADLY_ICON, nil, 1)               -- Мили Фир
+local DistortionWaveHM      = mod:NewCDTimer(40, 317253, nil, nil, nil, 5, nil, CL.HEALER_ICON)
+local timerReflectBuff      = mod:NewBuffActiveTimer(4, 317262, nil, nil, nil, 2)
+local TimeTrapCD            = mod:NewCDTimer(30, 317259, nil, nil, nil, 3)
+local BreathofInfinityHm    = mod:NewCDTimer(15, 317252, nil, "Tank", nil, 5, nil, CL.TANK_ICON)
+local ReflectSpellsCD       = mod:NewCDTimer(20, 317262, nil, "SpellCaster|-Healer", nil, 3, nil, CL.DEADLY_ICON, nil, 1)
+local timerBredHM           = mod:NewTargetTimer(120, 317252, nil, "Tank", nil, 5, nil, CL.TANK_ICON)
+local TerrifyingFutureHM    = mod:NewCDTimer(40, 317255, nil, "Melee", nil, 2, nil, CL.DEADLY_ICON, nil, 1)
 local GibVremea             = mod:NewCDTimer(5, 317258, nil, nil, nil, 4, nil, CL.HEALER_ICON)
 
 mod:AddBoolOption("GibVr", false)
 
----------------------------------------------ОБ---------------------------------
 mod:AddTimerLine(DBM_CORE_L.NORMAL_MODE25)
 local warnBred             = mod:NewStackAnnounce(313115, 5, nil, "Tank")
 
 local warnTerrifyingFuture = mod:NewSpecialWarningLookAway(313118, "Melee", nil, nil, 2, 2)
 
-local DistortionWave       = mod:NewCDTimer(40, 313116, nil, nil, nil, 2)                                  -- Волна искажений
-local SummoningtheTimeless = mod:NewCDTimer(90, 313120, nil, nil, nil, 2)                                  -- призыв аддов
-local BreathofInfinity     = mod:NewCDTimer(50, 313115, nil, "Tank", nil, 5, nil, CL.TANK_ICON)            -- танк дабаф
+local DistortionWave       = mod:NewCDTimer(40, 313116, nil, nil, nil, 2)
+local SummoningtheTimeless = mod:NewCDTimer(90, 313120, nil, nil, nil, 2)
+local BreathofInfinity     = mod:NewCDTimer(50, 313115, nil, "Tank", nil, 5, nil, CL.TANK_ICON)
 local timerBred            = mod:NewTargetTimer(60, 313115, nil, "Tank", nil, 5, nil, CL.TANK_ICON)
-local TerrifyingFuture     = mod:NewCDTimer(40, 313118, nil, "Melee", nil, 2, nil, CL.DEADLY_ICON, nil, 1) -- Мили Фир
+local TerrifyingFuture     = mod:NewCDTimer(40, 313118, nil, "Melee", nil, 2, nil, CL.DEADLY_ICON, nil, 1)
 
 local warned_preP1         = false
 local warned_preP2         = false
-mod.vb.PreHuy              = 0
+mod.vb.endTimeCount              = 0
 mod.vb.FearMili            = 0
--- mod:AddBoolOption("BossHealthFrame", true, "misc")
 
 mod:AddBoolOption("AnnounceFails", false, "announce")
 mod:AddBoolOption("AnnounceFear", false, "announce")
 local FearTargets = {}
--- mod:SetStage(0)
+
 function mod:OnCombatStart()
 	DBM:FireCustomEvent("DBM_EncounterStart", 50612, "Murozond")
-	self.vb.PreHuy = 0
+	self.vb.endTimeCount = 0
 	self.vb.FearMili = 0
 	mod:SetStage(1)
 	if mod:IsDifficulty("heroic25") then
-		NewPrePhaseAnnounce:Start(nil, self.vb.PreHuy + 1)
+		timerEndTimeCD:Start(nil, self.vb.endTimeCount + 1)
 		SummoningtheTimeless:Start(10)
 		ReflectSpellsCD:Start(24)
 		TerrifyingFutureHM:Start()
@@ -102,10 +96,7 @@ function mod:OnCombatStart()
 		BreathofInfinity:Start()
 		TerrifyingFuture:Start()
 	end
-	-- if self.Options.BossHealthFrame then
-	-- 	DBM.BossHealth:Show(L.name)
-	-- 	DBM.BossHealth:AddBoss(50612, L.name)
-	-- end
+
 	if self.Options.AnnounceFear then
 		self:ScheduleMethod(38, "AnnonceF")
 	end
@@ -162,7 +153,7 @@ function mod:SPELL_CAST_START(args)
 			self:ScheduleMethod(38, "AnnonceF")
 		end
 	elseif spellId == 313122 and not warned_preP2 then
-		self.vb.PreHuy = self.vb.PreHuy + 1
+		self.vb.endTimeCount = self.vb.endTimeCount + 1
 		EndofTime:Start()
 		warnEndofTimeSoonEnd:Schedule(65)
 		self:SetStage(2)
@@ -172,7 +163,7 @@ function mod:SPELL_CAST_START(args)
 		self:ScheduleMethod(19, "Perebejka")
 		if mod:IsDifficulty("heroic25") then
 			specWarnPerPhase:Show()
-			NewPrePhaseAnnounce:Stop()
+			timerEndTimeCD:Stop()
 			self:ScheduleMethod(0.1, "StopBossCastHM")
 		else
 			self:ScheduleMethod(0.1, "StopBossCast")
@@ -181,7 +172,7 @@ function mod:SPELL_CAST_START(args)
 			self:UnscheduleMethod("AnnonceF")
 		end
 	end
-	-----------HM------------
+
 	if spellId == 317252 then
 		BreathofInfinityHm:Start()
 	elseif spellId == 317253 then
@@ -212,7 +203,7 @@ function mod:Vremea()
 end
 
 function mod:AnnonceF()
-	SendChatMessage("Скоро Фир!", "SAY", nil, nil)
+	SendChatMessage(L.FearSoon, "SAY", nil, nil)
 end
 
 function mod:StopBossCastHM()
@@ -286,7 +277,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		specwarnCern:Schedule(1)
 	elseif spellId == 313130 and args:IsPlayer() and self.Options.AnnounceOrb then
 		specwarnBelay:Schedule(1)
-		-------------HM----------------
+
 	elseif spellId == 317262 then
 		timerReflectBuff:Start()
 	elseif args:IsSpellID(317260, 317259, 317261) and args:IsPlayer() then
@@ -309,7 +300,9 @@ function mod:SPELL_CAST_SUCCESS(args)
 	if spellId == 317259 then
 		TimeTrapCD:Start()
 	elseif spellId == 313122 then
-		specwarnPerebejka:Start(9)
+		specwarnPerebejka:Cancel()
+		self:UnscheduleMethod("Perebejka")
+		specwarnPerebejka:Schedule(9)
 		self:ScheduleMethod(9, "Perebejka")
 	end
 end
@@ -322,20 +315,17 @@ function mod:SPELL_AURA_REMOVED(args)
 			mod:SetStage(1)
 			warned_preP1 = false
 			warned_preP2 = false
+			warnEndofTimeSoonEnd:Cancel()
 			specwarnPerebejka:Cancel()
 			self:UnscheduleMethod("Perebejka")
-			warnPhase1:Show() -- 1 перефаза
+			warnPhase1:Show()
 			if mod:IsDifficulty("heroic25") then
-				NewPrePhaseAnnounce:Start(nil, self.vb.PreHuy + 1)
+				timerEndTimeCD:Start(nil, self.vb.endTimeCount + 1)
 			end
 		end
 	end
-	---------HM------------
---[[	if spellId == 317262 then
-		ReflectSpellsCD:Start()
-	end]]
-end
 
+end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L.Ref1 or msg:find(L.Ref1) then
@@ -348,7 +338,9 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 end
 
 function mod:UNIT_HEALTH(uId)
-	if self:IsStage(1) and not warned_preP1 and self:GetUnitCreatureId(uId) == 50612 and ((DBM:GetBossHPByUnitID(uId) % 25) < 3) then
+	if not self:IsStage(1) or warned_preP1 or self:GetUnitCreatureId(uId) ~= 50612 then return end
+	local hp = DBM:GetBossHPByUnitID(uId)
+	if hp and hp < 100 and hp > 25 and hp % 25 < 3 then
 		warned_preP1 = true
 		warnPhase2Soon:Show()
 	end

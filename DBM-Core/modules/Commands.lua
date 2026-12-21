@@ -5,6 +5,8 @@ local L = DBM_CORE_L
 local LibStub = _G["LibStub"]
 local LibLatency, LibDurability, AceTimer = LibStub("LibLatency", true), LibStub("LibDurability", true), LibStub("AceTimer-3.0")
 
+local IsInGroup = IsInGroup
+
 local playerName = UnitName("player")
 
 local function strFromTime(time)
@@ -197,9 +199,13 @@ SlashCmdList["DEADLYBOSSMODSRPULL"] = function()
 	Pull(30)
 end
 
--- local trackedHudMarkers = {}
+--local trackedHudMarkers = {}
 SLASH_DEADLYBOSSMODS1 = "/dbm"
 SlashCmdList["DEADLYBOSSMODS"] = function(msg)
+	if not DBM:IsEnabled() then
+		DBM:ForceDisableSpam()
+		return
+	end
 	local cmd = msg:lower()
 	if cmd == "ver" or cmd == "version" then
 		DBM:ShowVersions(false)
@@ -307,93 +313,6 @@ SlashCmdList["DEADLYBOSSMODS"] = function(msg)
 		LibDurability:RequestDurability()
 		DBM:AddMsg(L.DUR_CHECKING)
 		AceTimer:ScheduleTimer(ShowDurability, 5)
---	elseif cmd:sub(1, 3) == "hud" then
---		if DBM:HasMapRestrictions() then
---			DBM:AddMsg(L.NO_HUD)
---			return
---		end
---		local hudType, target, duration = string.split(" ", cmd:sub(4):trim())
---		if hudType == "" then
---			for _, v in ipairs(L.HUD_USAGE) do
---				DBM:AddMsg(v)
---			end
---			return
---		end
---		local hudDuration = tonumber(duration) or 1200 -- If no duration defined. 20 minutes to cover even longest of fights
---		if type(hudType) == "string" and hudType:trim() ~= "" then
---			if hudType == "hide" then
---				for _, name in ipairs(trackedHudMarkers) do
---					DBM.HudMap:FreeEncounterMarkerByTarget(12345, name)
---				end
---				table.wipe(trackedHudMarkers)
---				return
---			end
---			if not target then
---				DBM:AddMsg(L.HUD_INVALID_TARGET)
---				return
---			end
---			local uId
---			if target == "target" and UnitExists("target") then
---				uId = "target"
---			elseif target == "focus" and UnitExists("focus") then
---				uId = "focus"
---			else -- Try to use it as player name
---				uId = DBM:GetRaidUnitId(target)
---			end
---			if not uId then
---				DBM:AddMsg(L.HUD_INVALID_TARGET)
---				return
---			end
---			if UnitIsUnit("player", uId) and not DBM.Options.DebugMode then -- Don't allow hud to self, except if debug mode is enabled, then hud to self useful for testing
---				DBM:AddMsg(L.HUD_INVALID_SELF)
---				return
---			end
---			local targetName = UnitName(uId)
---			if hudType == "arrow" then
---				local playerName = UnitName("player")
---				local _, targetClass = UnitClass(uId)
---				local color2 = RAID_CLASS_COLORS[targetClass]
---				local m1 = DBM.HudMap:RegisterRangeMarkerOnPartyMember(12345, "party", playerName, 0.1, hudDuration, 0, 1, 0, 1, nil, false):Appear()
---				local m2 = DBM.HudMap:RegisterRangeMarkerOnPartyMember(12345, "party", targetName, 0.75, hudDuration, color2.r, color2.g, color2.b, 1, nil, false):Appear()
---				tinsert(trackedHudMarkers, playerName)
---				tinsert(trackedHudMarkers, targetName)
---				m2:EdgeTo(m1, nil, hudDuration, 0, 1, 0, 1)
---				DBM:AddMsg(L.HUD_SUCCESS:format(DBM:strFromTime(hudDuration)))
---			elseif hudType == "dot" then
---				local _, targetClass = UnitClass(uId)
---				local color2 = RAID_CLASS_COLORS[targetClass]
---				DBM.HudMap:RegisterRangeMarkerOnPartyMember(12345, "party", targetName, 0.75, hudDuration, color2.r, color2.g, color2.b, 1, nil, false):Appear()
---				tinsert(trackedHudMarkers, targetName)
---				DBM:AddMsg(L.HUD_SUCCESS:format(DBM:strFromTime(hudDuration)))
---			elseif hudType == "green" then
---				DBM.HudMap:RegisterRangeMarkerOnPartyMember(12345, "highlight", targetName, 3.5, hudDuration, 0, 1, 0, 0.5, nil, false):Pulse(0.5, 0.5)
---				tinsert(trackedHudMarkers, targetName)
---				DBM:AddMsg(L.HUD_SUCCESS:format(DBM:strFromTime(hudDuration)))
---			elseif hudType == "red" then
---				DBM.HudMap:RegisterRangeMarkerOnPartyMember(12345, "highlight", targetName, 3.5, hudDuration, 1, 0, 0, 0.5, nil, false):Pulse(0.5, 0.5)
---				tinsert(trackedHudMarkers, targetName)
---				DBM:AddMsg(L.HUD_SUCCESS:format(DBM:strFromTime(hudDuration)))
---			elseif hudType == "yellow" then
---				DBM.HudMap:RegisterRangeMarkerOnPartyMember(12345, "highlight", targetName, 3.5, hudDuration, 1, 1, 0, 0.5, nil, false):Pulse(0.5, 0.5)
---				tinsert(trackedHudMarkers, targetName)
---				DBM:AddMsg(L.HUD_SUCCESS:format(DBM:strFromTime(hudDuration)))
---			elseif hudType == "blue" then
---				DBM.HudMap:RegisterRangeMarkerOnPartyMember(12345, "highlight", targetName, 3.5, hudDuration, 0, 0, 1, 0.5, nil, false):Pulse(0.5, 0.5)
---				tinsert(trackedHudMarkers, targetName)
---				DBM:AddMsg(L.HUD_SUCCESS:format(DBM:strFromTime(hudDuration)))
---			elseif hudType == "icon" then
---				local icon = GetRaidTargetIndex(uId)
---				if not icon then
---					DBM:AddMsg(L.HUD_INVALID_ICON)
---					return
---				end
---				DBM.HudMap:RegisterRangeMarkerOnPartyMember(12345, DBM:IconNumToString(icon):lower(), targetName, 3.5, hudDuration, 1, 1, 1, 0.5, nil, false):Pulse(0.5, 0.5)
---				tinsert(trackedHudMarkers, targetName)
---				DBM:AddMsg(L.HUD_SUCCESS:format(DBM:strFromTime(hudDuration)))
---			else
---				DBM:AddMsg(L.HUD_INVALID_TYPE)
---			end
---		end
 	elseif cmd:sub(1, 5) == "arrow" then
 		if DBM:HasMapRestrictions() then
 			DBM:AddMsg(L.NO_ARROW)
@@ -456,9 +375,9 @@ SlashCmdList["DEADLYBOSSMODS"] = function(msg)
 		local map, mapx, mapy = GetMapInfo()
 		local mapID = GetCurrentMapAreaID() or "nil"
 		if DBM:HasMapRestrictions() then
-			DBM:AddMsg(("Location Information\nYou are at zone %u (%s).\nLocal Map ID %u (%s)"):format(map, GetRealZoneText(map), mapID, GetZoneText()))
+			DBM:AddMsg(("Location Information\nYou are at zone %s (%s).\nLocal Map ID %u (%s)"):format(map, GetRealZoneText(map), mapID, GetZoneText()))
 		else
-			DBM:AddMsg(("Location Information\nYou are at zone %u (%s): x=%f, y=%f.\nLocal Map ID %u (%s): x=%f, y=%f"):format(map, GetRealZoneText(map), x, y, mapID, GetZoneText(),mapx, mapy))
+			DBM:AddMsg(("Location Information\nYou are at zone %s (%s): x=%f, y=%f.\nLocal Map ID %u (%s): x=%f, y=%f"):format(map, GetRealZoneText(map), x, y, mapID, GetZoneText(),mapx, mapy))
 		end
 	elseif cmd:sub(1, 7) == "request" then
 		DBM:Unschedule(DBM.RequestTimers)

@@ -1,10 +1,11 @@
+local _, private = ...
 local L		= DBM_GUI_L
 local CL	= DBM_COMMON_L
 
 local setmetatable, select, type, tonumber, strsplit, mmax, tinsert = setmetatable, select, type, tonumber, strsplit, math.max, table.insert
-local CreateFrame, GetCursorPosition, UIParent, GameTooltip, NORMAL_FONT_COLOR, GameFontNormal = CreateFrame, GetCursorPosition, UIParent, GameTooltip, NORMAL_FONT_COLOR, GameFontNormal
+local CreateFrame, GetCursorPosition, ChatEdit_GetActiveWindow, IsShiftKeyDown, UIParent, GameTooltip, NORMAL_FONT_COLOR, GameFontNormal = CreateFrame, GetCursorPosition, ChatEdit_GetActiveWindow, IsShiftKeyDown, UIParent, GameTooltip, NORMAL_FONT_COLOR, GameFontNormal
+local IsInInstance, GetNumRaidMembers = IsInInstance, GetNumRaidMembers
 local DBM, DBM_GUI = DBM, DBM_GUI
-local ElvUI = ElvUI
 
 --TODO, not 100% sure which ones use html and which don't so some might need true added or removed for 2nd arg
 local function parseDescription(name, usesHTML)
@@ -109,7 +110,7 @@ function PanelPrototype:CreateSpellDesc(text)
 		end
 		textblock:SetText(text)
 	end
-    --
+	--
 	self:SetLastObj(test)
 	return test
 end
@@ -148,11 +149,6 @@ function PanelPrototype:CreateButton(title, width, height, onclick, font)
 	if _G[button:GetName() .. "Text"]:GetStringWidth() > button:GetWidth() then
 		button:SetWidth(_G[button:GetName() .. "Text"]:GetStringWidth() + 25)
 	end
-	-- ElvUI skin
-	if ElvUI then
-		ElvUI[1]:GetModule("Skins"):HandleButton(button)
-	end
-	--
 	self:SetLastObj(button)
 	return button
 end
@@ -252,7 +248,7 @@ function PanelPrototype:CreateLine(text)
 	end
 	line.myheight = 20
 	line.mytype = "line"
-	local linetext = line:CreateFontString(line:GetName() .. "Text", "ARTWORK", "GameFontNormal")
+	local linetext = line:CreateFontString("$parentText", "ARTWORK", "GameFontNormal")
 	linetext:SetPoint("TOPLEFT", line, "TOPLEFT")
 	linetext:SetJustifyH("LEFT")
 	linetext:SetHeight(18)
@@ -292,11 +288,11 @@ do
 		--{ text = "AirHorn (DBM)", value = "Interface\\AddOns\\DBM-Core\\sounds\\AirHorn.ogg" },
 		{ text = "Algalon: Beware!", value = "Sound\\Creature\\AlgalonTheObserver\\UR_Algalon_BHole01.wav" },
 		{ text = "BB Wolf: Run Away", value = "Sound\\Creature\\HoodWolf\\HoodWolfTransformPlayer01.wav" },
-		{ text = "Blizzard Raid Emote", value = "Interface\\AddOns\\DBM-Core\\sounds\\Blizzard\\UI_RaidBossWhisperWarning.ogg" },
+		{ text = "Blizzard Raid Emote", value = "Interface\\AddOns\\DBM-Core\\sounds\\RetailSupport\\UI_RaidBossWhisperWarning.ogg" },
 		{ text = "C'Thun: You Will Die!", value = "Sound\\Creature\\CThun\\CThunYouWillDie.wav" },
 		{ text = "Headless Horseman: Laugh", value = "Sound\\Creature\\HeadlessHorseman\\Horseman_Laugh_01.wav" },
 		{ text = "Illidan: Not Prepared", value = "Sound\\Creature\\Illidan\\BLACK_Illidan_04.wav" },
-		{ text = "Illidan: Not Prepared2", value = "Interface\\AddOns\\DBM-Core\\sounds\\Blizzard\\VO_703_Illidan_Stormrage_03.ogg" },
+		{ text = "Illidan: Not Prepared2", value = "Interface\\AddOns\\DBM-Core\\sounds\\RetailSupport\\VO_703_Illidan_Stormrage_03.ogg" },
 		{ text = "Kaz'rogal: Marked", value = "Sound\\Creature\\KazRogal\\CAV_Kaz_Mark02.wav" },
 		{ text = "Kil'Jaeden: Destruction", value = "Sound\\Creature\\KilJaeden\\KILJAEDEN02.wav" },
 		{ text = "Loatheb: I see you", value = "Sound\\Creature\\Loathstare\\Loa_Naxx_Aggro02.wav" },
@@ -343,11 +339,6 @@ do
 		button:SetHitRectInsets(0, 0, 0, 0)
 		button.myheight = 25
 		button.mytype = "checkbutton"
-		-- ElvUI skin
-		if ElvUI then
-			ElvUI[1]:GetModule("Skins"):HandleCheckBox(button, true)
-		end
-		--
 		if autoplace then
 			local x = self:GetLastObj()
 			if x.myheight then
@@ -383,7 +374,9 @@ do
 			else
 				frame = self:CreateDropdown(nil, sounds, mod, modvar .. "SWSound", function(value)
 					mod.Options[modvar .. "SWSound"] = value
-					DBM:PlaySpecialWarningSound(value, true)
+					if type(value) == "number" then
+						DBM:PlaySpecialWarningSound(value, true)
+					end
 				end, 22, 25, button)
 				frame:ClearAllPoints()
 				frame:SetPoint("LEFT", button, "RIGHT", -20, 2)
@@ -405,8 +398,19 @@ do
 		local buttonText
 		if desc then -- Switch all checkbutton frame to SimpleHTML frame (auto wrap)
 			buttonText = CreateFrame("SimpleHTML", "$parentText", button)
-			buttonText:SetFontObject("GameFontNormal")
+			buttonText:SetFontObject("p", "GameFontNormal")
 			buttonText:SetHyperlinksEnabled(true)
+			buttonText:SetScript("OnHyperlinkClick", function(self, _, link)
+				if IsShiftKeyDown() then
+					local msg = link:gsub("|h(.*)|h", "|h[%1]|h")
+					local chatWindow = ChatEdit_GetActiveWindow()
+					if chatWindow then
+						chatWindow:Insert(msg)
+					else
+						SendChatMessage(msg, (select(2, IsInInstance()) == "pvp" and "BATTLEGROUND") or (GetNumRaidMembers() > 0 and "RAID") or "PARTY")
+					end
+				end
+			end)
 			buttonText:SetScript("OnHyperlinkEnter", function(self, data)
 				GameTooltip:SetOwner(self, "ANCHOR_NONE")
 				local linkType = strsplit(":", data)
@@ -459,22 +463,22 @@ do
 			buttonText = button:CreateFontString("$parentText", "ARTWORK", "GameFontNormal")
 			buttonText:SetPoint("LEFT", button, "RIGHT", 0, 1)
 		end
-		buttonText.text = desc or CL.UNKNOWN
-		buttonText.widthPad = frame and frame:GetWidth() + frame2:GetWidth() or 0
-		buttonText:SetWidth(self.frame:GetWidth() - buttonText.widthPad)
+		button.textObj = buttonText
+		button.text = desc or CL.UNKNOWN
+		button.widthPad = frame and frame:GetWidth() + frame2:GetWidth() or 0
+		buttonText:SetWidth(self.frame:GetWidth() - button.widthPad)
 		buttonText.GetContentHeight = function()
 			return select(4, buttonText:GetBoundsRect()) or 25
 		end
 		if textLeft then
 			buttonText:ClearAllPoints()
 			buttonText:SetPoint("RIGHT", frame2 or frame or button, "LEFT")
-			buttonText:SetJustifyH("RIGHT")
+			buttonText:SetJustifyH("p", "RIGHT")
 		else
-			buttonText:SetJustifyH("LEFT")
+			buttonText:SetJustifyH("p", "LEFT")
 			buttonText:SetPoint("TOPLEFT", frame2 or frame or button, "TOPRIGHT", textPad or 0, -4)
-			button.myheight = mmax(buttonText:GetContentHeight() + 12, button.myheight)
 		end
-		buttonText:SetText(buttonText.text)
+		buttonText:SetText(button.text)
 		button.myheight = mmax(buttonText:GetContentHeight() + 12, 25)
 		if dbmvar and DBM.Options[dbmvar] ~= nil then
 			button:SetScript("OnShow", function(self)
@@ -485,12 +489,11 @@ do
 			end)
 		end
 		if dbtvar then
-			local timers = self.timerOptions or DBT
 			button:SetScript("OnShow", function(self)
-				self:SetChecked(timers.Options[dbtvar])
+				self:SetChecked(DBT.Options[dbtvar])
 			end)
 			button:SetScript("OnClick", function()
-				timers:SetOption(dbtvar, not timers.Options[dbtvar])
+				DBT:SetOption(dbtvar, not DBT.Options[dbtvar])
 			end)
 		end
 		if globalvar and _G[globalvar] ~= nil then
@@ -518,10 +521,6 @@ function PanelPrototype:CreateArea(name)
 		area:SetPoint("TOPLEFT", select(-2, self.frame:GetChildren()) or self.frame, "BOTTOMLEFT", 0, -20)
 	end
 	self:SetLastObj(area)
-	-- Used for ElvUI AddonSkins
-	self.areas = self.areas or {}
-	tinsert(self.areas, {frame = area, parent = self, framename = "DBM_GUI_Option_" .. self:GetCurrentID()})
-	--
 	return setmetatable({
 		frame	= area,
 		parent	= self
@@ -575,11 +574,6 @@ function PanelPrototype:CreateAbility(titleText, icon)
 	button:SetSize(18, 18)
 	button:SetNormalFontObject(GameFontWhite)
 	button:SetHighlightFontObject(GameFontWhite)
-	-- ElvUI skin
-	if ElvUI then
-		ElvUI[1]:GetModule("Skins"):HandleCollapseTexture(button.toggle)
-	end
-	--
 	button.toggle:SetNormalTexture(area.hidden and "Interface\\Buttons\\UI-PlusButton-UP" or "Interface\\Buttons\\UI-MinusButton-UP")
 	button.toggle:SetPushedTexture(area.hidden and "Interface\\Buttons\\UI-PlusButton-DOWN" or "Interface\\Buttons\\UI-MinusButton-DOWN")
 	button.toggle:Show()
@@ -590,7 +584,7 @@ function PanelPrototype:CreateAbility(titleText, icon)
 		button.toggle:SetPushedTexture(area.hidden and "Interface\\Buttons\\UI-PlusButton-DOWN" or "Interface\\Buttons\\UI-MinusButton-DOWN")
 		_G["DBM_GUI_OptionsFrame"]:DisplayFrame(DBM_GUI.currentViewing)
 	end
-	button:RegisterForClicks(false)
+	button:RegisterForClicks("")
 	--
 	self:SetLastObj(area)
 	return setmetatable({
@@ -601,7 +595,7 @@ function PanelPrototype:CreateAbility(titleText, icon)
 	})
 end
 
-function DBM_GUI:CreateNewPanel(frameName, frameType, showSub, _, displayName)
+function private.CreatePanel(self, frameName, frameType, showSub, _, displayName)
 	local panel = CreateFrame("Frame", "DBM_GUI_Option_" .. self:GetNewID(), _G["DBM_GUI_OptionsFramePanelContainer"])
 	panel.mytype = "panel"
 	panel.ID = self:GetCurrentID()
@@ -625,3 +619,5 @@ function DBM_GUI:CreateNewPanel(frameName, frameType, showSub, _, displayName)
 		__index = PanelPrototype
 	})
 end
+
+DBM_GUI.CreateNewPanel = private.CreatePanel

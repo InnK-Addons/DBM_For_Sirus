@@ -1,8 +1,9 @@
-local mod    = DBM:NewMod("Razorscale", "DBM-Ulduar")
-local L      = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Razorscale", addon)
+local L = mod:GetLocalizedStrings()
 local CL     = DBM_COMMON_L
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(33186)
 
 mod:RegisterCombat("yell", L.YellAir)
@@ -78,10 +79,10 @@ function mod:OnCombatStart()
 	else
 		warnTurretsReadySoon:Schedule(93)
 		warnTurretsReady:Schedule(113)
-		timerTurret1:Start() -- 53sec
-		timerTurret2:Start() -- +20
-		timerTurret3:Start() -- +20
-		timerTurret4:Start() -- +20
+		timerTurret1:Start()
+		timerTurret2:Start()
+		timerTurret3:Start()
+		timerTurret4:Start()
 	end
 end
 
@@ -90,7 +91,7 @@ function mod:OnCombatEnd(wipe)
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(63317, 64021) then -- deep breath
+	if args:IsSpellID(63317, 64021) then
 		timerDeepBreathCast:Start()
 		timerDeepBreathCooldown:Start()
 	elseif args.spellId == 63236 then
@@ -137,7 +138,7 @@ mod.SPELL_MISSED = mod.SPELL_DAMAGE
 
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(emote)
 	if emote == L.EmotePhase2 or emote:find(L.EmotePhase2) then
-		-- phase2
+
 		self:SetStage(2)
 		isGrounded = true
 		timerTurret1:Stop()
@@ -151,8 +152,8 @@ end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg, mob)
 	if isGrounded and (msg == L.YellAir or msg == L.YellAir2) and GetTime() - combattime > 30 then
-		isGrounded = false -- warmane resets the timers idk why
-		if self:IsDifficulty("normal10") then -- not sure?
+		isGrounded = false
+		if self:IsDifficulty("normal10") then
 			warnTurretsReadySoon:Schedule(23)
 			warnTurretsReady:Schedule(43)
 			timerTurret1:Start(23)
@@ -172,7 +173,7 @@ function mod:CHAT_MSG_MONSTER_YELL(msg, mob)
 end
 
 function mod:UNIT_SPELLCAST_SUCCEEDED(uId, spellName)
-	if spellName == GetSpellInfo(64821) then --Fuse Armor
+	if spellName == GetSpellInfo(64821) then
 		timerFuseArmorCD:Start()
 	end
 end

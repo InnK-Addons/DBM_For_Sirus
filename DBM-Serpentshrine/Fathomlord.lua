@@ -1,43 +1,31 @@
-
---------------------------------------
---------------------------------------
-local mod	= DBM:NewMod("Fathomlord", "DBM-Serpentshrine")
+local addon = ...
+local mod	= DBM:NewMod("Fathomlord", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220609123000") -- fxpw check 20220609123000
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(21214)
 mod:RegisterCombat("combat", L.YellPull)
 mod:SetUsedIcons(4, 5, 6, 7, 8)
 
-mod:RegisterEvents(
-	"SPELL_CAST_START 38445 38330 29436",
-	"SPELL_CAST_SUCCESS 38236 38373 38306 38304 38358 38441",
-	"SPELL_AURA_APPLIED",
-	"SPELL_AURA_REMOVED",
-	"CHAT_MSG_MONSTER_YELL",
-	"SPELL_DAMAGE 38358",
-	"CHAT_MSG_MONSTER_EMOTE"
-)
-
 mod:RegisterEventsInCombat(
-	"SPELL_CAST_START 309253 309289 309256",
-	"SPELL_CAST_SUCCESS 309262 309258",
-	"SPELL_AURA_APPLIED 309292 309262",
+	"SPELL_CAST_START 38445 38330 29436 309253 309289 309256",
+	"SPELL_CAST_SUCCESS 38236 38373 38306 38304 38358 38441 309262 309258",
+	"SPELL_AURA_APPLIED 38373 309292 309262",
 	"SPELL_AURA_REMOVED 309252 309292 309262",
+	"SPELL_DAMAGE 38358",
 	"UNIT_DIED"
 )
 
 mod:AddTimerLine(DBM_CORE_L.NORMAL_MODE25)
-local warnNovaSoon       	= mod:NewSoonAnnounce(38445, 3)   -- Огненная звезда
-local warnBeastInside		= mod:NewCastAnnounce(38373, 3) -- Зверь
+local warnNovaSoon       	= mod:NewSoonAnnounce(38445, 3)
+local warnBeastInside		= mod:NewCastAnnounce(38373, 3)
 local warnHealf				= mod:NewCastAnnounce(38330, 4)
 local warnLeech				= mod:NewCastAnnounce(29436, 4)
 local warnTide				= mod:NewCastAnnounce(38358, 4)
 local warnLightning			= mod:NewCastAnnounce(38441, 4)
 
-
-local specWarnNova       	= mod:NewSpecialWarningSpell(38445)  -- Огненная звезда
+local specWarnNova       	= mod:NewSpecialWarningSpell(38445)
 local specWarnFire      	= mod:NewSpecialWarningSpell(38236)
 local specWarnKick			= mod:NewSpecialWarningInterrupt(38330, "HasInterrupt", nil, nil, 1, 2)
 
@@ -53,33 +41,29 @@ local timerLightning    	= mod:NewCDTimer(10, 38441, nil, nil, nil, 3)
 local berserkTimer          = mod:NewBerserkTimer(600)
 
 mod:AddTimerLine(DBM_CORE_L.HEROIC_MODE25)
-------------------------ХМ-------------------------
 
--- local warnPhase2Soon		= mod:NewPrePhaseAnnounce(2)
 local warnPhase2    		= mod:NewPhaseAnnounce(2)
 local warnZeml          	= mod:NewSpellAnnounce(309289, 4)
--- local warnPhaseCast	        = mod:NewSpellAnnounce(309292, 4)
+
 local warnOko	            = mod:NewSpellAnnounce(309258, 2, nil, "Melee")
-local warnStrela            = mod:NewTargetAnnounce(309253, 3) -- Стрела катаклизма
+local warnStrela            = mod:NewTargetAnnounce(309253, 3)
 local specWarnStrela	    = mod:NewSpecialWarningYou(309253, nil, nil, nil, 3, 2)
 local specWarnHeal			= mod:NewSpecialWarningInterrupt(309256, "HasInterrupt", nil, 2, 1, 2)
 local specWarnZeml			= mod:NewSpecialWarningMoveAway(309289, nil, nil, nil, 3, 5)
 
-local timerPhaseCast        = mod:NewCastTimer(60, 309292, nil, nil, nil, 6) -- Скользящий натиск
-local timerStrelaCast		= mod:NewCastTimer(6, 309253, nil, nil, nil, 3) -- Стрела катаклизма
-local timerStrelaCD			= mod:NewCDTimer(43, 309253, nil, nil, nil, 3) -- Стрела катаклизма
+local timerPhaseCast        = mod:NewCastTimer(60, 309292, nil, nil, nil, 6)
+local timerStrelaCast		= mod:NewCastTimer(6, 309253, nil, nil, nil, 3)
+local timerStrelaCD			= mod:NewCDTimer(43, 309253, nil, nil, nil, 3)
 local timerSvazCd			= mod:NewCDTimer(25, 309262, nil, nil, nil, 3)
 local timerOkoCD	        = mod:NewCDTimer(16, 309258, nil, "Melee", nil, 2, nil, DBM_COMMON_L.DEADLY_ICON)
 local timerPhaseCastCD	    = mod:NewCDTimer(90, 309289, nil, nil, nil, 6)
 local timerZemlyaCast		= mod:NewCastTimer(5, 309289, nil, nil, nil, 2)
 local timerCastHeal	    	= mod:NewCDTimer(29, 309256, nil, "HasInterrupt", nil, 4)
-local bers					= mod:NewBerserkTimer(360)
 local yellStrela			= mod:NewYell(309253)
------------Шарккис-----------
-local warnSvaz              = mod:NewTargetAnnounce(309262, 3) -- Пламенная связь
--- local warnPust		        = mod:NewStackAnnounce(309277, 5, nil, "Tank") -- Опустошающее пламя
 
-local specWarnSvaz          = mod:NewSpecialWarningMoveAway(309262, nil, nil, nil, 1, 3) -- Пламенная свзяь
+local warnSvaz              = mod:NewTargetAnnounce(309262, 3)
+
+local specWarnSvaz          = mod:NewSpecialWarningMoveAway(309262, nil, nil, nil, 1, 3)
 
 mod:AddBoolOption("HealthFrameBoss", true)
 mod:AddSetIconOption("SetIconOnSvazTargets", 309261, true, true, {5, 6, 7})
@@ -91,9 +75,7 @@ local SvazIcons = 7
 local Sumkill = 0
 
 do
-	-- local function sort_by_group(v1, v2)
-	-- 	return DBM:GetRaidSubgroup(UnitName(v1)) < DBM:GetRaidSubgroup(UnitName(v2))
-	-- end
+
 	function mod:SetSvazIcons()
 		table.sort(SvazTargets, function(v1,v2) return DBM:GetRaidSubgroup(v1) < DBM:GetRaidSubgroup(v2) end)
 		for _, v in ipairs(SvazTargets) do
@@ -135,7 +117,7 @@ function mod:OnCombatStart()
 		timerSvazCd:Start()
 		timerCastHeal:Start()
 		timerStrelaCD:Start()
-	else -- Обычка
+	else
 		timerBeastinsideCD:Start(6.6)
 		berserkTimer:Start()
 		timerNovaCD:Start()
@@ -154,19 +136,19 @@ end
 
 function mod:SPELL_CAST_START(args)
 	local spellId = args.spellId
-	if spellId == 38445 then -- Обычка
+	if spellId == 38445 then
 		warnNovaSoon:Show(23)
 		specWarnNova:Show()
 		timerNovaCD:Start()
-	elseif spellId == 309253 then -- Стрела катаклизма
+	elseif spellId == 309253 then
 		self:ScheduleMethod(1.5, "strelafunc")
 		timerStrelaCD:Start()
 		timerStrelaCast:Start()
-	elseif spellId == 309256 then -- Хил
+	elseif spellId == 309256 then
 		specWarnHeal:Show()
-		-- specWarnHeal:Play("kickcast")
+
 		timerCastHeal:Start()
-	elseif spellId == 309289 then -- Землетрясение
+	elseif spellId == 309289 then
 		warnZeml:Show()
 		timerZemlyaCast:Start()
 		specWarnZeml:Show()
@@ -195,15 +177,15 @@ end
 
 function mod:SPELL_CAST_SUCCESS(args)
 	local spellId = args.spellId
-	if spellId == 38236 then -- Обычка
+	if spellId == 38236 then
 		specWarnFire:Show()
 		timerSpitfireCD:Start()
-	elseif spellId == timerDispelCD.spellId then -- противоядие
+	elseif spellId == timerDispelCD.spellId then
 		timerDispelCD:Start()
-	elseif spellId == 309258 then -- Око
+	elseif spellId == 309258 then
 		warnOko:Show()
 		timerOkoCD:Start()
-	elseif spellId == 309262 then -- Связь
+	elseif spellId == 309262 then
 		timerSvazCd:Start()
 	elseif spellId == 38373 then
 		warnBeastInside:Show(args.destName)
@@ -221,7 +203,7 @@ function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
 	if spellId == 309292 then
 	timerPhaseCast:Start()
-	elseif spellId == 309262 then -- Пламенная связь
+	elseif spellId == 309262 then
 		SvazTargets[#SvazTargets + 1] = args.destName
 		if args:IsPlayer() then
 			specWarnSvaz:Show()
@@ -234,7 +216,7 @@ function mod:SPELL_AURA_APPLIED(args)
 end
 
 function mod:SPELL_DAMAGE(_, _, _, destGUID, _, _, spellId)
-	if spellId == 38358 and Sumkill == 3 and self:AntiSpam(4, 5) then--Flame Crash
+	if spellId == 38358 and Sumkill == 3 and self:AntiSpam(4, 5) then
 		warnTide:Show()
 		timerTideCD:Start(22)
 	end
@@ -242,17 +224,17 @@ end
 
 function mod:SPELL_AURA_REMOVED(args)
 	local spellId = args.spellId
-	if spellId == 309252 then --барьер
+	if spellId == 309252 then
 	    self:SetStage(2)
 	    warnPhase2:Show()
 		timerPhaseCastCD:Start(95)
 		timerCastHeal:Cancel()
 		timerOkoCD:Cancel()
-		bers:Cancel()
-		bers:Start()
+		berserkTimer:Cancel()
+		berserkTimer:Start(360)
 	elseif spellId == 309292 then
 		timerPhaseCastCD:Start()
-	elseif spellId == 309262 and args:IsPlayer() then --Связь
+	elseif spellId == 309262 and args:IsPlayer() then
 		if self.Options.SetIconOnSvazTargets then
 			self:RemoveIcon(args.destName)
 		end

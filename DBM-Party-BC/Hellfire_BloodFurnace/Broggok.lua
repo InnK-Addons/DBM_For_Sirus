@@ -1,22 +1,17 @@
-local mod	= DBM:NewMod("Broggok", "DBM-Party-BC", 2, 256)
+local _, BC = ...
+local mod = BC.New("Broggok", 2, 17380)
+mod:RegisterEventsInCombat("SPELL_CAST_SUCCESS 30916 38459 30917 30913")
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(17380)
-
-mod:SetModelID(19372)
-mod:RegisterCombat("combat")
-
-mod:RegisterEventsInCombat(
-    "SPELL_CAST_SUCCESS 30916 38459"
-)
-
-local timerPoisonCloud	= mod:NewCDTimer(20, 30916)
-local timerPoisonBolt	= mod:NewCDTimer(5, 38459)
+local cloud = mod:NewCDTimer(20, 30916, nil, nil, nil, 3)
+local poison = mod:NewCDTimer(5, 38459, nil, nil, nil, 3)
+local spray = mod:NewSpellAnnounce(30913, 2)
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(30916) then
-		timerPoisonCloud:Start()
-	elseif args:IsSpellID(38459) then
-		timerPoisonBolt:Start()
+	if args.spellId == 30916 then
+		cloud:Start()
+	elseif args.spellId == 30913 then
+		spray:Show()
+	else
+		poison:Start()
 	end
 end

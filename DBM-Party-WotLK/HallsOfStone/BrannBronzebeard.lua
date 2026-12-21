@@ -1,10 +1,5 @@
-local mod	= DBM:NewMod("BrannBronzebeard", "DBM-Party-WotLK", 7)
-local L		= mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(28070)
-mod:SetMinSyncRevision(2861)
-
+local _, P = ...
+local mod, L = P.New("BrannBronzebeard", 7, 28070)
 mod:RegisterCombat("yell", L.Pull)
 mod:RegisterKill("yell", L.Kill)
 mod:SetMinCombatTime(50)
@@ -14,12 +9,12 @@ mod:RegisterEventsInCombat(
 	"CHAT_MSG_MONSTER_YELL"
 )
 
-local warningPhase	= mod:NewAnnounce("WarningPhase", 2, "Interface\\Icons\\Spell_Nature_WispSplode")
+local warningPhase = mod:NewAnnounce("WarningPhase", 2, "Interface\\Icons\\Spell_Nature_WispSplode")
 
-local timerEvent	= mod:NewTimer(302, "timerEvent", "Interface\\Icons\\Spell_Holy_BorrowedTime", nil, nil, 6)
+local timerEvent = mod:NewTimer(302, "timerEvent", "Interface\\Icons\\Spell_Holy_BorrowedTime", nil, nil, 6)
 
 function mod:OnCombatStart(delay)
-	timerEvent:Start(-delay)
+	P.Open(timerEvent, 302, delay)
 end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)

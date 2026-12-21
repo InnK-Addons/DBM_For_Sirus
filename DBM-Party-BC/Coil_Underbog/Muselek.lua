@@ -1,18 +1,20 @@
-local mod	= DBM:NewMod(578, "DBM-Party-BC", 5, 262)
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(17826)
-
-mod:SetModelID(18570)
+local _, BC = ...
+local mod = BC.New("578", 5, 17826)
 mod:SetModelOffset(-0.4, 0, 0.3)
-mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
+	"SPELL_CAST_SUCCESS 39435",
 	"SPELL_AURA_APPLIED 31429 34971"
 )
 
-local warnRoar		= mod:NewSpellAnnounce(31429, 2)
-local warnFrenzy	= mod:NewSpellAnnounce(34971, 4)
+local warnRoar = mod:NewSpellAnnounce(31429, 2)
+local warnFrenzy = mod:NewSpellAnnounce(34971, 4)
+
+local charge = mod:NewTargetAnnounce(39435, 2)
+
+function mod:SPELL_CAST_SUCCESS(args)
+	if args.destName then charge:Show(args.destName) end
+end
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 31429 then

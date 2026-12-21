@@ -1,0 +1,89 @@
+local _, BC = ...
+local mod, L = BC.New("533", 16, 24664)
+mod:RegisterEventsInCombat(
+	"SPELL_CAST_START 36819 44224",
+	"SPELL_CAST_SUCCESS 44194 36819",
+	"SPELL_AURA_APPLIED 46165",
+	"SPELL_AURA_REMOVED 46165",
+	"UNIT_SPELLCAST_SUCCEEDED boss1 target focus",
+	"CHAT_MSG_MONSTER_YELL"
+)
+
+local WarnShockBarrier = mod:NewSpellAnnounce(46165, 3)
+local WarnGravityLapse = mod:NewSpellAnnounce(44224, 2)
+
+local specwarnPyroblast = mod:NewSpecialWarningInterrupt(36819, "HasInterrupt", nil, nil, 1, 2)
+local specwarnPhoenix = mod:NewSpecialWarningSwitch(44194, "-Healer", nil, nil, 1, 2)
+
+local timerPyroblast = mod:NewCastTimer(4, 36819, nil, nil, nil, 4, nil, DBM_COMMON_L.INTERRUPT_ICON)
+local timerShockBarrier = mod:NewNextTimer(60, 46165, nil, nil, nil, 4, nil, DBM_COMMON_L.INTERRUPT_ICON)
+local timerPhoenix = mod:NewCDTimer(45, 44194, nil, nil, nil, 1)
+local timerGravityLapse = mod:NewBuffActiveTimer(35, 44224, nil, nil, nil, 6)
+local timerGravityLapseCD = mod:NewNextTimer(13.5, 44224, nil, nil, nil, 6)
+
+mod.vb.interruptible = false
+
+function mod:OnCombatStart(delay)
+	self.vb.interruptible = false
+	self:SetStage(1)
+	if self:IsHeroic() then
+		BC.Open(timerShockBarrier, 60, delay)
+	end
+end
+
+function mod:SPELL_CAST_START(args)
+	local spellId = args.spellId
+	if spellId == 36819 then
+		self.vb.interruptible = true
+		timerPyroblast:Start()
+	elseif spellId == 44224 then
+		WarnGravityLapse:Show()
+		timerGravityLapse:Start()
+		timerGravityLapseCD:Schedule(35)
+		if self.vb.phase ~= 2 then
+			self:SetStage(2)
+			timerShockBarrier:Stop()
+			timerPhoenix:Stop()
+		end
+	end
+end
+
+function mod:SPELL_CAST_SUCCESS(args)
+	if args.spellId == 44194 then
+		specwarnPhoenix:Show()
+		specwarnPhoenix:Play("killmob")
+		timerPhoenix:Start()
+	elseif args.spellId == 36819 then
+		self.vb.interruptible = false
+	end
+end
+
+function mod:SPELL_AURA_APPLIED(args)
+	if args.spellId == 46165 then
+		WarnShockBarrier:Show(args.destName)
+		timerShockBarrier:Start()
+	end
+end
+
+function mod:SPELL_AURA_REMOVED(args)
+	if args.spellId == 46165 and self.vb.interruptible then
+		specwarnPyroblast:Show(args.destName)
+		specwarnPyroblast:Play("kickcast")
+	end
+end
+
+function mod:UNIT_SPELLCAST_SUCCEEDED(_, spellName)
+	if spellName == GetSpellInfo(47109) and self.vb.phase ~= 2 then
+		self:SetStage(2)
+		timerShockBarrier:Stop()
+		timerPhoenix:Stop()
+	end
+end
+
+function mod:CHAT_MSG_MONSTER_YELL(msg)
+	if msg == L.KaelP2 and self.vb.phase ~= 2 then
+		self:SetStage(2)
+		timerShockBarrier:Stop()
+		timerPhoenix:Stop()
+	end
+end

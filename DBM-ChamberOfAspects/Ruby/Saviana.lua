@@ -1,8 +1,9 @@
-local mod	= DBM:NewMod("Saviana", "DBM-ChamberOfAspects", 2)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Saviana", addon, 2)
+local L = mod:GetLocalizedStrings()
 
 local CL = DBM_COMMON_L
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(39747)
 mod:SetUsedIcons(8, 7, 6, 5, 4)
 
@@ -14,10 +15,10 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_REMOVED 78722"
 )
 
-local warningWarnBeacon		= mod:NewTargetNoFilterAnnounce(74453, 4)--Will change to a target announce if possible. need to do encounter
+local warningWarnBeacon		= mod:NewTargetNoFilterAnnounce(74453, 4)
 local warningWarnBreath		= mod:NewSpellAnnounce(74403, 3)
 
-local specWarnBeacon		= mod:NewSpecialWarningYou(74453, nil, nil, nil, 1, 2)--Target scanning may not even work since i haven't done encounter yet it's just a guess.
+local specWarnBeacon		= mod:NewSpecialWarningYou(74453, nil, nil, nil, 1, 2)
 local specWarnTranq			= mod:NewSpecialWarningDispel(78722, "RemoveEnrage", nil, nil, 1, 2)
 
 local timerBeacon			= mod:NewBuffActiveTimer(5, 74453, nil, nil, nil, 3)
@@ -29,7 +30,7 @@ local timerEnrage			= mod:NewBuffActiveTimer(10, 78722, nil, "RemoveEnrage|Tank|
 mod:AddRangeFrameOption(10, 74456)
 mod:AddSetIconOption("beaconIcon", 74453, true, false, {8, 7, 6, 5, 4})
 
-mod:GroupSpells(74453, 74456, 74452)--Group target debuff ID with regular debuff IDs
+mod:GroupSpells(74453, 74456, 74452)
 
 local beaconTargets = {}
 mod.vb.beaconIcon 	= 8
@@ -41,8 +42,8 @@ local function warnConflagTargets(self)
 end
 
 function mod:OnCombatStart(delay)
-	timerConflagCD:Start(32-delay)--need more pulls to verify consistency
-	timerBreath:Start(12-delay)--need more pulls to verify consistency
+	timerConflagCD:Start(32-delay)
+	timerBreath:Start(12-delay)
 	table.wipe(beaconTargets)
 	self.vb.beaconIcon = 8
 	if self.Options.RangeFrame then

@@ -1,23 +1,16 @@
-local mod	= DBM:NewMod("Quest", "DBM-Outland")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Quest", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:AddBoolOption("Timers", true)
-mod:SetModelID(18921)
 
---------------
---  Locals  --
---------------
 local frame
 local questTimers = {
-	[10277] = 427,-- The Caverns of Time -- 425 425 419.9 427.7 426.5
-	[10211] = 533,-- City of Light (shattrath) -- 528 528 532 533
+	[10277] = 427,
+	[10211] = 533,
 }
 local bars = {}
 
---------------------
---  Create Frame  --
---------------------
 frame = CreateFrame("Frame")
 frame:RegisterEvent("QUEST_ACCEPTED")
 
@@ -37,11 +30,11 @@ frame:SetScript("OnEvent", function(self, e, id)
 			frame:RegisterEvent("QUEST_LOG_UPDATE")
 		end
 	elseif e == "QUEST_LOG_UPDATE" then
-		-- check for the user abandoning the quest
+
 		local quests = {}
 		for i = 1, 25 do
 			local _, _, _, _, _, complete, _, qid = GetQuestLogTitle(i)
-			-- check for completion as the shat escort can complete early if someone elses npc finishes next to you
+
 			if qid and not complete then
 				quests[qid] = true
 			end

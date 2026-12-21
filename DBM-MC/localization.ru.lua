@@ -2,81 +2,54 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
-----------------
---  Lucifron  --
-----------------
 L = DBM:GetModLocalization("Lucifron")
 
 L:SetGeneralLocalization({
 	name = "Люцифрон"
 })
 
-----------------
---  Magmadar  --
-----------------
 L = DBM:GetModLocalization("Magmadar")
 
 L:SetGeneralLocalization({
 	name = "Магмадар"
 })
 
-----------------
---  Gehennas  --
-----------------
 L = DBM:GetModLocalization("Gehennas")
 
 L:SetGeneralLocalization({
 	name = "Гееннас"
 })
 
-------------
---  Garr  --
-------------
 L = DBM:GetModLocalization("Garr-Classic")
 
 L:SetGeneralLocalization({
 	name = "Гарр (Classic)"
 })
 
---------------
---  Geddon  --
---------------
 L = DBM:GetModLocalization("Geddon")
 
 L:SetGeneralLocalization({
 	name = "Барон Геддон"
 })
 
-----------------
---  Shazzrah  --
-----------------
 L = DBM:GetModLocalization("Shazzrah")
 
 L:SetGeneralLocalization({
 	name = "Шаззрах"
 })
 
-----------------
---  Sulfuron  --
-----------------
 L = DBM:GetModLocalization("Sulfuron")
 
 L:SetGeneralLocalization({
 	name = "Предвестник Сульфурон"
 })
 
-----------------
---  Golemagg  --
-----------------
 L = DBM:GetModLocalization("Golemagg")
 
 L:SetGeneralLocalization({
 	name = "Големагг Испепелитель"
 })
 
------------------
---  Majordomo  --
------------------
 L = DBM:GetModLocalization("Majordomo")
 
 L:SetGeneralLocalization({
@@ -91,9 +64,6 @@ L:SetOptionLocalization({
 	timerShieldCD		= "Показывать таймер для следующего Щита (Damage/Reflect)"
 })
 
-----------------
---  Ragnaros  --
-----------------
 L = DBM:GetModLocalization("Ragnaros-Classic")
 
 L:SetGeneralLocalization({
@@ -128,9 +98,6 @@ L:SetMiscLocalization({
 	Pull		= "Нахальные щенки! Вы сами обрекли себя на смерть! Узрите же Повелителя в гневе!"
 })
 
------------------
---  MC: Trash  --
------------------
 L = DBM:GetModLocalization("MCTrash")
 
 L:SetGeneralLocalization({

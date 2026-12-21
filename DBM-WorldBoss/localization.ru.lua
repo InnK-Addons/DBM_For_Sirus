@@ -2,31 +2,16 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
--- Норигорн
 L = DBM:GetModLocalization("Norigorn")
 
 L:SetGeneralLocalization {
 	name = "Норигорн"
 }
 
-L:SetTimerLocalization {
-}
-
-L:SetWarningLocalization {
-}
-
-L:SetMiscLocalization {
-}
-L:SetOptionLocalization {
-}
-
 L = DBM:GetModLocalization("Zort")
 
 L:SetGeneralLocalization {
 	name = "Зорт (Вне категории)"
-}
-
-L:SetTimerLocalization {
 }
 
 L:SetWarningLocalization {
@@ -57,3 +42,11 @@ L:SetOptionLocalization {
 	AnnounceSveaz        = "Объявить игрока на которого установлена метка $spell:314606, в рейд чат",
 	Testicepi            = "Тест цепей"
 }
+
+L = DBM:GetModLocalization("Zort")
+L:SetWarningLocalization({
+	Cowardice = "|cff71d5ff|Hspell:307834|hПечать: Трусость|h|r Бей босcа - Держи радиус 6 метров!"
+})
+L:SetOptionLocalization({
+	Cowardice = "|cff71d5ff|Hspell:307834|hПечать: Трусость|h|r Бей босcа - Держи радиус 6 метров!"
+})

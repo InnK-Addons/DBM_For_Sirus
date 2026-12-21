@@ -1,17 +1,18 @@
-local mod = DBM:NewMod("Anetheron", "DBM-Hyjal")
+local addon = ...
+local mod = DBM:NewMod("Anetheron", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(17808)
 
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 317870 317872 317873 317884",
-	--"SPELL_CAST_SUCCESS",
+
 	"SPELL_AURA_APPLIED 317876 317872 317873",
 	"SPELL_AURA_REFRESH 317876 317872",
-	--"SPELL_AURA_REMOVED",
+
 	"SPELL_SUMMON 317870",
 	"UNIT_HEALTH"
 )
@@ -21,13 +22,13 @@ local warnFingerofDeath      = mod:NewTargetNoFilterAnnounce(317876, 4)
 local warnManaAbsorptionCast = mod:NewCastAnnounce(317884, 5, 1.5)
 local warnWaveHorrorSoon     = mod:NewSoonAnnounce(317873, 3)
 
-local specWarnTimerMoved     = mod:NewSpecialWarning("|cff71d5ff|Hspell:317873|hФир|h|r СМЕСТИЛСЯ НА 3 СЕК!")
+local specWarnTimerMoved     = mod:NewSpecialWarning("FearDelayed")
 local warnwarnInfernoSoon    = mod:NewSpecialWarningSoon(317870, "Melee", nil, nil, 4, 2)
 local specWarnInfernoDeff    = mod:NewSpecialWarningDefensive(317870, "Tank", nil, nil, 1, 2)
 local specWarnInferno        = mod:NewSpecialWarningMoveAway(317870, nil, nil, nil, 4, 2)
 local specWarnCrimsonBarrier = mod:NewSpecialWarningDispel(317872, "MagicDispeller", nil, nil, 1, 2)
 local specWarnManaAbsorption = mod:NewSpecialWarningInterrupt(317884, "HasInterrupt", nil, nil, 1, 2)
-local yellFear               = mod:NewYell(317884, "Фирнуло: " .. UnitName("player"))
+local yellFear               = mod:NewYell(317884)
 
 local timerCrimsonBarrierNext = mod:NewNextTimer(30, 317872, nil, nil, nil, 4)
 local timerManaAbsorptionNext = mod:NewNextTimer(20, 317884, nil, nil, nil, 4)
@@ -104,10 +105,6 @@ function mod:SPELL_CAST_START(args)
 	end
 end
 
---[[
-function mod:SPELL_CAST_SUCCESS(args)
-end]]
-
 function mod:SPELL_AURA_APPLIED(args)
 	if args:IsSpellID(317876) then
 		warnFingerofDeath:Show(args.destName)
@@ -126,9 +123,6 @@ function mod:SPELL_AURA_APPLIED(args)
 end
 
 mod.SPELL_AURA_REFRESH = mod.SPELL_AURA_APPLIED
---[[
-function mod:SPELL_AURA_REMOVED(args)
-end]]
 
 function mod:SPELL_SUMMON(args)
 	if args:IsSpellID(317870) then
@@ -137,7 +131,7 @@ function mod:SPELL_SUMMON(args)
 end
 
 function mod:UNIT_HEALTH(uId)
-	--local hp = self:GetUnitCreatureId(uId) == 17808
+
 	if self:GetUnitCreatureId(uId) == 17808 and not warned_Inferno and ((DBM:GetBossHPByUnitID(uId) % 10) == 1) then
 		warned_Inferno = true
 		warnwarnInfernoSoon:Show()

@@ -1,7 +1,8 @@
-local mod	= DBM:NewMod("Zarithrian", "DBM-ChamberOfAspects", 2)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Zarithrian", addon, 2)
+local L = mod:GetLocalizedStrings()
 local CL = DBM_COMMON_L
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(39746)
 
 mod:RegisterCombat("combat")
@@ -18,19 +19,19 @@ local warnCleaveArmor			= mod:NewStackAnnounce(74367, 2, nil, "Tank|Healer")
 local warnFearSoon              = mod:NewSoonAnnounce(74384, 2, nil, nil, nil, nil, nil, 2)
 
 local specWarnFear				= mod:NewSpecialWarningSpell(74384, nil, nil, nil, 2, 2)
-local specWarnCleaveArmor		= mod:NewSpecialWarningStack(74367, nil, 2, nil, nil, 1, 6)--ability lasts 30 seconds, has a 15 second cd, so tanks should trade at 2 stacks.
+local specWarnCleaveArmor		= mod:NewSpecialWarningStack(74367, nil, 2, nil, nil, 1, 6)
 
 local timerAddsCD				= mod:NewTimer(40, "TimerAdds", 74398, nil, nil, 1, nil, CL.DAMAGE_ICON)
-local timerAddsTravel			= mod:NewTimer(10, "AddsArrive") -- Timer to indicate when the summoned adds arive
+local timerAddsTravel			= mod:NewTimer(10, "AddsArrive")
 local timerCleaveArmor			= mod:NewTargetTimer(30, 74367, nil, "Tank|Healer", nil, 5, nil, CL.TANK_ICON)
 local timerFearCD				= mod:NewCDTimer(30, 74384, nil, nil, nil, 2)
 
-mod:AddBoolOption("CancelBuff")
+mod:AddBoolOption("CancelBuff", false)
 local CleaveArmorTargets = {}
 
 function mod:OnCombatStart(delay)
     timerFearCD:Start(14-delay)
-    warnFearSoon:ScheduleVoice(11, "fearsoon") -- 3 secs prewarning
+    warnFearSoon:ScheduleVoice(11, "fearsoon")
     timerAddsCD:Start(18-delay)
 end
 
@@ -41,7 +42,7 @@ end
 function mod:SPELL_CAST_START(args)
     if args.spellId == 74384 then
         specWarnFear:Show()
-        warnFearSoon:ScheduleVoice(27, "fearsoon") -- 3 secs prewarning
+        warnFearSoon:ScheduleVoice(27, "fearsoon")
         timerFearCD:Start()
     end
 end
@@ -63,9 +64,9 @@ function mod:SPELL_AURA_APPLIED(args)
     elseif (spellId == 10278 or spellId == 642) and self.Options.CancelBuff and self:IsInCombat() and args:IsPlayer() and #CleaveArmorTargets > 0 then
 		for i = 1, #CleaveArmorTargets do
 			local targetName = CleaveArmorTargets[i]
-			if targetName == DBM:GetMyPlayerInfo() then
-				CancelUnitBuff("player", GetSpellInfo(10278))        -- Hand of Protection
-				CancelUnitBuff("player", GetSpellInfo(642))        -- Divine Shield
+			if targetName == UnitName("player") then
+				CancelUnitBuff("player", GetSpellInfo(10278))
+				CancelUnitBuff("player", GetSpellInfo(642))
 				CleaveArmorTargets[i] = nil
 			end
         end
@@ -77,6 +78,6 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L.SummonMinions or msg:match(L.SummonMinions) then
 		warningAdds:Show()
 		timerAddsCD:Start()
-		timerAddsTravel:Start() -- Added timer for travel time on summoned adds
+		timerAddsTravel:Start()
 	end
 end

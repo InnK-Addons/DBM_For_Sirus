@@ -1,83 +1,17 @@
 local _, private = ...
 
-local tinsert, twipe = table.insert, table.wipe
-
----------------
--- Prototype --
----------------
 local modulePrototype = {}
-local registeredUnitEvents = {}
 
 function modulePrototype:RegisterEvents(...)
-	local function HandleEvent(_, event, ...)
-		local handler = self[event]
-		if handler then
-			handler(self, ...)
-		end
-	end
-
-	for _, event in ipairs({...}) do
-		if event:sub(0, 5) == "UNIT_" then
-			local eventData = {strsplit(" ", event)}
-			if eventData[1]:sub(-11) == "_UNFILTERED" then
-				self.frame:RegisterEvent(eventData[1]:sub(0, -12))
-			else
-				if #eventData < 2 then
-					eventData = {eventData[1], "boss1", "boss2", "boss3", "boss4", "boss5", "target"}
-					tinsert(eventData, "focus")
-				end
-				for i = 2, #eventData do
-					local unitId = eventData[i]
-					local frame = self.unitFrames[unitId]
-					if not frame then
-						frame = CreateFrame("Frame")
-						if unitId == "mouseover" then
-							frame:SetScript("OnEvent", function(_, event, _, ...)
-								HandleEvent(nil, event, "mouseover", ...)
-							end)
-						else
-							frame:SetScript("OnEvent", HandleEvent)
-						end
-						self.unitFrames[unitId] = frame
-					end
-					registeredUnitEvents = registeredUnitEvents or {}
-					registeredUnitEvents[eventData[1]] = unitId
-				end
-			end
-		else
-			self.frame:RegisterEvent(event)
-		end
-	end
+	return DBM.RegisterEvents(self, ...)
 end
 
 function modulePrototype:RegisterShortTermEvents(...)
-	self:RegisterEvents(...)
-	for _, event in ipairs({...}) do
-		tinsert(self.shortTermEvents, event)
-	end
+	return DBM.RegisterShortTermEvents(self, ...)
 end
 
 function modulePrototype:UnregisterShortTermEvents()
-	for _, event in ipairs(self.shortTermEvents) do
-		if event:sub(0, 5) == "UNIT_" and event:sub(-11) ~= "_UNFILTERED" then
-			local eventData = {strsplit(" ", event)}
-			if #eventData < 2 then
-				eventData = {eventData[1], "boss1", "boss2", "boss3", "boss4", "boss5", "target"}
-				tinsert(eventData, "focus")
-			end
-			local eventName = eventData[1]
-			for i = 2, #eventData do
-				if self.unitFrames[eventData[i]] then
-					self.unitFrames[eventData[i]]:UnregisterEvent(eventName)
-				end
-			end
-		elseif event:sub(-11) == "_UNFILTERED" then
-			self.frame:UnregisterEvent(event:sub(0, -12))
-		else
-			self.frame:UnregisterEvent(event)
-		end
-	end
-	twipe(self.shortTermEvents)
+	return DBM.UnregisterShortTermEvents(self)
 end
 
 -------------
@@ -89,24 +23,7 @@ function private:NewModule(name)
 	if modules[name] then
 		error("DBM:NewModule(): Module names must be unique", 2)
 	end
-	local frame = CreateFrame("Frame", "DBM" .. name)
-	local obj = setmetatable({
-		frame = frame,
-		unitFrames = {},
-		shortTermEvents = {}
-	}, {
-		__index = modulePrototype
-	})
-	frame:SetScript("OnEvent", function(_, event, ...)
-		if event:sub(0, 5) == "UNIT_" and event ~= "UNIT_DIED" and event ~= "UNIT_DESTROYED" then
-			-- UNIT_* events that come from mainFrame are _UNFILTERED variants and need their suffix
-			event = event .. "_UNFILTERED"
-		end
-		local handler = obj[event]
-		if handler then
-			handler(obj, ...)
-		end
-	end)
+	local obj = setmetatable({}, {__index = modulePrototype})
 	modules[name] = obj
 	return obj
 end

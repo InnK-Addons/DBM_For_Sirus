@@ -1,7 +1,8 @@
-local mod = DBM:NewMod("Malacrass", "DBM-ZulAman")
+local addon = ...
+local mod = DBM:NewMod("Malacrass", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision(("$Revision: 163 $"):sub(12, -3))
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(24239)
 mod:RegisterCombat("yell", L.YellPullMal)
@@ -19,13 +20,11 @@ local warnHeal3		= mod:NewCastAnnounce(43431, 3)
 local warnHeal4		= mod:NewTargetNoFilterAnnounce(43421, 3)
 
 local isDecurser = select(2, UnitClass("player")) == "DRUID" or select(2, UnitClass("player")) == "MAGE"
-local iconFolder = "Interface\\AddOns\\Dbm-Core\\icon\\%s"
 
 local specWarnHeal1	= mod:NewSpecialWarningInterrupt(43548, "HasInterrupt", nil, nil, 1, 2)
 local specWarnHeal2	= mod:NewSpecialWarningInterrupt(43451, "HasInterrupt", nil, nil, 1, 2)
 local specWarnHeal3	= mod:NewSpecialWarningInterrupt(43431, "HasInterrupt", nil, nil, 1, 2)
 local specWarnHeal4	= mod:NewSpecialWarningDispel(43421, "MagicDispeller", nil, nil, 1, 2)
-
 
 local timerBolts      = mod:NewCDTimer(40, 43383)
 local timerSpecial    = mod:NewTimer(10, "TimerSpecial", 43501)
@@ -87,19 +86,13 @@ end
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args:IsSpellID(43501) then
-		local class, classEN
-		for i = 1, GetNumRaidMembers() do
-			if UnitName("raid" .. i) == args.destName then
-				class, classEN = UnitClass("raid" .. i)
-				break
-			end
-		end
-		warnSiphon:Show(">" .. args.destName .. "<", iconFolder:format(classEN))
-		timerSpecial:Show(class, iconFolder:format(classEN))
-		timerSpecial:Schedule(8, class, iconFolder:format(classEN))
-		timerSpecial:Schedule(16, class, iconFolder:format(classEN))
-		-- warnSiphon:Show(args.destName)
-		timerSiphon:Show(args.destName)
+		local unit = DBM:GetRaidUnitId(args.destName)
+		local class = unit and UnitClass(unit) or args.destName
+		warnSiphon:Show(args.destName)
+		timerSpecial:Start(class)
+		timerSpecial:Schedule(8, class)
+		timerSpecial:Schedule(16, class)
+		timerSiphon:Start(args.destName)
 	elseif args:IsSpellID(43439) then
 		specWarnDecurse:Show(args.destName)
 	elseif args:IsSpellID(43440) then

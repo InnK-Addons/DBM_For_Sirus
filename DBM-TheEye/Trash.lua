@@ -1,24 +1,14 @@
-local mod = DBM:NewMod("Trash", "DBM-TheEye", 1)
-local L   = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Trash", addon)
 
-mod:SetRevision("20201012213000")
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(20045)
 mod:RegisterCombat("combat")
-mod:RegisterCombat("yell", L.YellPull)
-
-mod:RegisterEvents(
-	"SPELL_CAST_SUCCESS",
-	"SPELL_AURA_REMOVED",
-	"SPELL_AURA_APPLIED 37135",
-	"SPELL_CAST_START"
-)
-
 mod:RegisterEventsInCombat("SPELL_AURA_APPLIED 37135")
 local warnKontr = mod:NewTargetAnnounce(37135, 4)
 
 local KontrTargets = {}
-
 
 local function Kontr()
 	warnKontr:Show(table.concat(KontrTargets, "<, >"))

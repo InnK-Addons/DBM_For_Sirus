@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Ouro", "DBM-AQ40", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Ouro", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15517)
 
-mod:SetModelID(15517)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
@@ -14,12 +13,6 @@ mod:RegisterEventsInCombat(
 	"UNIT_HEALTH mouseover focus target"
 )
 
---Submerge timer is not timer based, it has some kind of hidden condition we do not know. It's not health based either (other than fact the faster you kill boss less likely you are to see it)
---[[
-(ability.id = 26102 or ability.id = 26103) and type = "begincast"
- or ability.id = 26058 and type = "cast"
- or ability.id = 26615
---]]
 local warnSubmerge		= mod:NewAnnounce("WarnSubmerge", 3, "Interface\\AddOns\\DBM-Core\\textures\\CryptFiendBurrow.blp")
 local warnEmerge		= mod:NewAnnounce("WarnEmerge", 3, "Interface\\AddOns\\DBM-Core\\textures\\CryptFiendUnBurrow.blp")
 local warnSweep			= mod:NewSpellAnnounce(26103, 2, nil, "Tank", 3)
@@ -39,15 +32,15 @@ mod.vb.Berserked = false
 function mod:OnCombatStart(delay)
 	self.vb.prewarn_Berserk = false
 	self.vb.Berserked = false
-	timerSweepCD:Start(22-delay)--22-25
-	timerBlastCD:Start(20-delay)--20-26
+	timerSweepCD:Start(22-delay)
+	timerBlastCD:Start(20-delay)
 	timerSubmerge:Start(184-delay)
 end
 
 function mod:Emerge()
 	warnEmerge:Show()
-	timerSweepCD:Start(23)--23-24 (it might be 22-25 like pull)
-	timerBlastCD:Start(24)--24-26 (it might be 20-26 like pull)
+	timerSweepCD:Start(23)
+	timerBlastCD:Start(24)
 	timerSubmerge:Start(184)
 end
 

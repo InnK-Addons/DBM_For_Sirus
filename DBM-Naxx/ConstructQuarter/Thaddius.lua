@@ -1,14 +1,15 @@
--- this file uses the texture Textures/arrow.tga. This image was created by Everaldo Coelho and is licensed under the GNU Lesser General Public License. See Textures/lgpl.txt.
-local mod	= DBM:NewMod("Thaddius", "DBM-Naxx", 2)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Thaddius", addon, 2)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220627034419")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(15928)
 
 mod:RegisterCombat("combat_yell", L.Yell)
 
 mod:RegisterEventsInCombat(
-	"SPELL_CAST_START 28089",
+	"CHAT_MSG_MONSTER_YELL",
+	"SPELL_CAST_START 28089 373419 373424",
 	"CHAT_MSG_RAID_BOSS_EMOTE",
 	"UNIT_AURA player"
 )
@@ -17,7 +18,7 @@ local warnShiftSoon			= mod:NewPreWarnAnnounce(28089, 5, 3)
 local warnShiftCasting		= mod:NewCastAnnounce(28089, 4)
 local warnChargeChanged		= mod:NewSpecialWarning("WarningChargeChanged", nil, nil, nil, 3, 2, nil, nil, 28089)
 local warnChargeNotChanged	= mod:NewSpecialWarning("WarningChargeNotChanged", false, nil, nil, 1, 12, nil, nil, 28089)
---local warnThrow				= mod:NewSpellAnnounce(28338, 2)
+
 local warnThrowSoon			= mod:NewSoonAnnounce(28338, 1)
 
 local enrageTimer			= mod:NewBerserkTimer(365)
@@ -28,7 +29,7 @@ local timerThrow			= mod:NewNextTimer(20.6, 28338, nil, nil, nil, 5, nil, DBM_CO
 if not DBM.Options.GroupOptionsBySpell then
 	mod:AddMiscLine(DBM_CORE_L.OPTION_CATEGORY_DROPDOWNS)
 end
-mod:AddDropdownOption("ArrowsEnabled", {"Never", "TwoCamp", "ArrowsRightLeft", "ArrowsInverse"}, "Never", "misc", nil, 28089) --not grouping to prevent padding issue (aggravated with ElvUI) and ungrouped dropdown line workaround
+mod:AddDropdownOption("ArrowsEnabled", {"Never", "TwoCamp", "ArrowsRightLeft", "ArrowsInverse"}, "Never", "misc", nil, 28089)
 
 mod:SetBossHealthInfo(
 	15930, L.Boss1,
@@ -37,6 +38,20 @@ mod:SetBossHealthInfo(
 
 local currentCharge
 local down = 0
+
+local timerPulse = mod:NewCastTimer(15, 373419)
+local timerPulseCD = mod:NewCDTimer(78, 373419)
+local timerRecoil = mod:NewCDTimer(17, 373424)
+local warnPulse = mod:NewSpellAnnounce(373419, 3)
+local warnRecoil = mod:NewSpellAnnounce(373424, 2)
+
+function mod:CHAT_MSG_MONSTER_YELL(msg)
+	if self:IsHeroic() and self.vb.phase == 1 and (msg == L.Active1 or msg == L.Active2 or msg == L.Active3) then
+		self:SetStage(2)
+		timerPulseCD:Start(62)
+		timerRecoil:Start()
+	end
+end
 
 local function TankThrow(self)
 	if not self:IsInCombat() or self.vb.phase == 2 then
@@ -47,7 +62,7 @@ local function TankThrow(self)
 	warnThrowSoon:Schedule(17.6)
 	self:Schedule(20.6, TankThrow, self)
 end
--- mod:SetStage(0)
+
 function mod:OnCombatStart(delay)
 	self:SetStage(1)
 	currentCharge = nil
@@ -60,8 +75,19 @@ end
 do
 	local lastShift = 0
 	function mod:SPELL_CAST_START(args)
+		if args.spellId == 373419 then
+			warnPulse:Show()
+			timerPulse:Start()
+			timerPulseCD:Start()
+			timerRecoil:Start(34)
+			return
+		elseif args.spellId == 373424 then
+			warnRecoil:Show()
+			timerRecoil:Start()
+			return
+		end
 		if args.spellId == 28089 then
-			self:SetStage(2)
+			if self.vb.phase ~= 2 then self:SetStage(2) end
 			timerNextShift:Start()
 			timerShiftCast:Start()
 			warnShiftCasting:Show()
@@ -114,7 +140,7 @@ end
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
 	if msg:match(L.Emote) or msg:match(L.Emote2) or msg:find(L.Emote) or msg:find(L.Emote2) or msg == L.Emote or msg == L.Emote2 then
 		down = down + 1
-		if down >= 2 then
+		if down == 2 then
 			self:Unschedule(TankThrow)
 			timerThrow:Cancel()
 			warnThrowSoon:Cancel()
@@ -141,7 +167,8 @@ end
 local arrowLeft = CreateFrame("Frame", nil, UIParent)
 arrowLeft:Hide()
 local arrowLeftTexture = arrowLeft:CreateTexture(nil, "BACKGROUND")
-arrowLeftTexture:SetTexture("Interface\\AddOns\\DBM-Naxx\\ConstructQuarter\\Textures\\arrow")
+arrowLeftTexture:SetTexture("Interface\\MoneyFrame\\Arrow-Left-Up")
+arrowLeftTexture:SetSize(96, 96)
 arrowLeftTexture:SetPoint("CENTER", arrowLeft, "CENTER")
 arrowLeft:SetHeight(1)
 arrowLeft:SetWidth(1)
@@ -152,9 +179,9 @@ arrowLeft:SetScript("OnUpdate", arrowOnUpdate)
 local arrowRight = CreateFrame("Frame", nil, UIParent)
 arrowRight:Hide()
 local arrowRightTexture = arrowRight:CreateTexture(nil, "BACKGROUND")
-arrowRightTexture:SetTexture("Interface\\AddOns\\DBM-Naxx\\ConstructQuarter\\Textures\\arrow")
+arrowRightTexture:SetTexture("Interface\\MoneyFrame\\Arrow-Right-Up")
+arrowRightTexture:SetSize(96, 96)
 arrowRightTexture:SetPoint("CENTER", arrowRight, "CENTER")
-arrowRightTexture:SetTexCoord(1, 0, 0, 1)
 arrowRight:SetHeight(1)
 arrowRight:SetWidth(1)
 arrowRight:SetPoint("CENTER", UIParent, "CENTER", 150, -30)
@@ -164,8 +191,8 @@ arrowRight:SetScript("OnUpdate", arrowOnUpdate)
 local arrowUp = CreateFrame("Frame", nil, UIParent)
 arrowUp:Hide()
 local arrowUpTexture = arrowUp:CreateTexture(nil, "BACKGROUND")
-arrowUpTexture:SetTexture("Interface\\AddOns\\DBM-Naxx\\ConstructQuarter\\Textures\\arrow")
-arrowUpTexture:SetRotation(math.pi * 3 / 2)
+arrowUpTexture:SetTexture("Interface\\Buttons\\Arrow-Up-Up")
+arrowUpTexture:SetSize(96, 96)
 arrowUpTexture:SetPoint("CENTER", arrowUp, "CENTER")
 arrowUp:SetHeight(1)
 arrowUp:SetWidth(1)

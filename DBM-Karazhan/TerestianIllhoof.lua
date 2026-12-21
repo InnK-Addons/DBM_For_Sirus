@@ -1,36 +1,23 @@
-local mod = DBM:NewMod("TerestianIllhoof", "DBM-Karazhan")
+local addon = ...
+local mod = DBM:NewMod("TerestianIllhoof", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20210502220000") -- fxpw check 202206151120000
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15688)
 
 mod:SetBossHealthInfo(
 	15688, L.name
 )
 
---mod:RegisterCombat("yell", L.DBM_TI_YELL_PULL)
 mod:RegisterCombat("combat")
---17229--imp, for future use
 
-mod:RegisterEvents(
-	"SPELL_AURA_APPLIED 305351 30115 305367 305360",
+mod:RegisterEventsInCombat(
+	"SPELL_AURA_REMOVED 305354",
+	"SPELL_AURA_APPLIED 305351 30115 305367 305360 305354",
 	"SPELL_CAST_START 305345"
 )
 
--- local warningWeakened	= mod:NewTargetAnnounce(30065, 2)
--- local warningImpSoon	= mod:NewSoonAnnounce(30066, 2)
--- local warningImp		= mod:NewSpellAnnounce(30066, 3)
--- local warningSacSoon	= mod:NewSoonAnnounce(30115, 3)
--- local warningSacrifice	= mod:NewTargetAnnounce(30115, 4)
---
--- local specWarnSacrifice	= mod:NewSpecialWarningYou(30115)
---
--- local timerWeakened		= mod:NewBuffActiveTimer(31, 30065)
--- local timerSacrifice	= mod:NewTargetTimer(30, 30115)
--- local timerSacrificeCD	= mod:NewNextTimer(43, 30115)
-
 local warningHandCast = mod:NewCastAnnounce(305345, 3)
--- local warnSound						= mod:NewSoundAnnounce()
 
 local timerHandCD    = mod:NewCDTimer(15, 305345)
 local timerMarkCD    = mod:NewCDTimer(33, 305351)
@@ -41,59 +28,14 @@ local specWarnMark = mod:NewSpecialWarningYou(305351)
 local specWarnSeed = mod:NewSpecialWarningSpell(305360, "Tank")
 local specWarnDart = mod:NewSpecialWarningStack(305367, nil, 7)
 
--- local berserkTimer		        = mod:NewBerserkTimer(600)
-
 mod.vb.tolik = true
 
--- mod:AddBoolOption("HealthFrame", true)
-
--- function mod:OnCombatStart(delay)
--- 	berserkTimer:Start(-delay)
--- end
---
--- function mod:SPELL_AURA_APPLIED(args)
--- 	if args:IsSpellID(30115) then
--- 		DBM.BossHealth:AddBoss(17248, L.DChains)
--- 		warningSacrifice:Show(args.destName)
--- 		timerSacrifice:Start(args.destName)
--- 		timerSacrificeCD:Start()
--- 		warningSacSoon:Cancel()
--- 		warningSacSoon:Schedule(38)
--- 		if args:IsPlayer() then
--- 			specWarnSacrifice:Show()
--- 		end
--- 	elseif args:IsSpellID(30065) then
--- 		warningWeakened:Show(args.destName)
--- 		timerWeakened:Start()
--- 		warningImpSoon:Schedule(26)
--- 	end
--- end
---
--- function mod:SPELL_AURA_REMOVED(args)
--- 	if args:IsSpellID(30115) then
--- 		timerSacrifice:Cancel(args.destName)
--- 	end
--- end
---
--- function mod:SPELL_CAST_SUCCESS(args)
--- 	if args:IsSpellID(30066) then
--- 		warningImpSoon:Cancel()
--- 		warningImp:Show()
--- 		DBM.BossHealth:AddBoss(17229, L.Kilrek)
--- 	end
--- end
---
--- function mod:UNIT_DIED(args)
--- 	local cid = self:GetCIDFromGUID(args.destGUID)
--- 	if cid == 17229 then--Kil'rek
--- 		DBM.BossHealth:RemoveBoss(cid)
--- 	elseif cid == 17248 then--Demon Chains
--- 		DBM.BossHealth:RemoveBoss(cid)
--- 	end
--- end
 function mod:resetTolik()
 	self.vb.tolik = true
 end
+
+local timerMeditation = mod:NewTargetTimer(25, 305354)
+local warnMeditation = mod:NewYouAnnounce(305354, 3)
 
 function mod:OnCombatStart()
 	DBM:FireCustomEvent("DBM_EncounterStart", 15688, "Terestian Illhoof")
@@ -118,7 +60,10 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(305351) then
+	if args.spellId == 305354 then
+		timerMeditation:Start(args.destName)
+		if args:IsPlayer() then warnMeditation:Show() end
+	elseif args:IsSpellID(305351) then
 		if args.sourceName == L.name then
 			timerMarkCD:Start()
 			WarnMark:Show(args.destName)
@@ -136,4 +81,8 @@ function mod:SPELL_AURA_APPLIED(args)
 	elseif args:IsSpellID(305360) and args:IsPlayer() then
 		specWarnSeed:Show()
 	end
+end
+
+function mod:SPELL_AURA_REMOVED(args)
+	if args.spellId == 305354 then timerMeditation:Cancel(args.destName) end
 end

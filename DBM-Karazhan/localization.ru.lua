@@ -1,8 +1,8 @@
-﻿if GetLocale() ~= "ruRU" then return end
+if GetLocale() ~= "ruRU" then return end
 
 local L
 local LDB = DBM_CORE_L
---Аттумен Охотник
+
 L = DBM:GetModLocalization("Attumen")
 
 L:SetGeneralLocalization{
@@ -24,8 +24,6 @@ L:SetMiscLocalization{
 	YellInv				= "Диспел меня!"
 }
 
-
---Мороуз
 L = DBM:GetModLocalization("Moroes")
 
 L:SetGeneralLocalization{
@@ -53,15 +51,10 @@ L:SetMiscLocalization{
 	DBM_MOROES_YELL_START		= "Хмм, неожиданные посетители. Нужно подготовиться..."
 }
 
-
--- Благочестивая дева
 L = DBM:GetModLocalization("Maiden")
 
 L:SetGeneralLocalization{
 	name = "Благочестивая дева"
-}
-
-L:SetWarningLocalization{
 }
 
 L:SetOptionLocalization{
@@ -74,35 +67,23 @@ L:SetMiscLocalization{
 	Normal					= "Обычный режим"
 }
 
-
--- Ромуло и Джулианна
 L = DBM:GetModLocalization("RomuloAndJulianne")
 
 L:SetGeneralLocalization{
 	name = "Ромуло и Джулианна"
 }
 
-L:SetWarningLocalization{
-}
-
-L:SetOptionLocalization{
-}
-
 L:SetMiscLocalization{
-	DBM_RJ_PHASE2_YELL		= "Ночь, добрая и строгая, приди! Верни мне моего Ромуло!",
+	Event = "Сегодня мы расскажем вам историю запретной любви!",
+	DBM_RJ_PHASE2_YELL = "Ночь, добрая и строгая, приди! Верни мне моего Ромуло!",
 	Romulo					= "Ромуло",
 	Julianne				= "Джулианна"
 }
 
-
--- Злой и страшный серый волк
 L = DBM:GetModLocalization("BigBadWolf")
 
 L:SetGeneralLocalization{
 	name = "Злой и страшный серый волк"
-}
-
-L:SetWarningLocalization{
 }
 
 L:SetOptionLocalization{
@@ -113,8 +94,6 @@ L:SetMiscLocalization{
 	DBM_BBW_YELL_1			= "Так вам и надо!"
 }
 
-
--- Curator
 L = DBM:GetModLocalization("Curator")
 
 L:SetGeneralLocalization{
@@ -140,21 +119,10 @@ L:SetMiscLocalization{
 	DBM_CURA_YELL_OOM		= "Ваш запрос не может быть выполнен."
 }
 
-
--- Terestian Illhoof
 L = DBM:GetModLocalization("TerestianIllhoof")
 
 L:SetGeneralLocalization{
 	name = "Терестиан Больное Копыто"
-}
-
-L:SetWarningLocalization{
-}
-
-L:SetTimerLocalization{
-}
-
-L:SetOptionLocalization{
 }
 
 L:SetMiscLocalization{
@@ -163,8 +131,6 @@ L:SetMiscLocalization{
 	DChains					= "Демонические цепи"
 }
 
-
--- Shade of Aran
 L = DBM:GetModLocalization("Aran")
 
 L:SetGeneralLocalization{
@@ -192,8 +158,6 @@ L:SetMiscLocalization{
 	Familliar = "Фамильяр"
 }
 
-
---Netherspite
 L = DBM:GetModLocalization("Netherspite")
 
 L:SetGeneralLocalization{
@@ -241,8 +205,6 @@ L:SetMiscLocalization{
 	DBM_NS_EMOTE_PHASE_1	= "%s издает крик, отступая, открывая путь Пустоте."
 }
 
-
---Prince Malchezaar
 L = DBM:GetModLocalization("Prince")
 
 L:SetGeneralLocalization{
@@ -251,9 +213,6 @@ L:SetGeneralLocalization{
 
 L:SetWarningLocalization{
 	WarnNextPhaseSoon = "Фаза %s"
-}
-
-L:SetTimerLocalization{
 }
 
 L:SetOptionLocalization{
@@ -274,8 +233,6 @@ L:SetMiscLocalization{
 	LastPhase               = "Финал"
 }
 
-
--- Nightbane
 L = DBM:GetModLocalization("Nightbane")
 
 L:SetGeneralLocalization{
@@ -296,7 +253,6 @@ L:SetTimerLocalization{
 L:SetOptionLocalization{
 	SetIconOnPyromancer     = "Устанавливать иконки на Пиромантов",
 	AnnouncePyromancerIcons = "Анонсировать Пиромантов",
-	RemoveWeaponOnMindControl = "Снимать оружие при подчинении",
 	DBM_NB_AIR_WARN			= "Показать предупреждение для воздушной фазы",
 	PrewarnGroundPhase		= "Показать предварительные предупреждения для наземной фазы",
 	timerNightbane			= "Показать таймер для вызова",
@@ -314,18 +270,10 @@ L:SetMiscLocalization{
 	DBM_NB_YELL_GROUND2		= "Ничтожества! Я вам покажу мою силу поближе!"
 }
 
-
--- Wizard of Oz
 L = DBM:GetModLocalization("Oz")
 
 L:SetGeneralLocalization{
 	name = "Страна Оз"
-}
-
-L:SetWarningLocalization{
-}
-
-L:SetTimerLocalization{
 }
 
 L:SetOptionLocalization{
@@ -334,12 +282,17 @@ L:SetOptionLocalization{
 	DBM_OZ_OPTION_1			= "Показать область границы контроля в фазе 2"
 }
 
-L:SetMiscLocalization{
+local actors = {
 	DBM_OZ_WARN_TITO		= "*** Тито ***",
 	DBM_OZ_WARN_ROAR		= "*** Хохотун ***",
 	DBM_OZ_WARN_STRAWMAN	= "*** Балбес ***",
 	DBM_OZ_WARN_TINHEAD		= "*** Медноголовый ***",
 	DBM_OZ_WARN_CRONE		= "*** Ведьма ***",
+}
+L:SetWarningLocalization(actors)
+L:SetTimerLocalization(actors)
+
+L:SetMiscLocalization{
 	DBM_OZ_YELL_DOROTHEE	= "О, Тито, нам просто надо найти дорогу домой!",
 	DBM_OZ_YELL_ROAR		= "I'm not afraid a' you! Do you wanna' fight? Huh, do ya'? C'mon! I'll fight ya' with both paws behind my back!",
 	DBM_OZ_YELL_STRAWMAN	= "Now what should I do with you? I simply can't make up my mind.",
@@ -347,31 +300,17 @@ L:SetMiscLocalization{
 	DBM_OZ_YELL_CRONE		= "Woe to each and every one of you, my pretties!"
 }
 
-
--- Zluker
 L = DBM:GetModLocalization("Zluker")
 
 L:SetGeneralLocalization{
 	name = "Злюкер"
 }
 
-L:SetWarningLocalization{
-}
-
-L:SetTimerLocalization{
-}
-
-L:SetOptionLocalization{
-
-}
-
 L:SetMiscLocalization{
 	YellZluker = "Вместе мы неудержимы!",
-	YellPull = "Обидишь нас - получишь в дукер! Об этом наша пьеса... Злюкер!"	--ковычки он не захотел читать пидор хз будет ли работать
+	YellPull = "Обидишь нас - получишь в дукер! Об этом наша пьеса... Злюкер!"
 }
 
-
--- Named Beasts
 L = DBM:GetModLocalization("Shadikith")
 
 L:SetGeneralLocalization{
@@ -390,9 +329,13 @@ L:SetGeneralLocalization{
 	name = "Рокад Опустошитель"
 }
 
---Chess
 L = DBM:GetModLocalization("Chess")
 
 L:SetGeneralLocalization{
     name = "Шахматы"
 }
+
+L = DBM:GetModLocalization("Chess")
+L:SetMiscLocalization({EchoCheats = "Эхо Медива жульничает"})
+L:SetTimerLocalization({timerCheat = "Следующее жульничество"})
+L:SetOptionLocalization({timerCheat = "Следующее жульничество"})

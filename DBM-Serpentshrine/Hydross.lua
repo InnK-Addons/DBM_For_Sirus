@@ -1,18 +1,13 @@
----------------------------------------------
----------------------------------------------
-
-local mod      = DBM:NewMod("Hydross", "DBM-Serpentshrine")
+local addon = ...
+local mod      = DBM:NewMod("Hydross", addon)
 local L        = mod:GetLocalizedStrings()
 local tonumber = tonumber
-mod:SetRevision("20220609123000") -- fxpw check 20220609123000
-
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(21216)
 mod:RegisterCombat("combat")
 mod:RegisterCombat("yell", L.YellPull)
 mod:SetUsedIcons(3, 4, 5, 6, 7, 8)
-mod:SetModelID(20162)
-
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_SUCCESS 38215 38216 38217 38218 38231 40584 38219 38220 38221 38222 38230 40583 38235 38246 309055",
@@ -21,7 +16,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_REMOVED 309046 309065",
 	"CHAT_MSG_MONSTER_YELL",
 	"SPELL_CAST_START 309052 309069 309072"
--- "UNIT_HEALTH"
 
 )
 
@@ -37,32 +31,30 @@ local timerMarkOfCorruption = mod:NewTimer(15, "TimerMarkOfCorruption", 38219, n
 
 local berserkTimer          = mod:NewBerserkTimer(600)
 
-----------хм-------------------
+local warnSklep             = mod:NewTargetAnnounce(309046, 4)
+local warnKor               = mod:NewTargetAnnounce(309065, 4)
 
-local warnSklep             = mod:NewTargetAnnounce(309046, 4) -- лужа
-local warnKor               = mod:NewTargetAnnounce(309065, 4) -- коррозия
+local specWarnArrow         = mod:NewSpecialWarningMove(309052, 2)
+local specWarnAya           = mod:NewSpecialWarningMove(309069, 2)
+local specWarnYad           = mod:NewSpecialWarning("Yad", 309072, nil, nil, 1, 6)
+local specWarnChis          = mod:NewSpecialWarning("Chis", 309055, nil, nil, 1, 6)
 
-local specWarnArrow         = mod:NewSpecialWarningMove(309052, 2) -- залп вод
-local specWarnAya           = mod:NewSpecialWarningMove(309069, 2) -- залп яда
-local specWarnYad           = mod:NewSpecialWarning("Yad", 309072, nil, nil, 1, 6) -- Перефаза яда
-local specWarnChis          = mod:NewSpecialWarning("Chis", 309055, nil, nil, 1, 6) -- Перефаза чист
-
-local specWarnSklep         = mod:NewSpecialWarningRun(309046, nil, nil, nil, 1, 4) -- лужа
-local specWarnKor           = mod:NewSpecialWarningRun(309065, nil, nil, nil, 1, 4) -- коррозия
+local specWarnSklep         = mod:NewSpecialWarningRun(309046, nil, nil, nil, 1, 4)
+local specWarnKor           = mod:NewSpecialWarningRun(309065, nil, nil, nil, 1, 4)
 local yellSklep             = mod:NewYell(309046)
 local yellSklepFades        = mod:NewShortFadesYell(309046)
 local yellKor               = mod:NewYell(309065)
 
-local timerSklepCD          = mod:NewCDTimer(32, 309046, nil, nil, nil, 3) -- лужа
-local timerKorCD            = mod:NewCDTimer(32, 309065, nil, nil, nil, 3) -- коррозия
-local timerArrowCD          = mod:NewCDTimer(25, 309052, nil, nil, nil, 3) -- залп вод
-local timerAyaCD            = mod:NewCDTimer(25, 309069, nil, nil, nil, 3) -- залп яда
-local timerArrowCast        = mod:NewCastTimer(1.5, 309052, nil, nil, nil, 3) -- залп  вод каст
-local timerAyaCast          = mod:NewCastTimer(1.5, 309069, nil, nil, nil, 3) -- залп  яда каст
-local timerYadCast          = mod:NewCastTimer(25, 309072, nil, nil, nil, 6) -- яд
-local timerChisCast         = mod:NewCastTimer(20, 309055, nil, nil, nil, 6) -- чистота
-local timerStaktimer        = mod:NewTargetTimer(30, 309068, "Диспел танка: %s", "Healer|Tank", nil, 1)
-local timerStak1timer       = mod:NewTargetTimer(30, 309051, "Диспел танка: %s", "Healer|Tank", nil, 1)
+local timerSklepCD          = mod:NewCDTimer(32, 309046, nil, nil, nil, 3)
+local timerKorCD            = mod:NewCDTimer(32, 309065, nil, nil, nil, 3)
+local timerArrowCD          = mod:NewCDTimer(25, 309052, nil, nil, nil, 3)
+local timerAyaCD            = mod:NewCDTimer(25, 309069, nil, nil, nil, 3)
+local timerArrowCast        = mod:NewCastTimer(1.5, 309052, nil, nil, nil, 3)
+local timerAyaCast          = mod:NewCastTimer(1.5, 309069, nil, nil, nil, 3)
+local timerYadCast          = mod:NewCastTimer(25, 309072, nil, nil, nil, 6)
+local timerChisCast         = mod:NewCastTimer(20, 309055, nil, nil, nil, 6)
+local timerStaktimer        = mod:NewTargetTimer(30, 309068, nil, "Healer|Tank", nil, 1)
+local timerStak1timer       = mod:NewTargetTimer(30, 309051, nil, "Healer|Tank", nil, 1)
 
 mod:AddSetIconOption("SetIconOnSklepTargets", 309046, true, true, { 6, 7, 8 })
 mod:AddSetIconOption("SetIconOnKorTargets", 309065, true, true, { 6, 7, 8 })
@@ -77,9 +69,7 @@ mod.vb.SklepIcon = 8
 mod.vb.KorlIcon = 8
 
 do
-	-- local function sort_by_group(v1, v2)
-	-- 	return DBM:GetRaidSubgroup(UnitName(v1)) < DBM:GetRaidSubgroup(UnitName(v2))
-	-- end
+
 	function mod:SetSklepIcons()
 		table.sort(SklepTargets, function(v1, v2) return DBM:GetRaidSubgroup(v1) < DBM:GetRaidSubgroup(v2) end)
 		for _, v in ipairs(SklepTargets) do
@@ -145,15 +135,15 @@ end
 
 function mod:SPELL_CAST_START(args)
 	local spellId = args.spellId
-	if spellId == 309052 then --залп вод
+	if spellId == 309052 then
 		timerArrowCD:Start()
 		timerArrowCast:Start()
 		specWarnArrow:Show()
-	elseif spellId == 309069 then --залп яда
+	elseif spellId == 309069 then
 		timerAyaCD:Start()
 		timerAyaCast:Start()
 		specWarnAya:Show()
-	elseif spellId == 309072 then --грязная фаза
+	elseif spellId == 309072 then
 		timerYadCast:Start(25)
 		timerKorCD:Start(52)
 		timerAyaCD:Start()
@@ -163,7 +153,7 @@ function mod:SPELL_CAST_START(args)
 	end
 end
 
-function mod:SPELL_AURA_APPLIED(args) -- все хм --
+function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
 	if spellId == 309046 then
 		SklepTargets[#SklepTargets + 1] = args.destName
@@ -204,7 +194,7 @@ function mod:SPELL_AURA_REMOVED(args)
 		if self.Options.Nameplate1 then
 			DBM.Nameplate:Hide(args.destGUID, 309046)
 		end
-		-- elseif args:IsSpellID(308749) then
+
 	elseif spellId == 309065 then
 		if self.Options.SetIconOnKorTargets then
 			self:RemoveIcon(args.destName)
@@ -238,52 +228,16 @@ function mod:SPELL_CAST_SUCCESS(args)
 		warnMarkOfHydross:Show(SidToTimeH[spellId][1])
 		timerMarkOfHydross:Start(nil, SidToTimeH[spellId][2])
 
-		-- if spellId == 38215 then
-		-- 	warnMarkOfHydross:Show("10")
-		-- 	timerMarkOfHydross:Start("25")
-		-- elseif spellId == 38216 then
-		-- 	warnMarkOfHydross:Show("25")
-		-- 	timerMarkOfHydross:Start("50")
-		-- elseif spellId == 38217 then
-		-- 	warnMarkOfHydross:Show("50")
-		-- 	timerMarkOfHydross:Start("100")
-		-- elseif spellId == 38218 then
-		-- 	warnMarkOfHydross:Show("100")
-		-- 	timerMarkOfHydross:Start("250")
-		-- elseif spellId == 38231 then
-		-- 	warnMarkOfHydross:Show("250")
-		-- 	timerMarkOfHydross:Start("500")
-		-- elseif spellId == 40584 then
-		-- 	warnMarkOfHydross:Show("500")
-		-- 	timerMarkOfHydross:Start("500")
 	elseif SidToTimeC[spellId] then
 		warnMarkOfCorruption:Show(SidToTimeC[spellId][1])
 		timerMarkOfCorruption:Start(nil, SidToTimeC[spellId][2])
 
-		-- elseif spellId == 38219 then
-		-- 	warnMarkOfCorruption:Show("10")
-		-- 	timerMarkOfCorruption:Start("25")
-		-- elseif spellId == 38220 then
-		-- 	warnMarkOfCorruption:Show("25")
-		-- 	timerMarkOfCorruption:Start("50")
-		-- elseif spellId == 38221 then
-		-- 	warnMarkOfCorruption:Show("50")
-		-- 	timerMarkOfCorruption:Start("100")
-		-- elseif spellId == 38222 then
-		-- 	warnMarkOfCorruption:Show("100")
-		-- 	timerMarkOfCorruption:Start("250")
-		-- elseif spellId == 38230 then
-		-- 	warnMarkOfCorruption:Show("250")
-		-- 	timerMarkOfCorruption:Start("500")
-		-- elseif spellId == 40583 then
-		-- 	warnMarkOfCorruption:Show("500")
-		-- 	timerMarkOfCorruption:Start("500")
 	elseif spellId == 38235 then
 		warnWaterTomb:Show(args.destName)
 	elseif spellId == 38246 then
 		warnVileSludge:Show(args.destName)
-		-------------- хм-------------------
-	elseif spellId == 309055 then -- чистая фаза
+
+	elseif spellId == 309055 then
 		specWarnChis:Show()
 		timerChisCast:Start()
 		timerKorCD:Cancel()

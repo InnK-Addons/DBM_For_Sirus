@@ -1,20 +1,21 @@
-local mod = DBM:NewMod("Maiden", "DBM-Karazhan")
+local addon = ...
+local mod = DBM:NewMod("Maiden", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220831140000")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(16457)
 mod:RegisterCombat("combat")
 
-mod:RegisterEvents(
-	"SPELL_CAST_START 305286 29511",
+mod:RegisterEventsInCombat(
+	"SPELL_CAST_START 305286 29511 305276",
 	"SPELL_AURA_APPLIED 305271 305285 29522",
 	"SPELL_AURA_REMOVED 305285 29522"
--- "SPELL_INTERRUPT"
+
 )
-mod:AddTimerLine(L.Normal)
+mod:AddTimerLine(DBM_CORE_L.NORMAL_MODE)
 local warningRepentanceSoon	= mod:NewSoonAnnounce(29511, nil, nil, nil, 2)
-local warningRepentance		= mod:NewSpellAnnounce(29511, nil, nil, nil, 3)	-- Покаяние
-local warningHolyFire		= mod:NewTargetAnnounce(29522, nil, nil, nil, 3)	--Священный огонь
+local warningRepentance		= mod:NewSpellAnnounce(29511, nil, nil, nil, 3)
+local warningHolyFire		= mod:NewTargetAnnounce(29522, nil, nil, nil, 3)
 
 local timerRepentance		= mod:NewBuffActiveTimer(12.6, 29511)
 local timerRepentanceCDob		= mod:NewCDTimer(33, 29511)
@@ -22,46 +23,9 @@ local timerHolyFire			= mod:NewTargetTimer(12, 29522)
 
 mod:AddBoolOption("RangeFrame", true)
 
--- function mod:OnCombatStart(delay)
--- 	timerRepentanceCD:Start(45-delay)
--- 	warningRepentanceSoon:Schedule(40-delay)
--- 	if self.Options.RangeFrame then
--- 		DBM.RangeCheck:Show(10)
--- 	end
--- end
-
--- function mod:OnCombatEnd()
--- 	if self.Options.RangeFrame then
--- 		DBM.RangeCheck:Hide()
--- 	end
--- end
-
--- function mod:SPELL_CAST_START(args)
--- 	if args:IsSpellID(29511) then
--- 		warningRepentanceSoon:Cancel()
--- 		warningRepentance:Show()
--- 		timerRepentance:Start()
--- 		timerRepentanceCD:Start()
--- 		warningRepentanceSoon:Schedule(28)
--- 	end
--- end
-
--- function mod:SPELL_AURA_APPLIED(args)
--- 	if args:IsSpellID(29522) then
--- 		warningHolyFire:Show(args.destName)
--- 		timerHolyFire:Start(args.destName)
--- 	end
--- end
-
--- function mod:SPELL_AURA_REMOVED(args)
--- 	if args:IsSpellID(29522) then
--- 		timerHolyFire:Cancel(args.destName)
--- 	end
--- end
-
-mod:AddTimerLine(L.Heroic)
-local timerRepentanceCD = mod:NewCDTimer(60, 305277, nil, nil, nil, 2)	-- Всеобщее покаяние
-local timerGroundCD     = mod:NewCDTimer(20, 305271, nil, nil, nil, 3)	-- Священная земля
+mod:AddTimerLine(DBM_CORE_L.HEROIC_MODE)
+local timerRepentanceCD = mod:NewCDTimer(60, 305277, nil, nil, nil, 2)
+local timerGroundCD     = mod:NewCDTimer(20, 305271, nil, nil, nil, 3)
 
 local WarnGround = mod:NewTargetNoFilterAnnounce(305271, nil, nil, nil, 3, 3)
 local specWarnGround = mod:NewSpecialWarningYou(305271, nil, nil, nil, 3, 2)
@@ -72,6 +36,9 @@ mod.vb.ground = true
 
 mod:AddSetIconOption("GroundIcon", 305271, true, true, { 8 })
 mod:AddBoolOption("HealthFrame", true)
+
+local warnShock = mod:NewSpellAnnounce(305276, 3)
+local timerShock = mod:NewCDTimer(16, 305276)
 
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 16457, "Maiden of Virtue")
@@ -102,18 +69,20 @@ function mod:OnCombatEnd(wipe)
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(305286) then
-		-- local name = {"tobecon","dramatic"}
-		-- name  = name[math.random(#name)]
-		-- warnSound:Play(name)
+	if args.spellId == 305276 then
+		warnShock:Show()
+		timerShock:Start()
+	elseif args:IsSpellID(305286) then
+
 		timerRepentanceCD:Start()
 		timerGroundCD:Start(30)
+		timerShock:Start(21)
 		self.vb.ground = true
 	elseif args:IsSpellID(29511) then
 		warningRepentanceSoon:Cancel()
 		warningRepentance:Show()
 		timerRepentance:Start()
-		timerRepentanceCD:Start()
+		timerRepentanceCDob:Start()
 		warningRepentanceSoon:Schedule(28)
 	end
 end

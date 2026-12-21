@@ -29,7 +29,7 @@ local VictorySoundDropdown2 = eventSoundsGeneralArea:CreateDropdown(L.EventWipeS
 		DBM:PlaySoundFile(value)
 	end
 end, 180)
-VictorySoundDropdown2:SetPoint("LEFT", VictorySoundDropdown, "RIGHT", 110, 0)
+VictorySoundDropdown2:SetPoint("LEFT", VictorySoundDropdown, "RIGHT", 45, 0)
 
 local useCombined = DBM.Options.EventSoundMusicCombined
 local DungeonMusicDropDown = eventSoundsGeneralArea:CreateDropdown(L.EventDungeonMusic, useCombined and DBM:GetMusic() or DBM:GetDungeonMusic(), "DBM", "EventSoundDungeonBGM", function(value)
@@ -87,15 +87,63 @@ MusicDropDown.myheight = 0
 
 local PullTimerSoundDropdown = eventSoundsGeneralArea:CreateDropdown(L.EventEngagePT, Sounds, "DBM", "EventSoundPullTimer", function(value)
 	DBM.Options.EventSoundPullTimer = value
-	DBM:PlaySoundFile(DBM.Options.EventSoundPullTimer)
 end, 180)
 PullTimerSoundDropdown:SetPoint("TOPLEFT", DungeonMusicDropDown, "TOPLEFT", 0, -45)
 
 local EngageSoundDropdown = eventSoundsGeneralArea:CreateDropdown(L.EventEngageSound, Sounds, "DBM", "EventSoundEngage2", function(value)
 	DBM.Options.EventSoundEngage2 = value
-	DBM:PlaySoundFile(DBM.Options.EventSoundEngage2)
 end, 180)
-EngageSoundDropdown:SetPoint("LEFT", PullTimerSoundDropdown, "RIGHT", 110, 0)
+EngageSoundDropdown:SetPoint("LEFT", PullTimerSoundDropdown, "RIGHT", 45, 0)
+
+local memeArea = eventSoundsPanel:CreateArea(L.Area_Memes)
+local memeToggle = memeArea:CreateCheckButton(L.Memes, true, nil, "Memes")
+
+local function addMemeDropdown(event, row)
+	local option = "Meme" .. event
+	local pool, paths = DBM:GetMemeSounds(event)
+	local choices = {
+		{text = L.MemeDefault, value = "Default"},
+		{text = L.MemeRandom, value = "Random"},
+	}
+	local featured, others = {}, {}
+	for _, id in ipairs(pool) do
+		featured[id] = true
+		choices[#choices + 1] = {text = L.MemeNames[id], value = id}
+	end
+	for id in pairs(paths) do
+		if not featured[id] then
+			others[#others + 1] = {text = L.MemeNames[id], value = id}
+		end
+	end
+	table.sort(others, function(a, b) return a.text < b.text end)
+	for _, entry in ipairs(others) do
+		choices[#choices + 1] = entry
+	end
+
+	local function preview()
+		local sound = DBM:GetMemeSound(event, true)
+		if sound then DBM:PlaySoundFile(sound) end
+	end
+	local button = memeArea:CreateButton(L.MemePreview, 112, 22)
+	local function updatePreview()
+		if DBM.Options[option] == "Default" then button:Disable() else button:Enable() end
+	end
+	local dropdown = memeArea:CreateDropdown(L[option], choices, "DBM", option, function(value)
+		DBM.Options[option] = value
+		updatePreview()
+		preview()
+	end, 235)
+	dropdown:SetPoint("TOPLEFT", memeToggle, "BOTTOMLEFT", -10, -20 - (row - 1) * 46)
+	dropdown.myheight = 46
+	button:SetPoint("LEFT", dropdown, "RIGHT", 40, 2)
+	button.myheight = 0
+	button:SetScript("OnShow", updatePreview)
+	button:SetScript("OnClick", preview)
+end
+
+addMemeDropdown("Start", 1)
+addMemeDropdown("Defeat", 2)
+addMemeDropdown("Run", 3)
 
 local eventSoundsExtrasArea	= eventSoundsPanel:CreateArea(L.Area_EventSoundsExtras)
 eventSoundsExtrasArea:CreateCheckButton(L.EventMusicCombined, true, nil, "EventSoundMusicCombined")

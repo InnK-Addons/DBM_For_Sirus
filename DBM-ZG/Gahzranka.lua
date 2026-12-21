@@ -1,7 +1,7 @@
-local mod	= DBM:NewMod("Gahzranka", "DBM-ZG", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Gahzranka", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15114)
 
 mod:RegisterCombat("combat")

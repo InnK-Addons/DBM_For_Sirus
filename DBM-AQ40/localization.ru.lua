@@ -2,18 +2,12 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
-------------
--- Skeram --
-------------
 L = DBM:GetModLocalization("Skeram")
 
 L:SetGeneralLocalization({
 	name = "Пророк Скерам"
 })
 
-----------------
--- Three Bugs --
-----------------
 L = DBM:GetModLocalization("ThreeBugs")
 
 L:SetGeneralLocalization({
@@ -26,27 +20,18 @@ L:SetMiscLocalization({
 	Kri = "Лорд Кри"
 })
 
--------------
--- Sartura --
--------------
 L = DBM:GetModLocalization("Sartura")
 
 L:SetGeneralLocalization({
 	name = "Боевой страж Сартура"
 })
 
---------------
--- Fankriss --
---------------
 L = DBM:GetModLocalization("Fankriss")
 
 L:SetGeneralLocalization({
 	name = "Фанкрисс Непреклонный"
 })
 
---------------
--- Viscidus --
---------------
 L = DBM:GetModLocalization("Viscidus")
 
 L:SetGeneralLocalization({
@@ -76,18 +61,12 @@ L:SetMiscLocalization({
 	Physical	= "Физический урон"
 })
 
--------------
--- Huhuran --
--------------
 L = DBM:GetModLocalization("Huhuran")
 
 L:SetGeneralLocalization({
 	name = "Принцесса Хухуран"
 })
 
----------------
--- Twin Emps --
----------------
 L = DBM:GetModLocalization("TwinEmpsAQ")
 
 L:SetGeneralLocalization({
@@ -99,9 +78,6 @@ L:SetMiscLocalization({
 	Veknil = "Император Век'нилаш"
 })
 
-------------
--- C'Thun --
-------------
 L = DBM:GetModLocalization("CThun")
 
 L:SetGeneralLocalization({
@@ -141,14 +117,11 @@ L:SetOptionLocalization({
 L:SetMiscLocalization({
 	Stomach		= "Живот",
 	Eye			= "Око К'Туна",
-	FleshTent	= "Мясистое щупальце",--Localized so it shows on frame in users language, not senders
+	FleshTent	= "Мясистое щупальце",
 	Weakened 	= "ослаблен!",
 	NotValid	= "АК40 частично зачищен. %s необязательные боссы остались."
 })
 
-----------------
--- Ouro --
-----------------
 L = DBM:GetModLocalization("Ouro")
 
 L:SetGeneralLocalization({
@@ -172,9 +145,6 @@ L:SetOptionLocalization({
 	TimerEmerge			= "Показывать таймер до появления"
 })
 
-----------------
--- AQ40 Trash --
-----------------
 L = DBM:GetModLocalization("AQ40Trash")
 
 L:SetGeneralLocalization({

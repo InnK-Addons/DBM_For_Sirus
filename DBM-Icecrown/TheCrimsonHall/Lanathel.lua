@@ -1,9 +1,9 @@
-local mod	= DBM:NewMod("Lanathel", "DBM-Icecrown", 3)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Lanathel", addon, 3)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220630221430")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(37955)
-mod:SetModelID("creature/bloodqueen/bloodqueen.m2")
 mod:SetUsedIcons(4, 5, 6, 7, 8)
 mod:SetMinSyncRevision(20220630221430)
 
@@ -15,8 +15,7 @@ mod:RegisterEventsInCombat(
 	"SPELL_CAST_SUCCESS 73070",
 	"SPELL_DAMAGE 71726 71727 71728 71729 71277 72638 72639 72640 72637",
 	"SPELL_MISSED 71726 71727 71728 71729 71277 72638 72639 72640 72637",
-	-- "SPELL_PERIODIC_DAMAGE",
-	-- "SPELL_PERIODIC_MISSED",
+
 	"CHAT_MSG_RAID_BOSS_EMOTE"
 )
 
@@ -108,16 +107,16 @@ end
 
 function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
-	if spellId == 71340 then		--Pact of the Darkfallen
+	if spellId == 71340 then
 		pactTargets[#pactTargets + 1] = args.destName
 		if args:IsPlayer() then
 			specWarnPactDarkfallen:Show()
 			specWarnPactDarkfallen:Play("linegather")
 		end
-		if self.Options.SetIconOnDarkFallen then--Debuff doesn't actually last 30 seconds
-			self:SetIcon(args.destName, self.vb.pactIcons, 28)--it lasts forever, but if you still have it after 28 seconds
+		if self.Options.SetIconOnDarkFallen then
+			self:SetIcon(args.destName, self.vb.pactIcons, 28)
 		end
-		self.vb.pactIcons = self.vb.pactIcons - 1--then you're probably dead anyways
+		self.vb.pactIcons = self.vb.pactIcons - 1
 		self:Unschedule(warnPactTargets)
 		if #pactTargets >= 3 then
 			warnPactTargets(self)
@@ -133,15 +132,15 @@ function mod:SPELL_AURA_APPLIED(args)
 		warnBloodthirst:Show(args.destName)
 		if args:IsPlayer() then
 			specWarnBloodthirst:Show()
-			specWarnBloodthirst:Play("frenzy")--Eh, closest voice to blood thirst
+			specWarnBloodthirst:Play("frenzy")
 			yellBloodthirst:Yell()
 			if self:IsDifficulty("normal10", "heroic10") then
-				timerBloodThirst:Start(15)--15 seconds on 10 man
+				timerBloodThirst:Start(15)
 			else
-				timerBloodThirst:Start()--10 seconds on 25 man
+				timerBloodThirst:Start()
 			end
 		end
-	elseif args:IsSpellID(70867, 70879, 71473, 71525) or args:IsSpellID(71530, 71531, 71532, 71533) then	--Essence of the Blood Queen
+	elseif args:IsSpellID(70867, 70879, 71473, 71525) or args:IsSpellID(71530, 71531, 71532, 71533) then
 		warnEssenceoftheBloodQueen:Show(args.destName)
 		if self.Options.InfoFrame then
 			DBM.InfoFrame:SetHeader(essence)
@@ -151,10 +150,10 @@ function mod:SPELL_AURA_APPLIED(args)
 			specWarnEssenceoftheBloodQueen:Show()
 			specWarnEssenceoftheBloodQueen:Play("targetyou")
 			if self:IsDifficulty("normal10", "heroic10") then
-				timerEssenceoftheBloodQueen:Start(75)--75 seconds on 10 man
+				timerEssenceoftheBloodQueen:Start(75)
 				warnBloodthirstSoon:Schedule(70)
 			else
-				timerEssenceoftheBloodQueen:Start()--60 seconds on 25 man
+				timerEssenceoftheBloodQueen:Start()
 				warnBloodthirstSoon:Schedule(55)
 			end
 		end
@@ -170,11 +169,11 @@ end
 
 function mod:SPELL_AURA_REMOVED(args)
 	local spellId = args.spellId
-	if spellId == 71340 then				--Pact of the Darkfallen
+	if spellId == 71340 then
 		if self.Options.SetIconOnDarkFallen then
-			self:RemoveIcon(args.destName)		--Clear icon once you got to where you are supposed to be
+			self:RemoveIcon(args.destName)
 		end
-	elseif args:IsSpellID(71510, 70838) then	--Blood Mirror
+	elseif args:IsSpellID(71510, 70838) then
 		if self.Options.BloodMirrorIcon then
 			self:RemoveIcon(args.destName)
 		end
@@ -186,21 +185,21 @@ function mod:SPELL_AURA_REMOVED(args)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args.spellId == 73070 then				--Incite Terror (fear before air phase)
+	if args.spellId == 73070 then
 		warnInciteTerror:Show()
 		timerInciteTerror:Start()
-		timerNextSwarmingShadows:Start()--This resets the swarming shadows timer
+		timerNextSwarmingShadows:Start()
 		warnSwarmingShadowsSoon:Schedule(25.5)
 		warnSwarmingShadowsSoon:ScheduleVoice(25.5, "flamessoon")
-		timerNextPactDarkfallen:Start(25)--and the Pact timer also reset -5 seconds
+		timerNextPactDarkfallen:Start(25)
 		warnPactDarkfallenSoon:Schedule(20)
 		warnPactDarkfallenSoon:ScheduleVoice(20, "linesoon")
 		if self:IsDifficulty("normal10", "heroic10") then
-			timerNextInciteTerror:Start(120)--120 seconds in between first and second on 10 man
+			timerNextInciteTerror:Start(120)
 			warnInciteTerrorSoon:Schedule(115)
 			warnInciteTerrorSoon:ScheduleVoice(115, "fearsoon")
 		else
-			timerNextInciteTerror:Start()--100 seconds in between first and second on 25 man
+			timerNextInciteTerror:Start()
 			warnInciteTerrorSoon:Schedule(95)
 			warnInciteTerrorSoon:ScheduleVoice(95, "fearsoon")
 		end
@@ -208,22 +207,14 @@ function mod:SPELL_CAST_SUCCESS(args)
 end
 
 function mod:SPELL_DAMAGE(sourceGUID, _, _, destGUID, destName, _, spellId, spellName)
-	if (spellId == 71726 or spellId == 71727 or spellId == 71728 or spellId == 71729) and self:GetCIDFromGUID(sourceGUID) == 37955 then	-- Vampiric Bite (first bite only, hers)
+	if (spellId == 71726 or spellId == 71727 or spellId == 71728 or spellId == 71729) and self:GetCIDFromGUID(sourceGUID) == 37955 then
 		warnVampiricBite:Show(destName)
-	elseif (spellId == 71277 or spellId == 72638 or spellId == 72639 or spellId == 72640 or spellId == 72637) and destGUID == UnitGUID("player") and self:AntiSpam() then		--Swarming Shadows (spell damage, you're standing in it.)
+	elseif (spellId == 71277 or spellId == 72638 or spellId == 72639 or spellId == 72640 or spellId == 72637) and destGUID == UnitGUID("player") and self:AntiSpam() then
 		specWarnSwarmingShadows:Show()
 		specWarnSwarmingShadows:Play("runaway")
 	end
 end
 mod.SPELL_MISSED = mod.SPELL_DAMAGE
-
--- function mod:SPELL_PERIODIC_DAMAGE(_, _, _, destGUID, _, _, spellId)
--- 	if (spellId == 71277 or spellId == 72638 or spellId == 72639 or spellId == 72640 or spellId == 72637) and destGUID == UnitGUID("player") and self:AntiSpam() then		--Swarn of Shadows (spell damage, you're standing in it.)
--- 		specWarnSwarmingShadows:Show()
--- 		specWarnSwarmingShadows:Play("runaway")
--- 	end
--- end
--- mod.SPELL_PERIODIC_MISSED = mod.SPELL_PERIODIC_DAMAGE
 
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg, _, _, _, target)
 	if msg:match(L.SwarmingShadows) and target then

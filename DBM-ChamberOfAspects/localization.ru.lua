@@ -2,38 +2,25 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 local DBML = DBM_CORE_L
-----------------------------
---  The Obsidian Sanctum  --
-----------------------------
---  Shadron  --
----------------
+
 L = DBM:GetModLocalization("Shadron")
 
 L:SetGeneralLocalization({
 	name = "Шадрон"
 })
 
-----------------
---  Tenebron  --
-----------------
 L = DBM:GetModLocalization("Tenebron")
 
 L:SetGeneralLocalization({
 	name = "Тенеброн"
 })
 
-----------------
---  Vesperon  --
-----------------
 L = DBM:GetModLocalization("Vesperon")
 
 L:SetGeneralLocalization({
 	name = "Весперон"
 })
 
-------------------
---  Sartharion  --
-------------------
 L = DBM:GetModLocalization("Sartharion")
 
 L:SetGeneralLocalization({
@@ -97,11 +84,6 @@ L:SetMiscLocalization({
 	FireWalls    = "Потерпели неудачу в Огненной стене (за эту попытку): %s"
 })
 
-------------------------
---  The Ruby Sanctum  --
-------------------------
---  Baltharus the Warborn  --
------------------------------
 L = DBM:GetModLocalization("Baltharus")
 
 L:SetGeneralLocalization({
@@ -116,18 +98,12 @@ L:SetOptionLocalization({
 	WarningSplitSoon = "Предупреждать заранее о разделении"
 })
 
--------------------------
---  Saviana Ragefire  --
--------------------------
 L = DBM:GetModLocalization("Saviana")
 
 L:SetGeneralLocalization({
 	name = "Савиана Огненная Пропасть"
 })
 
---------------------------
---  General Zarithrian  --
---------------------------
 L = DBM:GetModLocalization("Zarithrian")
 
 L:SetGeneralLocalization({
@@ -136,7 +112,7 @@ L:SetGeneralLocalization({
 
 L:SetWarningLocalization({
 	WarnAdds = "Новые помощники",
-	warnCleaveArmor = "%s на |3-5(>%s<) (%s)" -- Cleave Armor on >args.destName< (args.amount)
+	warnCleaveArmor = "%s на |3-5(>%s<) (%s)"
 })
 
 L:SetTimerLocalization({
@@ -155,9 +131,6 @@ L:SetMiscLocalization({
 	SummonMinions = "Слуги! Обратите их в пепел!"
 })
 
--------------------------------------
---  Halion the Twilight Destroyer  --
--------------------------------------
 L = DBM:GetModLocalization("Halion")
 
 L:SetGeneralLocalization({
@@ -175,13 +148,14 @@ L:SetOptionLocalization({
 	WarnPhase3Soon         = "Предупреждать заранее о фазе 3 (на ~54%)",
 	TwilightCutterCast     = "Предупреждать о применении заклинания $spell:77844",
 	AnnounceAlternatePhase = "Показывать предупреждения и таймеры для обоих миров",
-	SoundOnConsumption     = "Звуковой сигнал при $spell:74562 и $spell:74792", --We use localized text for these functions
-	SetIconOnConsumption   = "Устанавливать метки на цели заклинаний $spell:74562 и\n$spell:74792", --So we can use single functions for both versions of spell.
+	SoundOnConsumption     = "Звуковой сигнал при $spell:74562 и $spell:74792",
+	SetIconOnConsumption   = "Устанавливать метки на цели заклинаний $spell:74562 и\n$spell:74792",
 	YellOnConsumption      = "Кричать, когда $spell:74562 или $spell:74792 на вас",
 	WhisperOnConsumption   = "Шепот целям заклинаний $spell:74562 и $spell:74792"
 })
 
 L:SetMiscLocalization({
+	PhysicalRealm = "Физический мир",
 	NormalHalion       = "Физический Халион",
 	TwilightHalion     = "Сумеречный Халион",
 	MeteorCast         = "Небеса в огне!",
@@ -195,7 +169,7 @@ L:SetMiscLocalization({
 	Kill               =
 	"Это ваша последняя победа. Насладитесь сполна ее вкусом. Ибо когда вернется мой господин, этот мир сгинет в огне!"
 })
--- Импорус
+
 L = DBM:GetModLocalization("Imporus")
 
 L:SetGeneralLocalization {
@@ -204,9 +178,6 @@ L:SetGeneralLocalization {
 
 L:SetMiscLocalization {
 	YellCrash = "Темпоральная стрела летит в меня!",
-}
-
-L:SetTimerLocalization {
 }
 
 L:SetWarningLocalization {
@@ -223,15 +194,10 @@ L:SetOptionLocalization {
 	BurningTimeSoon       = "Таймер о скором применении $spell:316526"
 }
 
-
--- Элонус
 L = DBM:GetModLocalization("Elonus")
 
 L:SetGeneralLocalization {
 	name = "Элонус (2 босс)"
-}
-
-L:SetTimerLocalization {
 }
 
 L:SetWarningLocalization {
@@ -257,15 +223,10 @@ L:SetMiscLocalization {
 	TempCasc         = "Темпоральный каскад {rt%d} установлен на %s"
 }
 
-
---Мурозонд
 L = DBM:GetModLocalization("Murozond")
 
 L:SetGeneralLocalization {
 	name = "Мурозонд"
-}
-
-L:SetTimerLocalization {
 }
 
 L:SetWarningLocalization {
@@ -289,10 +250,11 @@ L:SetOptionLocalization {
 	specwarnPerebejka = "Предупреждение Перебегите"
 }
 
-L:SetMiscLocalization {
+L:SetMiscLocalization({
+	FearSoon = "Скоро страх!",
 	FearOn = "Фир на: %s",
 	Fear   = "Кто попал под Фир (в этом бою): %s",
 	Ref1   = "Следите за своими чарами..",
 	Ref2   = "То что меня не убивает.. вполне может убить вас.",
 	Ref3   = "Успеете ли среагировать?.."
-}
+})

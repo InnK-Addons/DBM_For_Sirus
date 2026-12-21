@@ -1,7 +1,8 @@
-local mod	= DBM:NewMod("Onyxia", "DBM-Onyxia")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Onyxia", addon)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(10184)
 
 mod:RegisterCombat("combat")
@@ -17,17 +18,16 @@ mod:RegisterEventsInCombat(
 	"UNIT_DIED",
 	"UNIT_HEALTH boss1"
 )
+mod:AddBoolOption("SoundAlerts", false)
+mod:AddRangeFrameOption(8)
 mod:AddTimerLine(L.Achievement)
-
---local timerAchieve			= mod:NewAchievementTimer(300, 4405)
---local timerAchieveWhelps	= mod:NewAchievementTimer(10, 4406)
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(1)..": 100% – 66%")
 
 local warnPhase2Soon		= mod:NewPrePhaseAnnounce(2)
 local warnWingBuffet		= mod:NewSpellAnnounce(18500, 2, nil, "Tank")
 
-local timerNextFlameBreath	= mod:NewCDTimer(13.3, 18435, nil, "Tank", 2, 5)--13.3-20 Breath she does on ground in frontal cone.
+local timerNextFlameBreath	= mod:NewCDTimer(13.3, 18435, nil, "Tank", 2, 5)
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(2)..": 65% – 40%")
 
@@ -37,16 +37,15 @@ local warnFireball			= mod:NewTargetNoFilterAnnounce(18392, 2, nil, false)
 local warnWhelpsSoon		= mod:NewAnnounce("WarnWhelpsSoon", 1, 69004)
 local warnKnockAway			= mod:NewTargetNoFilterAnnounce(19633, 2, nil, false)
 
---local preWarnDeepBreath     = mod:NewSoonAnnounce(17086, 2)--Experimental, if it is off please let me know.
 local specWarnBreath		= mod:NewSpecialWarningSpell(18584, nil, nil, nil, 2, 2)
 local yellFireball			= mod:NewYell(18392)
 local specWarnBlastNova		= mod:NewSpecialWarningRun(68958, "Melee", nil, nil, 4, 2)
 local specWarnAdds			= mod:NewSpecialWarningAdds(68959, "-Healer", nil, nil, 1, 2)
 
-local timerNextDeepBreath	= mod:NewCDTimer(35, 18584, nil, nil, nil, 3)--Range from 35-60seconds in between based on where she moves to.
+local timerNextDeepBreath	= mod:NewCDTimer(35, 18584, nil, nil, nil, 3)
 local timerBreath			= mod:NewCastTimer(8, 18584, nil, nil, nil, 3)
 local timerWhelps			= mod:NewTimer(105, "TimerWhelps", 10697, nil, nil, 1)
-local timerBigAddCD			= mod:NewNextTimer(44.9, 68959, nil, "-Healer", nil, 1, 10697) -- Ignite Weapon for Onyxian Lair Guard
+local timerBigAddCD			= mod:NewNextTimer(44.9, 68959, nil, "-Healer", nil, 1, 10697)
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(3)..": 40% – 0%")
 
@@ -60,13 +59,11 @@ mod.vb.whelpsCount = 0
 function mod:OnCombatStart(delay)
 	self:SetStage(1)
 	self.vb.whelpsCount = 0
-    self.vb.warned_preP2 = false
+	self.vb.warned_preP2 = false
 	self.vb.warned_preP3 = false
-	--timerAchieve:Start(-delay)
-	if self.Options.SoundWTF3 then
-		DBM:PlaySoundFile("Interface\\AddOns\\DBM-Onyxia\\sounds\\dps-very-very-slowly.ogg")
-		self:Schedule(20, DBM.PlaySoundFile, DBM, "Interface\\AddOns\\DBM-Onyxia\\sounds\\hit-it-like-you-mean-it.ogg")
-		self:Schedule(30, DBM.PlaySoundFile, DBM, "Interface\\AddOns\\DBM-Onyxia\\sounds\\now-hit-it-very-hard-and-fast.ogg")
+
+	if self.Options.SoundAlerts then
+		DBM:PlaySoundFile(DBM.Options.RaidWarningSound, nil, true)
 	end
 end
 
@@ -100,15 +97,15 @@ end
 function mod:SPELL_CAST_START(args)
 	local spellId = args.spellId
 	if spellId == 68958 then
-        specWarnBlastNova:Show()
-	elseif args:IsSpellID(17086, 18351, 18564, 18576) or args:IsSpellID(18584, 18596, 18609, 18617) then	-- 1 ID for each direction
+		specWarnBlastNova:Show()
+	elseif args:IsSpellID(17086, 18351, 18564, 18576) or args:IsSpellID(18584, 18596, 18609, 18617) then
 		specWarnBreath:Show()
 		timerBreath:Start()
 		timerNextDeepBreath:Start()
---		preWarnDeepBreath:Schedule(35)              -- Pre-Warn Deep Breath
-	elseif args:IsSpellID(18435, 68970) then        -- Flame Breath (Ground phases)
+
+	elseif args:IsSpellID(18435, 68970) then
 		timerNextFlameBreath:Start()
-	elseif spellId == 68959 then--Ignite Weapon (Onyxian Lair Guard spawn)
+	elseif spellId == 68959 then
 		specWarnAdds:Show()
 		specWarnAdds:Play("bigmob")
 		timerBigAddCD:Start()
@@ -130,14 +127,14 @@ function mod:SPELL_CAST_SUCCESS(args)
 end
 
 function mod:SPELL_DAMAGE(_, _, _, destGUID, _, _, spellId)
-	if (spellId == 68867 or spellId == 69286) and destGUID == UnitGUID("player") and self.Options.SoundWTF3 then		-- Tail Sweep
-		DBM:PlaySoundFile("Interface\\AddOns\\DBM-Onyxia\\sounds\\watch-the-tail.ogg")
+	if (spellId == 68867 or spellId == 69286) and destGUID == UnitGUID("player") and self.Options.SoundAlerts then
+		DBM:PlaySoundFile(DBM.Options.RaidWarningSound, nil, true)
 	end
 end
 
 function mod:UNIT_DIED(args)
-	if self:IsInCombat() and args:IsPlayer() and self.Options.SoundWTF3 then
-		DBM:PlaySoundFile("Interface\\AddOns\\DBM-Onyxia\\sounds\\thats-a-fucking-fifty-dkp-minus.ogg")
+	if self:IsInCombat() and args:IsPlayer() and self.Options.SoundAlerts then
+		DBM:PlaySoundFile(DBM.Options.RaidWarningSound, nil, true)
 	end
 end
 
@@ -148,9 +145,7 @@ function mod:UNIT_HEALTH(uId)
 	elseif self.vb.phase == 2 and not self.vb.warned_preP3 and self:GetUnitCreatureId(uId) == 10184 and UnitHealth(uId) / UnitHealthMax(uId) <= 0.45 then
 		self.vb.warned_preP3 = true
 		warnPhase3Soon:Show()
-		if self.Options.SoundWTF3 then
-			self:Unschedule(DBM.PlaySoundFile, DBM)
-		end
+
 	end
 end
 
@@ -160,38 +155,33 @@ function mod:OnSync(msg)
 		self:SetStage(2)
 		self.vb.whelpsCount = 0
 		warnPhase2:Show()
-		--timerBigAddCD:Start(65)
---		preWarnDeepBreath:Schedule(72)	-- Pre-Warn Deep Breath
-		timerNextDeepBreath:Start(77) -- 67
-		--timerAchieveWhelps:Start()
+
+		timerNextDeepBreath:Start(77)
+
 		timerNextFlameBreath:Cancel()
 		self:ScheduleMethod(5, "Whelps")
-		if self.Options.SoundWTF3 then
-			self:Unschedule(DBM.PlaySoundFile, DBM)
-			DBM:PlaySoundFile("Interface\\AddOns\\DBM-Onyxia\\sounds\\i-dont-see-enough-dots.ogg")
-			self:Schedule(10, DBM.PlaySoundFile, DBM, "Interface\\AddOns\\DBM-Onyxia\\sounds\\throw-more-dots.ogg")
-			self:Schedule(17, DBM.PlaySoundFile, DBM, "Interface\\AddOns\\DBM-Onyxia\\sounds\\whelps-left-side-even-side-handle-it.ogg") -- 18
+		if self.Options.SoundAlerts then
+			DBM:PlaySoundFile(DBM.Options.RaidWarningSound, nil, true)
 		end
 		if self.Options.RangeFrame then
 			DBM.RangeCheck:Show(8)
 		end
 	elseif msg == "Phase3" then
 		self:SetStage(3)
+		if self.Options.SoundAlerts then DBM:PlaySoundFile(DBM.Options.RaidWarningSound, nil, true) end
 		warnPhase3:Show()
 		self:UnscheduleMethod("Whelps")
 		timerWhelps:Stop()
 		timerNextDeepBreath:Stop()
 		timerBigAddCD:Stop()
 		warnWhelpsSoon:Cancel()
---		preWarnDeepBreath:Cancel()
-		if self.Options.SoundWTF3 then
-			self:Unschedule(DBM.PlaySoundFile, DBM)
-			self:Schedule(15, DBM.PlaySoundFile, DBM, "Interface\\AddOns\\DBM-Onyxia\\sounds\\dps-very-very-slowly.ogg")
-			self:Schedule(35, DBM.PlaySoundFile, DBM, "Interface\\AddOns\\DBM-Onyxia\\sounds\\hit-it-like-you-mean-it.ogg")
-			self:Schedule(45, DBM.PlaySoundFile, DBM, "Interface\\AddOns\\DBM-Onyxia\\sounds\\now-hit-it-very-hard-and-fast.ogg")
-		end
+
 		if self.Options.RangeFrame then
 			DBM.RangeCheck:Hide()
 		end
 	end
+end
+
+function mod:OnCombatEnd()
+	if self.Options.RangeFrame then DBM.RangeCheck:Hide() end
 end

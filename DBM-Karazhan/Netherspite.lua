@@ -1,13 +1,14 @@
-local mod = DBM:NewMod("Netherspite", "DBM-Karazhan")
+local addon = ...
+local mod = DBM:NewMod("Netherspite", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20210502220000") -- fxpw check 202206151120000
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15689)
 mod:RegisterCombat("combat")
 
-mod:RegisterEvents(
+mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 38523 305407",
-	"SPELL_AURA_APPLIED 305402 305403 305404 305408 305409",
+	"SPELL_AURA_APPLIED 305402 305403 305404 305408 305409 305413 305415 305418",
 	"SPELL_CAST_SUCCESS 37014 37063",
 	"SPELL_PERIODIC_DAMAGE 30533",
 	"SPELL_DAMAGE 28865",
@@ -38,12 +39,16 @@ local specWarnGates    	= mod:NewSpecialWarningYou(305403)
 local warnGates        	= mod:NewTargetAnnounce(305403, 3)
 local timerBreatheCD   	= mod:NewCDTimer(13, 305407)
 
--- local warnSound						= mod:NewSoundAnnounce()
-
 local berserkTimer = mod:NewBerserkTimer(540)
 
 local gatesTargets = {}
 mod.vb.breatheCount = 0
+
+local gateWarnings = {
+	[305413] = mod:NewYouAnnounce(305413, 2),
+	[305415] = mod:NewYouAnnounce(305415, 2),
+	[305418] = mod:NewYouAnnounce(305418, 2),
+}
 
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 15689, "Netherspite")
@@ -84,7 +89,9 @@ function mod:SPELL_CAST_SUCCESS(args)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(305402, 305403, 305404) then
+	if gateWarnings[args.spellId] and args:IsPlayer() then
+		gateWarnings[args.spellId]:Show()
+	elseif args:IsSpellID(305402, 305403, 305404) then
 		if args:IsPlayer() then
 			specWarnGates:Show()
 		end
@@ -94,7 +101,7 @@ function mod:SPELL_AURA_APPLIED(args)
 			table.wipe(gatesTargets)
 		end
 	elseif args:IsSpellID(305408, 305409) then
-		-- warnSound:Play("run")
+
 		timerRepentance:Start()
 		timerPortals:Start()
 		timerNormalPhase:Start()
@@ -103,7 +110,6 @@ function mod:SPELL_AURA_APPLIED(args)
 	end
 end
 
--- do
 local lastVoid = 0
 function mod:SPELL_PERIODIC_DAMAGE(_, _, _, destGUID, _, _, spellId)
 	if spellId == 30533 and destGUID == UnitGUID("player") and GetTime() - lastVoid > 2 then
@@ -111,8 +117,6 @@ function mod:SPELL_PERIODIC_DAMAGE(_, _, _, destGUID, _, _, spellId)
 		lastVoid = GetTime()
 	end
 end
-
--- end
 
 local tick = 0
 function mod:SPELL_SUMMON(args)
@@ -127,7 +131,7 @@ function mod:SPELL_SUMMON(args)
 end
 
 function mod:SPELL_DAMAGE(_, _, _, destGUID, _, _, spellId)
-	if spellId == 28865 and destGUID == UnitGUID("player") and self:AntiSpam(3, 1) then		-- Увядание
+	if spellId == 28865 and destGUID == UnitGUID("player") and self:AntiSpam(3, 1) then
 		specWarnVoid:Show()
 		specWarnVoid:Play("runaway")
 	end

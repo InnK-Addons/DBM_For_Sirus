@@ -1,68 +1,56 @@
-local mod	= DBM:NewMod(569, "DBM-Party-BC", 3, 259)
-local L		= mod:GetLocalizedStrings()
-
-mod.statTypes = "normal,heroic,mythic"
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(16808)
-
-mod:SetModelID(19799)
+local _, BC = ...
+local mod = BC.New("569", 3, 16808)
 mod:SetModelOffset(-0.4, 0.1, -0.4)
-mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
-	"UNIT_SPELLCAST_START"
+	"UNIT_SPELLCAST_START boss1 target focus",
+	"SPELL_CAST_START 30738"
 )
 
---134170 Some Random Orc Icon. Could not find red fel orc icon. Only green orcs or brown orcs. Brown closer to red than green is.
-local warnHeathenGuard			= mod:NewAnnounce("warnHeathen", 2, 134170)
-local warnReaverGuard			= mod:NewAnnounce("warnReaver", 2, 134170)
-local warnSharpShooterGuard		= mod:NewAnnounce("warnSharpShooter", 2, 134170)
+local warnHeathenGuard = mod:NewAnnounce("warnHeathen", 2, "Interface\\Icons\\Ability_Warrior_RallyingCry")
+local warnReaverGuard = mod:NewAnnounce("warnReaver", 2, "Interface\\Icons\\Ability_Warrior_RallyingCry")
+local warnSharpShooterGuard = mod:NewAnnounce("warnSharpShooter", 2, "Interface\\Icons\\Ability_Warrior_RallyingCry")
 
-local specWarnBladeDance		= mod:NewSpecialWarningSpell(30739, nil, nil, nil, 2, 2)
+local specWarnBladeDance = mod:NewSpecialWarningSpell(30739, nil, nil, nil, 2, 2)
 
-local timerHeathenCD			= mod:NewTimer(21, "timerHeathen", 134170, nil, nil, 1)
-local timerReaverCD				= mod:NewTimer(21, "timerReaver", 134170, nil, nil, 1)
-local timerSharpShooterCD		= mod:NewTimer(21, "timerSharpShooter", 134170, nil, nil, 1)
-local timerBladeDanceCD			= mod:NewCDTimer(35, 30739, nil, nil, nil, 2)
+local timerHeathenCD = mod:NewTimer(21, "timerHeathen", "Interface\\Icons\\Ability_Warrior_RallyingCry", nil, nil, 1)
+local timerReaverCD = mod:NewTimer(21, "timerReaver", "Interface\\Icons\\Ability_Warrior_RallyingCry", nil, nil, 1)
+local timerSharpShooterCD = mod:NewTimer(21, "timerSharpShooter", "Interface\\Icons\\Ability_Warrior_RallyingCry", nil, nil, 1)
+local timerBladeDanceCD = mod:NewCDTimer(35, 30739, nil, nil, nil, 2)
 
-mod.vb.addSet = 0
-mod.vb.addType = 0
+local guards = {timerHeathenCD, timerReaverCD, timerSharpShooterCD}
+local warnings = {warnHeathenGuard, warnReaverGuard, warnSharpShooterGuard}
 
 local function Adds(self)
+	if not self:IsInCombat() then return end
+	local index = self.vb.addSet % 3 + 1
 	self.vb.addSet = self.vb.addSet + 1
-	self.vb.addType = self.vb.addType + 1
-	if self.vb.addType == 1 then--Heathen
-		warnHeathenGuard:Show(self.vb.addSet.."-"..self.vb.addType)
-		timerReaverCD:Start()
-	elseif self.vb.addType == 2 then--Reaver
-		warnReaverGuard:Show(self.vb.addSet.."-"..self.vb.addType)
-		timerSharpShooterCD:Start()
-	elseif self.vb.addType == 3 then--SharpShooter
-		warnSharpShooterGuard:Show(self.vb.addSet.."-"..self.vb.addType)
-		timerHeathenCD:Start()
-		self.vb.addType = 0
-	end
+	warnings[index]:Show(self.vb.addSet.."-"..index)
+	guards[index % 3 + 1]:Start()
 	self:Schedule(21, Adds, self)
 end
 
 function mod:OnCombatStart(delay)
-	self.vb.addSet = 0
-	self.vb.addType = 0
-	timerHeathenCD:Start(27.5-delay)
-	self:Schedule(27.5, Adds, self)--When reaches stairs, not when enters/spawns way down hallway.
-	timerBladeDanceCD:Start(72-delay)
+	local elapsed = delay < 27.5 and 0 or math.floor((delay - 27.5) / 21) + 1
+	local remaining = 27.5 + elapsed * 21 - delay
+	self.vb.addSet = elapsed
+	guards[elapsed % 3 + 1]:Start(remaining)
+	self:Schedule(remaining, Adds, self)
+	BC.Open(timerBladeDanceCD, 72, delay)
 end
 
---Change to no sync if blizz adds IEEU(boss1)
-function mod:UNIT_SPELLCAST_START(_, spellName)
-	if spellName == GetSpellInfo(30738) then -- Blade Dance Targeting
+function mod:SPELL_CAST_START()
+	self:OnSync("BladeDance")
+end
+
+function mod:UNIT_SPELLCAST_START(unit, spellName)
+	if self:GetUnitCreatureId(unit) == 16808 and spellName == GetSpellInfo(30738) then
 		self:SendSync("BladeDance")
 	end
 end
 
 function mod:OnSync(msg)
-	if msg == "BladeDance" and self:AntiSpam(3, 1) then
+	if msg == "BladeDance" and self:IsInCombat() and self:AntiSpam(3, 1) then
 		specWarnBladeDance:Show()
 		timerBladeDanceCD:Start()
 		specWarnBladeDance:Play("aesoon")

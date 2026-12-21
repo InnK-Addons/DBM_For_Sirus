@@ -1,23 +1,30 @@
 ## Interface: 30300
-## Title-ruRU:|cffffe00a<|r|cffff7d0aDBM|r|cffffe00a>|r |cff69ccf0Мировые боссы и боссы категорий|r
-## LoadOnDemand: 1
+## X-Min-Interface: 30300
+## Title: |cffffe00a<|r|cffff7d0aDBM|r|cffffe00a>|r |cff69ccf0Categories|r
+## Title-ruRU: |cffffe00a<|r|cffff7d0aDBM|r|cffffe00a>|r |cff69ccf0Мировые боссы и боссы категорий|r
 ## Dependencies: DBM-Core
+## LoadOnDemand: 1
+## DefaultState: enabled
 ## SavedVariables: DBMWorldBoss_AllSavedVars
 ## SavedVariablesPerCharacter: DBMWorldBoss_SavedStats
 ## X-DBM-Mod: 1
 ## X-DBM-Mod-Type: RAID
-## X-DBM-StatTypes: normal
 ## X-DBM-Mod-Category: WORLD_BOSS
+## X-DBM-StatTypes: normal
+## X-DBM-Mod-MapID: 946,914
+## X-DBM-Mod-Sort: 946
 ## X-DBM-Mod-Name: Categories
 ## X-DBM-Mod-Name-ruRU: Мировые боссы и боссы категорий
-## X-DBM-Mod-SubCategories: Tol'Garod, Сategories
-## X-DBM-Mod-SubCategories-ruRU: Тол'Гарод, Категории
-## X-DBM-Mod-Sort: 946, 914
-## X-DBM-Mod-MapID: 946, 914
+## X-DBM-Mod-SubCategories: Tol'Garod,A Waking Nightmare
+## X-DBM-Mod-SubCategories-ruRU: Тол'Гарод,Кошмар наяву
 ## X-DBM-Mod-LoadZone: Tol'Garod, A Waking Nightmare
 ## X-DBM-Mod-LoadZone-ruRU: Тол'Гарод, Кошмар Наяву
-## X-DBM-Mod-LoadCID: 70010
+## X-DBM-Mod-LoadCID: 70010,50702
+## Author: Accidev
+## Version: 10.1.15-Sirus
+## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
+localization.en.lua
 localization.ru.lua
 TolGarodeNorigorn\Norigorn.lua
 AWakingNightmare\Zort.lua

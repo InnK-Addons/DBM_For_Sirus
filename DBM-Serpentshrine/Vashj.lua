@@ -1,35 +1,26 @@
-local mod = DBM:NewMod("Vashj", "DBM-Serpentshrine")
+local addon = ...
+local mod = DBM:NewMod("Vashj", addon)
 local L   = mod:GetLocalizedStrings()
 
--- local CL = DBM_COMMON_L
-mod:SetRevision("20220609123000") -- fxpw check 20220609123000
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(21212)
 mod:RegisterCombat("combat", 21212)
 mod:SetUsedIcons(7, 8)
-mod:SetModelID(21212)
 
 mod:RegisterEventsInCombat(
 	"CHAT_MSG_MONSTER_YELL",
-	"SPELL_CAST_START",
-	"SPELL_AURA_APPLIED 310636 310659",
+	"SPELL_AURA_APPLIED 310636 310659 38132 38281",
 	"UNIT_DIED",
 	"UNIT_TARGET",
 	"UNIT_HEALTH",
-	"SPELL_CAST_SUCCESS",
-	"SPELL_AURA_REMOVED 310636 310659",
-	"CHAT_MSG_LOOT",
+	"SPELL_CAST_SUCCESS 38280 38509 38316",
+	"SPELL_AURA_REMOVED 310636 310659 38281",
 	"SWING_DAMAGE",
 	"SPELL_SUMMON 310635 310657"
 )
 
-mod:RegisterEvents(
-	"SPELL_AURA_APPLIED 38132 38281",
-	"SPELL_CAST_SUCCESS 38280 38509 38316",
-	"SPELL_AURA_REMOVED 38281"
-)
-
-mod:AddTimerLine(L.Normal)
+mod:AddTimerLine(DBM_CORE_L.NORMAL_MODE)
 
 local warnCore      = mod:NewAnnounce("WarnCore", 3, 38132)
 local warnCharge    = mod:NewTargetAnnounce(38280, 4)
@@ -50,32 +41,30 @@ local timerCharge    = mod:NewTargetTimer(20, 38280, nil, nil, nil, 4)
 
 local berserkTimer   = mod:NewBerserkTimer(600)
 
---------------------------------Героик--------------------------------
+mod:AddTimerLine(DBM_CORE_L.HEROIC_MODE)
 
-mod:AddTimerLine(L.Heroic)
-
-local warnStaticAnger = mod:NewTargetAnnounce(310636, 3) -- Статический заряд
-local warnElemAnonce  = mod:NewSoonAnnounce(310635, 1) -- Скоро призыв элементалей хм
-local warnStartElem   = mod:NewSpellAnnounce(310635, 1) -- Призыв элемов хм
-local warnScat        = mod:NewSpellAnnounce(310657, 1) -- Призыв скатов хм
+local warnStaticAnger = mod:NewTargetAnnounce(310636, 3)
+local warnElemAnonce  = mod:NewSoonAnnounce(310635, 1)
+local warnStartElem   = mod:NewSpellAnnounce(310635, 1)
+local warnScat        = mod:NewSpellAnnounce(310657, 1)
 local warnPhase2Soon  = mod:NewPrePhaseAnnounce(2)
 local warnPhase3Soon  = mod:NewPrePhaseAnnounce(3)
 local warnPhase2      = mod:NewPhaseAnnounce(2)
 local warnPhase3      = mod:NewPhaseAnnounce(3)
 
-local specWarnStaticAnger       = mod:NewSpecialWarningMove(310636, nil, nil, nil, 4, 5) -- Статический заряд на игроке
-local specWarnStaticAngerNear   = mod:NewSpecialWarning("SpecWarnStaticAngerNear", 310636, nil, nil, 1, 2) -- Статический заряд около игрока
+local specWarnStaticAnger       = mod:NewSpecialWarningMove(310636, nil, nil, nil, 4, 5)
+local specWarnStaticAngerNear   = mod:NewSpecialWarning("SpecWarnStaticAngerNear", 310636, nil, nil, 1, 2)
 local yellStaticAnger           = mod:NewYell(310636)
 local yellStaticAngerFade       = mod:NewShortFadesYell(310636)
 local yellStaticAngerPhase2     = mod:NewYell(310659)
 local yellStaticAngerPhase2Fade = mod:NewShortFadesYell(310659)
-local timerStaticAngerCD        = mod:NewCDTimer(15, 310636, nil, nil, nil, 3) -- Статический заряд
-local timerStaticAnger          = mod:NewTargetTimer(8, 310636, nil, nil, nil, 3) -- Статический заряд на игроке
-local timerElemCD               = mod:NewCDTimer(60, 310635, nil, nil, nil, 1) -- Элементали
+local timerStaticAngerCD        = mod:NewCDTimer(15, 310636, nil, nil, nil, 3)
+local timerStaticAnger          = mod:NewTargetTimer(8, 310636, nil, nil, nil, 3)
+local timerElemCD               = mod:NewCDTimer(60, 310635, nil, nil, nil, 1)
 
 mod:AddNamePlateOption("Nameplate1", 310636, true)
 mod:AddNamePlateOption("Nameplate2", 310659, true)
-mod:AddNamePlateOption("Nameplate3", 38280, true)
+mod:AddNamePlateOption("Nameplate3", 38281, true)
 
 mod:AddBoolOption("Elem")
 mod:AddSetIconOption("SetIconOnStaticTargets", 310636, true, true, { 7, 8 })
@@ -91,7 +80,7 @@ local StaticTargets = {}
 local StaticIcons = 8
 
 do
-	function mod:StaticAngerIcons() -- метки и анонс целей статического заряда
+	function mod:StaticAngerIcons()
 		if DBM:GetRaidRank() >= 0 then
 			table.sort(StaticTargets, function(v1, v2) return DBM:GetRaidSubgroup(v1) < DBM:GetRaidSubgroup(v2) end)
 			for _, v in ipairs(StaticTargets) do
@@ -160,13 +149,10 @@ function mod:UNIT_TARGET()
 	end
 end
 
-function mod:SWING_DAMAGE(sourceGUID, sourceName, _, destGUID)
-	if self:GetCIDFromGUID(destGUID) == 36899 and self:IsSrcTypePlayer(sourceGUID) then
-		if sourceName ~= UnitName("player") then
-			if self.Options.Elem then
-				DBM.Arrow:ShowRunTo(sourceName, 0, 0)
-			end
-		end
+function mod:SWING_DAMAGE(_, sourceName, sourceFlags, destGUID)
+	if not self.Options.Elem or not sourceName or sourceName == UnitName("player") then return end
+	if self:GetCIDFromGUID(destGUID) == 36899 and bit.band(sourceFlags or 0, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0 then
+		DBM.Arrow:ShowRunTo(sourceName, 0, 0)
 	end
 end
 
@@ -190,7 +176,7 @@ function mod:OnCombatStart(delay)
 		DBM.RangeCheck:Show(20)
 		timerElemCD:Start(10)
 		timerStaticAngerCD:Start(-delay)
-	else -- Обычка
+	else
 		berserkTimer:Start()
 	end
 end
@@ -206,7 +192,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		if self.Options.Nameplate3 then
 			DBM.Nameplate:Show(args.destGUID, 38281)
 		end
-	elseif spellId == 310636 then -- хм заряд
+	elseif spellId == 310636 then
 		if args:IsPlayer() then
 			specWarnStaticAnger:Show()
 			yellStaticAnger:Yell()
@@ -214,13 +200,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		else
 			local uId = DBM:GetRaidUnitId(args.destName)
 			if uId and self.vb.phase == 1 then
-				local inRange = CheckInteractDistance(uId, 3)
-				local x, y = GetPlayerMapPosition(uId)
-				if x == 0 and y == 0 then
-					SetMapToCurrentZone()
-					x, y = GetPlayerMapPosition(uId)
-				end
-				if inRange then
+				if CheckInteractDistance(uId, 3) then
 					specWarnStaticAngerNear:Show()
 				end
 			end
@@ -230,9 +210,9 @@ function mod:SPELL_AURA_APPLIED(args)
 		self:UnscheduleMethod("StaticAngerIcons")
 		self:ScheduleMethod(0.1, "StaticAngerIcons")
 		if self.Options.Nameplate1 then
-			DBM.Nameplate:Show(args.destGUID, 310659)
+			DBM.Nameplate:Show(args.destGUID, 310636)
 		end
-	elseif spellId == 310659 then -- хм заряд 310660 еще есть
+	elseif spellId == 310659 then
 		if args:IsPlayer() then
 			specWarnStaticAnger:Show()
 			yellStaticAngerPhase2:Yell()
@@ -240,13 +220,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		else
 			local uId = DBM:GetRaidUnitId(args.destName)
 			if uId and self.vb.phase == 1 then
-				local inRange = CheckInteractDistance(uId, 3)
-				local x, y = GetPlayerMapPosition(uId)
-				if x == 0 and y == 0 then
-					SetMapToCurrentZone()
-					x, y = GetPlayerMapPosition(uId)
-				end
-				if inRange then
+				if CheckInteractDistance(uId, 3) then
 					specWarnStaticAngerNear:Show()
 				end
 			end
@@ -256,10 +230,9 @@ function mod:SPELL_AURA_APPLIED(args)
 		end
 		timerStaticAnger:Start(args.destName)
 		StaticTargets[#StaticTargets + 1] = args.destName
-		-- self:UnscheduleMethod("StaticAngerIcons")
-		-- self:ScheduleMethod(0.1, "StaticAngerIcons")
+
 		if self.Options.SetIconOnStaticTargets then
-			-- function module:SetSortedIcon(mod, sortType, delay, target, startIcon, maxIcon, descendingIcon, returnFunc, scanId)
+
 			self:SetSortedIcon("roster", args.destName, 7, 8)
 		end
 	end
@@ -277,7 +250,7 @@ function mod:SPELL_SUMMON(args)
 end
 
 function mod:SPELL_AURA_REMOVED(args)
-	-- local spellId = args.spellId
+
 	if args:IsSpellID(310659, 310636) then
 		if self.Options.SetIconOnStaticTargets then
 			self:RemoveIcon(args.destName)
@@ -332,7 +305,7 @@ end
 function mod:UNIT_DIED(args)
 if args.destName == L.TaintedElemental then
 		timerElemFade:Cancel()
---	self:ScheduleMethod(45, "ElementalSoon")
+
 end
 end
 

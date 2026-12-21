@@ -111,9 +111,9 @@ local function resize(frame, first)
 								child2.myheight = text:GetStringHeight() + 20 -- + padding
 							end
 						elseif child2.mytype == "checkbutton" then
-							local buttonText = _G[child2:GetName() .. "Text"]
-							buttonText:SetWidth(width - buttonText.widthPad - 57)
-							buttonText:SetText(buttonText.text)
+							local buttonText = child2.textObj
+							buttonText:SetWidth(width - child2.widthPad - 57)
+							buttonText:SetText(child2.text)
 							if not child2.customPoint then
 								-- local height = buttonText:GetContentHeight() -- Don't enable this, it breaks with the classic fix as it sets the height to 1 and clumps checkbuttons together
 								-- Classic fix: SimpleHTML needs its height reset
@@ -172,22 +172,10 @@ local function resize(frame, first)
 	return frameHeight
 end
 
-function frame:DisplayFrame(frame)
-	if select("#", frame:GetChildren()) == 0 then
-		return
-	end
+function frame:LayoutPanel(frame, changed)
+	local FOV = _G["DBM_GUI_OptionsFramePanelContainerFOV"]
 	local scrollBar = _G["DBM_GUI_OptionsFramePanelContainerFOVScrollBar"]
 	scrollBar:Show()
-	local changed = DBM_GUI.currentViewing ~= frame
-	if DBM_GUI.currentViewing then
-		DBM_GUI.currentViewing:Hide()
-	end
-	DBM_GUI.currentViewing = frame
-	_G["DBM_GUI_DropDown"]:Hide()
-	local FOV = _G["DBM_GUI_OptionsFramePanelContainerFOV"]
-	FOV:SetScrollChild(frame)
-	FOV:Show()
-	frame:Show()
 	frame:SetSize(FOV:GetSize())
 	local mymax = resize(frame, true) - _G["DBM_GUI_OptionsFramePanelContainer"]:GetHeight()
 	if mymax <= 0 then
@@ -204,60 +192,85 @@ function frame:DisplayFrame(frame)
 		scrollBar:SetMinMaxValues(0, 0)
 		resize(frame)
 	end
-	if DBM.Options.EnableModels then
-		local bossPreview = _G["DBM_BossPreview"]
-		if not bossPreview then
-			bossPreview = CreateFrame("PlayerModel", "DBM_BossPreview", _G["DBM_GUI_OptionsFramePanelContainer"])
-			bossPreview:SetPoint("BOTTOMRIGHT", "DBM_GUI_OptionsFramePanelContainer", "BOTTOMRIGHT", -5, 5)
-			bossPreview:SetSize(300, 300)
-			bossPreview:SetRotation(0)
-			bossPreview:SetClampRectInsets(0, 0, 24, 0)
-		end
-		bossPreview.enabled = false
-		bossPreview:Hide()
-		for _, mod in ipairs(DBM.Mods) do
-			if mod.panel and mod.panel.frame and mod.panel.frame == frame then
-				bossPreview.currentMod = mod
-				bossPreview:Show()
-				bossPreview:ClearModel()
+end
 
-				local model = mod.modelId or (mod.multiMobPullDetection and mod.multiMobPullDetection[1] or mod.creatureId)
-				if type(model) == "string" then
-					bossPreview:SetModel(model)
-				elseif type(model) == "number" then
-					bossPreview:SetCreature(model)  -- keep this before the rest of model API
-				end
+local bossPreview
 
-				bossPreview:SetModelScale(mod.modelScale or 1)
-				bossPreview:SetPosition(mod.modelOffsetX or 0, mod.modelOffsetY or 0, mod.modelOffsetZ or 0)
-				bossPreview:SetFacing(mod.modelRotation or 0)
-				bossPreview:SetSequence(mod.modelSequence or 4)
-
-				local modelFile = bossPreview:GetModel()
-				if modelFile and type(modelFile) == "string" and
-				(strfind(modelFile, "dragon") or strfind(modelFile, "wurm") or strfind(modelFile, "drake") or strfind(modelFile, "malygos") or strfind(modelFile, "yoggsaron")) then
-					bossPreview.timer = 0.1
-					bossPreview:SetScript("OnUpdate", function(self, elapsed) -- the model was not assuming the correct camera on GUI unless it was re-run, so do this instead. Not perfect fix since on resize it may still fail
-						if self.timer > elapsed then
-							self.timer = self.timer - elapsed
-							bossPreview:SetCamera(0)
-						else
-							self:SetScript("OnUpdate", nil)
-						end
-					end)
-				else
-					local _, y, z = bossPreview:GetPosition()
-					bossPreview:SetPosition(0.4, y, z)
-				end
-
-				if mod.modelSoundShort and DBM.Options.ModelSoundValue == "Short" then
-					DBM:PlaySoundFile(mod.modelSoundShort)
-				elseif mod.modelSoundLong and DBM.Options.ModelSoundValue == "Long" then
-					DBM:PlaySoundFile(mod.modelSoundLong)
-				end
-			end
-		end
+local function updateModelCamera(self, elapsed)
+	self.cameraTime = self.cameraTime - elapsed
+	self:SetCamera(0)
+	if self.cameraTime <= 0 then
+		self:SetScript("OnUpdate", nil)
 	end
+end
+
+local function applyBossModel(self)
+	local mod = self.currentMod
+	self:SetModelScale(mod.modelScale or 1)
+	self:SetSequence(mod.modelSequence or 4)
+	local file = self:GetModel()
+	if type(file) == "string" and (strfind(file, "dragon") or strfind(file, "wurm") or strfind(file, "drake") or strfind(file, "malygos") or strfind(file, "yoggsaron")) then
+		self.cameraTime = 0.1
+		self:SetScript("OnUpdate", updateModelCamera)
+	elseif not mod.modelOffsetX then
+		self:SetPosition(0.4, mod.modelOffsetY or 0, mod.modelOffsetZ or 0)
+	end
+end
+
+local function showBossPreview(mod)
+	local model = DBM.Options.EnableModels and mod and (mod.modelId or mod.creatureId)
+	if bossPreview then
+		bossPreview:SetScript("OnUpdate", nil)
+	end
+	if not model then
+		if bossPreview and bossPreview:IsShown() then
+			bossPreview:ResetFull()
+			bossPreview:Hide()
+			bossPreview.currentMod = nil
+		end
+		return
+	end
+	if not bossPreview then
+		local container = _G["DBM_GUI_OptionsFramePanelContainer"]
+		bossPreview = CreateFrame("DressUpModel", "DBM_BossPreview", container, "PKBT_ModelTemplate")
+		bossPreview:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -5, 5)
+		bossPreview:SetSize(300, 230)
+		bossPreview:SetClampRectInsets(0, 0, 24, 0)
+		bossPreview.OnModelPresetApplied = applyBossModel
+	end
+	bossPreview.currentMod = mod
+	bossPreview:Show()
+	if type(model) == "string" then
+		bossPreview:SetM2Model(model, mod.modelRotation, mod.modelOffsetX, mod.modelOffsetY, mod.modelOffsetZ, mod.modelScale)
+	else
+		bossPreview:SetCreatureModel(model, mod.modelRotation, mod.modelOffsetX, mod.modelOffsetY, mod.modelOffsetZ)
+	end
+
+	if mod.modelSoundShort and DBM.Options.ModelSoundValue == "Short" then
+		DBM:PlaySoundFile(mod.modelSoundShort)
+	elseif mod.modelSoundLong and DBM.Options.ModelSoundValue == "Long" then
+		DBM:PlaySoundFile(mod.modelSoundLong)
+	end
+end
+
+function frame:DisplayFrame(frame)
+	if select("#", frame:GetChildren()) == 0 then
+		return
+	end
+	local changed = DBM_GUI.currentViewing ~= frame
+	if DBM_GUI.currentViewing and changed then
+		DBM_GUI.currentViewing:Hide()
+	end
+	DBM_GUI.currentViewing = frame
+	_G["DBM_GUI_DropDown"]:Hide()
+	local FOV = _G["DBM_GUI_OptionsFramePanelContainerFOV"]
+	FOV:SetScrollChild(frame)
+	FOV:Show()
+	if changed then
+		frame:Show()
+	end
+	self:LayoutPanel(frame, changed)
+	showBossPreview(frame.bossMod)
 end
 
 function frame:DeselectTab(i)
@@ -286,6 +299,9 @@ function frame:CreateTab(tab)
 	self.tabs[i] = tab
 	local button = CreateFrame("Button", "DBM_GUI_OptionsFrameTab" .. i, self, "OptionsFrameTabButtonTemplate")
 	local buttonText = _G[button:GetName() .. "Text"]
+	button.Text = buttonText
+	button.Left = _G[button:GetName() .. "Left"]
+	button.Right = _G[button:GetName() .. "Right"]
 	buttonText:SetText(tab.name)
 	buttonText:SetPoint("LEFT", 22, -2)
 	buttonText:Show()

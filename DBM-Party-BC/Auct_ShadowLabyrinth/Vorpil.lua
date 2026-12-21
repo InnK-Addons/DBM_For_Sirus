@@ -1,28 +1,38 @@
-local mod = DBM:NewMod(546, "DBM-Party-BC", 10, 253)
-local L = mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(18732)
-
-mod:SetModelID(18535)
+local _, BC = ...
+local mod = BC.New("546", 10, 18732)
 mod:SetModelScale(0.7)
-mod:RegisterCombat("combat")
-
 mod:RegisterEventsInCombat(
-	"SPELL_CAST_SUCCESS 33563"
+	"SPELL_CAST_SUCCESS 33563",
+	"SPELL_AURA_APPLIED 33563 38791 30231",
+	"SPELL_AURA_REMOVED 38791 30231"
 )
 
-local warnTeleport         = mod:NewSpellAnnounce(33563)
-
-local timerTeleport        = mod:NewNextTimer(37, 33563, nil, nil, nil, 6)
+local draw = mod:NewSpellAnnounce(33563, 3)
+local teleport = mod:NewNextTimer(37, 33563, nil, nil, nil, 6)
+local banish = mod:NewTargetAnnounce(38791, 3)
+local duration = mod:NewTargetTimer(8, 38791, nil, nil, nil, 3)
+local cooldown = mod:NewCDTimer(16, 38791, nil, nil, nil, 3)
 
 function mod:OnCombatStart(delay)
-    timerTeleport:Start(40-delay)
+	BC.Open(teleport, 40, delay)
 end
 
-function mod:SPELL_CAST_SUCCESS(args)
+function mod:SPELL_CAST_SUCCESS()
+	if not self:AntiSpam(3, 1) then return end
+	draw:Show()
+	teleport:Start()
+end
+
+function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 33563 then
-		warnTeleport:Show()
-		timerTeleport:Start()
+		self:SPELL_CAST_SUCCESS()
+	else
+		banish:Show(args.destName)
+		duration:Start(nil, args.destName)
+		cooldown:Start()
 	end
+end
+
+function mod:SPELL_AURA_REMOVED(args)
+	duration:Stop(args.destName)
 end

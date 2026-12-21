@@ -1,37 +1,24 @@
 local L
 local DBML = DBM_CORE_L
-----------------------------
---  The Obsidian Sanctum  --
-----------------------------
---  Shadron  --
----------------
+
 L = DBM:GetModLocalization("Shadron")
 
 L:SetGeneralLocalization({
 	name = "Shadron"
 })
 
-----------------
---  Tenebron  --
-----------------
 L = DBM:GetModLocalization("Tenebron")
 
 L:SetGeneralLocalization({
 	name = "Tenebron"
 })
 
-----------------
---  Vesperon  --
-----------------
 L = DBM:GetModLocalization("Vesperon")
 
 L:SetGeneralLocalization({
 	name = "Vesperon"
 })
 
-------------------
---  Sartharion  --
-------------------
 L = DBM:GetModLocalization("Sartharion")
 
 L:SetGeneralLocalization({
@@ -94,11 +81,6 @@ L:SetMiscLocalization({
 	FireWalls		= "Fire Wall fails (this try): %s"
 })
 
-------------------------
---  The Ruby Sanctum  --
-------------------------
---  Baltharus the Warborn  --
------------------------------
 L = DBM:GetModLocalization("Baltharus")
 
 L:SetGeneralLocalization({
@@ -113,18 +95,12 @@ L:SetOptionLocalization({
 	WarningSplitSoon	= "Show pre-warning for Split"
 })
 
--------------------------
---  Saviana Ragefire  --
--------------------------
 L = DBM:GetModLocalization("Saviana")
 
 L:SetGeneralLocalization({
 	name = "Saviana Ragefire"
 })
 
---------------------------
---  General Zarithrian  --
---------------------------
 L = DBM:GetModLocalization("Zarithrian")
 
 L:SetGeneralLocalization({
@@ -133,7 +109,7 @@ L:SetGeneralLocalization({
 
 L:SetWarningLocalization({
 	WarnAdds	= "New adds",
-	warnCleaveArmor	= "%s on >%s< (%s)"		-- Cleave Armor on >args.destName< (args.amount)
+	warnCleaveArmor	= "%s on >%s< (%s)"
 })
 
 L:SetTimerLocalization({
@@ -153,9 +129,6 @@ L:SetMiscLocalization({
 	SummonMinions	= "Turn them to ash, minions!"
 })
 
--------------------------------------
---  Halion the Twilight Destroyer  --
--------------------------------------
 L = DBM:GetModLocalization("Halion")
 
 L:SetGeneralLocalization({
@@ -167,110 +140,110 @@ L:SetWarningLocalization({
 })
 
 L:SetOptionLocalization({
+	WhisperOnConsumption = "Whisper players affected by Fiery Combustion or Soul Consumption",
 	TwilightCutterCast		= "Show warning when $spell:74769 is being cast",
 	AnnounceAlternatePhase	= "Show warnings/timers for phase you aren't in as well",
-	SetIconOnConsumption	= "Set icons on $spell:74562 or $spell:74792 targets"--So we can use single functions for both versions of spell.
+	SetIconOnConsumption	= "Set icons on $spell:74562 or $spell:74792 targets"
 })
 
 L:SetMiscLocalization({
+	NormalHalion = "Physical Halion",
+	TwilightHalion = "Twilight Halion",
+	WhisperConsumption = "Soul Consumption on you! Run to the wall!",
+	WhisperCombustion = "Fiery Combustion on you! Run to the wall!",
 	Halion					= "Halion",
 	PhysicalRealm			= "Physical Realm",
 	MeteorCast				= "The heavens burn!",
 	Phase2					= "You will find only suffering within the realm of twilight! Enter if you dare!",
 	Phase3					= "I am the light and the darkness! Cower, mortals, before the herald of Deathwing!",
-	twilightcutter			= "Beware the shadow!", --"The orbiting spheres pulse with dark energy!". Can't use this since on Warmane it triggers twice, 5s prior and on cutter.
+	twilightcutter			= "Beware the shadow!",
 	Kill					= "Relish this victory, mortals, for it will be your last. This world will burn with the master's return!"
 })
 
--- Импорус
 L = DBM:GetModLocalization("Imporus")
 
 L:SetGeneralLocalization{
-	name = "Импорус"
+	name = "Imporus"
 }
 
 L:SetMiscLocalization{
-	YellCrash			= "Темпоральная стрела летит в меня!",
-}
-
-L:SetTimerLocalization{
+	YellCrash			= "Temporal Bolt is targeting me!",
 }
 
 L:SetWarningLocalization{
-	BurningTimeSoon				="Скоро каст Лужи",
-	RezonansSoon				="Скоро каст Резонанса"
+	BurningTimeSoon				="Burning Time soon",
+	RezonansSoon				="Resonance soon"
 }
 
 L:SetOptionLocalization{
-	SetIconOnTemporalBeat			= "Устанавливать метку на цель заклинания $spell:316519",
-	YellOnTemporalCrash				= "Кричать, когда в вас летит $spell:316519",
-	RezonansSoon 					= "Таймер о скором применении $spell:316523",
-	BossHealthFrame					= "Показывать здоровье босса",
-	RangeFrame						= "Показывать окно проверки дистанции (10м)",
-	BurningTimeSoon 				= "Таймер о скором применении $spell:316526"
+	SetIconOnTemporalBeat			= "Set raid icons on $spell:316519 targets",
+	YellOnTemporalCrash				= "Yell when targeted by $spell:316519",
+	RezonansSoon 					= "Warn before $spell:316523",
+	BossHealthFrame					= "Show boss health",
+	RangeFrame						= "Show the range frame (10 yards)",
+	BurningTimeSoon 				= "Warn before $spell:316526"
 }
 
-
--- Элонус
 L = DBM:GetModLocalization("Elonus")
 
 L:SetGeneralLocalization{
-	name = "Элонус"
-}
-
-L:SetTimerLocalization{
+	name = "Elonus"
 }
 
 L:SetWarningLocalization{
-	WarningReplicaSpawned = "Появляется копия Элонуса Исказитель времени!!!",
-	WarningReplicaSpawnedSoon = "Скоро появляется копия Элонуса"
+	WarningReplicaSpawned = "An image of Elonus has appeared!",
+	WarningReplicaSpawnedSoon = "Image of Elonus soon"
 }
 
 L:SetOptionLocalization{
-	AnnounceReverCasc			= "Объявлять игроков, на кого установлена метка $spell:312208, в рейд чат",
-	AnnounceTempCasc			= "Объявить игрока на которого установлена метка $spell:312206, в рейд чат",
-	AnnounceErap				= "Объявлять игроков, на кого установлена метка $spell:312204, в рейд чат",
-	WarningReplicaSpawned		= "Предупреждение о появлении копии Элонуса",
-	RangeFrame					= "Показывать окно проверки дистанции (6м)",
+	AnnounceReverCasc			= "Announce $spell:312208 targets in raid chat",
+	AnnounceTempCasc			= "Announce $spell:312206 targets in raid chat",
+	AnnounceErap				= "Announce $spell:312204 targets in raid chat",
+	WarningReplicaSpawned		= "Warn when an image of Elonus appears",
+	RangeFrame					= "Show the range frame (6 yards)",
 	TempCascIcon 				= DBML.AUTO_ICONS_OPTION_TARGETS:format(312206),
-	BossHealthFrame				= "Показывать здоровье босса"
+	BossHealthFrame				= "Show boss health"
 }
 
 L:SetMiscLocalization{
-	RevCasc				= "Обратный каскад {rt%d} установлена на %s",
-	Erapc				= "Слово силы: Стереть {rt%d} установлена на %s",
-	CollapsingStar			= "Копия Элониса",
-	IncinerateTarget		= "Щит",
-	TempCasc			= "Темпоральный каскад {rt%d} установлен на %s"
+	RevCasc				= "Reverse Cascade {rt%d} on %s",
+	Erapc				= "Power Word: Erase {rt%d} on %s",
+	CollapsingStar			= "Image of Elonus",
+	IncinerateTarget		= "Shield",
+	TempCasc			= "Temporal Cascade {rt%d} on %s"
 }
 
-
---Мурозонд
 L = DBM:GetModLocalization("Murozond")
 
 L:SetGeneralLocalization{
-	name           = "Мурозонд"
+	name           = "Murozond"
 }
 
-L:SetTimerLocalization{
-}
+L:SetWarningLocalization({
+	EndofTimeSoonEnd = "End Time fades in 5 seconds",
+	PrePhase = "Stage change soon",
+	Cernsfera = "Catch the black orb",
+	BelayaSfera = "Catch the white orb",
+	Perebejkai = "Move to the opposite side"
+})
 
-L:SetWarningLocalization{
-	PrePhase = "Скоро Перефаза",
-	Cernsfera = "Лови - Черную Сферу",
-	BelayaSfera = "Лови - Белую Сферу",
-	Perebejkai = "Перебегите"
-}
+L:SetOptionLocalization({
+	AnnounceOrb = "Warn which orb to catch",
+	EndofTimeSoonEnd = "Warn when $spell:313122 is about to end",
+	Cernsfera = "Warn to catch the black orb",
+	BelayaSfera = "Warn to catch the white orb",
+	Perebejkai = "Warn to move to the opposite side",
+	BossHealthFrame		= "Show boss health",
+	AnnounceFails		= "Announce $spell:317255 targets in raid chat (raid leader or assistant)",
+	GibVr				= "Show the cast timer for $spell:317258 (healers)",
+	AnnounceFear		= "Say a warning before fear (melee)"
+})
 
-L:SetOptionLocalization{
-	BossHealthFrame		= "Показывать здоровье босса",
-	AnnounceFails		= "Объявлять игроков, попавших под $spell:317255, в рейд-чат\n(требуются права лидера или помощника)",
-	GibVr				= "Таймер каста $spell:317258 (Для хилов)",
-	AnnounceFear		= "Анонс в белый чат фира (для миликов)"
-}
-
-L:SetMiscLocalization{
-	FearOn	= "Фир на: %s",
-	Fear		= "Кто попал под Фир (в этом бою): %s"
-}
-
+L:SetMiscLocalization({
+	Ref1 = "Watch your spells",
+	Ref2 = "What does not kill me",
+	Ref3 = "Can you react in time",
+	FearSoon = "Fear soon!",
+	FearOn	= "Fear on %s",
+	Fear		= "Feared this fight: %s"
+})

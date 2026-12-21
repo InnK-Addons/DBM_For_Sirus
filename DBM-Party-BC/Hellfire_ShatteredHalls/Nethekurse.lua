@@ -1,28 +1,17 @@
-local mod	= DBM:NewMod(566, "DBM-Party-BC", 3, 259)
-local L		= mod:GetLocalizedStrings()
-
-mod.statTypes = "normal,heroic,mythic"
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(16807)
-
-mod:SetModelID(16628)
+local _, BC = ...
+local mod = BC.New("566", 3, 16807)
 mod:SetModelOffset(-1, 0.4, -0.4)
-mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_SUCCESS 30496"
 )
 
---TODO, maybe add a GTFO for 35951 (Void zone damage)
---TODO, check target scanning when in a group. Solo testing cannot verify this
---If target scanning works on fissure, special warning and yell
-local warnShadowFissure		= mod:NewSpellAnnounce(30496, 3)
+local warnShadowFissure = mod:NewSpellAnnounce(30496, 3)
 
-local timerShadowFissureCD	= mod:NewNextTimer(8.5, 30496, nil, nil, nil, 3)--8.5-8.8
+local timerShadowFissureCD = mod:NewNextTimer(8.5, 30496, nil, nil, nil, 3)
 
 function mod:OnCombatStart(delay)
-	timerShadowFissureCD:Start(8.3-delay)
+	BC.Open(timerShadowFissureCD, 8.3, delay)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)

@@ -1,206 +1,131 @@
-local L
+local _, BT = ...
 
------------------
---  Najentus  --
------------------
-L = DBM:GetModLocalization("Najentus")
+BT.Healing = "DBM: %s healed for %s (%.1f%% of max HP)"
+BT.HealingTotal = "DBM: %s healed for %s over the fight (%.1f%% of max HP)"
 
-L:SetGeneralLocalization({
-	name = "High Warlord Naj'entus"
-})
+local healOptions = {
+	RaidReportHeal = "Report healing to the raid after each cast",
+	RaidReportHealEnd = "Report total healing to the raid at the end of combat"
+}
 
-L:SetMiscLocalization({
-	HealthInfo	= "Health Info"
-})
+local L = DBM:GetModLocalization("Najentus")
+L:SetGeneralLocalization({ name = "High Warlord Naj'entus" })
+L:SetMiscLocalization({ Strike = "%d of %d" })
 
-----------------
--- Supremus --
-----------------
 L = DBM:GetModLocalization("Supremus")
+L:SetGeneralLocalization({ name = "Supremus" })
 
-L:SetGeneralLocalization({
-	name = "Supremus"
-})
-
-L:SetWarningLocalization({
-	WarnPhase		= "%s Phase"
-})
-
-L:SetTimerLocalization({
-	TimerPhase		= "Next %s phase"
-})
-
-L:SetOptionLocalization({
-	WarnPhase		= "Show warning for next phase",
-	TimerPhase		= "Show time for next phase",
-	KiteIcon		= "Set icon on Kite target"
-})
-
-L:SetMiscLocalization({
-	PhaseTank		= "punches the ground in anger!",
-	PhaseKite		= "The ground begins to crack open!",
-	ChangeTarget	= "acquires a new target",
-	Kite			= "Kite",
-	Tank			= "Tank"
-})
-
--------------------------
---  Shade of Akama  --
--------------------------
 L = DBM:GetModLocalization("Akama")
-
-L:SetGeneralLocalization({
-	name = "Shade of Akama"
-})
-
+L:SetGeneralLocalization({ name = "Shade of Akama" })
 L:SetWarningLocalization({
-	warnAshtongueDefender	= "Ashtongue Defender",
-	warnAshtongueSorcerer	= "Ashtongue Sorcerer"
+	AttackShade = "Attack the Shade of Akama",
+	AttackSorcerer = "Attack the Ashtongue Sorcerer",
+	MissedHeal = "Interrupt missed! The Shade was healed"
 })
-
 L:SetTimerLocalization({
-	timerAshtongueDefender	= "Ashtongue Defender: %s",
-	timerAshtongueSorcerer	= "Ashtongue Sorcerer: %s"
+	Defenders = "Defenders (%d)",
+	Adds = "Reinforcements (%d)",
+	Stage = "Stage %d"
 })
-
 L:SetOptionLocalization({
-	warnAshtongueDefender	= "Show warning for Ashtongue Defender",
-	warnAshtongueSorcerer	= "Show warning for Ashtongue Sorcerer",
-	timerAshtongueDefender	= "Show timer for Ashtongue Defender",
-	timerAshtongueSorcerer	= "Show timer for Ashtongue Sorcerer"
+	AttackShade = "Warn when the Shade can be attacked",
+	AttackSorcerer = "Warn when a sorcerer can be attacked",
+	MissedHeal = "Warn when the Shade is healed by $spell:322750",
+	RaidSay = "Report missed interrupts on $spell:322750 to the raid"
+})
+L:SetMiscLocalization({
+	SummonPepel = "breaks free of his trance",
+	Sorcerer = "Ashtongue Sorcerer",
+	Spiritbinder = "Ashtongue Spiritbinder",
+	Elementalist = "Ashtongue Elementalist",
+	Rogue = "Ashtongue Rogue",
+	Defender = "Ashtongue Defender",
+	YellKill = "The Broken of the Ashtongue tribe, your leader speaks!",
+	HealMessage = "DBM: The Shade was healed!"
 })
 
--------------------------
---  Teron Gorefiend  --
--------------------------
 L = DBM:GetModLocalization("TeronGorefiend")
-
-L:SetGeneralLocalization({
-	name = "Teron Gorefiend"
-})
-
-L:SetTimerLocalization({
-	TimerVengefulSpirit		= "Ghost : %s"
-})
-
+L:SetGeneralLocalization({ name = "Teron Gorefiend" })
+L:SetTimerLocalization({ NextStage = "Next stage: %s" })
+L:SetWarningLocalization({ StageSoon = "Soon: %s" })
 L:SetOptionLocalization({
-	TimerVengefulSpirit		= "Show timer for Ghost durations"
+	StageSoon = "Warn before the next stage",
+	RaidTimer = "Show additional pull and stage timers"
+})
+L:SetMiscLocalization({
+	CamStart = "I was the first, you know",
+	Pull = "Pull",
+	StageChange = "Stage change"
 })
 
-----------------------------
---  Gurtogg Bloodboil  --
-----------------------------
 L = DBM:GetModLocalization("Bloodboil")
+L:SetGeneralLocalization({ name = "Gurtogg Bloodboil" })
+L:SetOptionLocalization({ RemoveHealthBuffs = "Remove health buffs at the start of combat" })
 
-L:SetGeneralLocalization({
-	name = "Gurtogg Bloodboil"
-})
-
---------------------------
---  Essence Of Souls  --
---------------------------
-L = DBM:GetModLocalization("Souls")
-
-L:SetGeneralLocalization({
-	name = "Essence of Souls"
-})
-
-L:SetWarningLocalization({
-	WarnMana		= "Zero Mana in 30 sec"
-})
-
+L = DBM:GetModLocalization("EssenceOfSouls")
+L:SetGeneralLocalization({ name = "Reliquary of Souls" })
+L:SetWarningLocalization({ StageSoon = "Soon: %s" })
 L:SetTimerLocalization({
-	TimerMana		= "Mana 0"
+	NextEssence = "Next: %s",
+	StageDuration = "Next stage"
 })
-
 L:SetOptionLocalization({
-	WarnMana		= "Show warning from zero mana in Phase 2",
-	TimerMana		= "Show timer for zero mana in Phase 2"
+	StageSoon = "Warn before the next essence",
+	NextEssence = "Show time until the next essence appears",
+	StageDuration = "Show the stage duration"
 })
-
 L:SetMiscLocalization({
-	Suffering		= "Essence of Suffering",
-	Desire			= "Essence of Desire",
-	Anger			= "Essence of Anger",
-	Phase1End		= "I don't want to go back!",
-	Phase2End		= "I won't be far!"
+	Anger = "Essence of Anger",
+	Desire = "Essence of Desire",
+	Suffering = "Essence of Suffering"
 })
 
------------------------
---  Mother Shahraz --
------------------------
 L = DBM:GetModLocalization("Shahraz")
+L:SetGeneralLocalization({ name = "Mother Shahraz" })
+L:SetTimerLocalization({ Stage = "Stage %d" })
+L:SetOptionLocalization({ RemoveHealthBuffs = "Remove Shadow Protection at the start of combat" })
+L:SetMiscLocalization({ PhaseM = "Don't be shy" })
 
-L:SetGeneralLocalization({
-	name = "Mother Shahraz"
-})
-
-L:SetTimerLocalization({
-	timerAura	= "%s"
-})
-
-L:SetOptionLocalization({
-	timerAura	= "Show timer for Prismatic Aura"
-})
-
-----------------------
---  Illidari Council  --
-----------------------
 L = DBM:GetModLocalization("Council")
-
-L:SetGeneralLocalization({
-	name = "Illidari Council"
-})
-
-L:SetWarningLocalization({
-	Immune			= "Malande - %s immune for 15 sec"
-})
-
-L:SetOptionLocalization({
-	Immune			= "Show warning when Manalde becomes spell or melee immune"
-})
-
+L:SetGeneralLocalization({ name = "Illidari Council" })
+L:SetWarningLocalization({ Immune = "Malande is immune to %s for 15 sec" })
+L:SetOptionLocalization(healOptions)
+L:SetOptionLocalization({ Immune = "Warn when Malande becomes immune to melee attacks or spells" })
 L:SetMiscLocalization({
-	Gathios			= "Gathios the Shatterer",
-	Malande			= "Lady Malande",
-	Zerevor			= "High Nethermancer Zerevor",
-	Veras			= "Veras Darkshadow",
-	Melee			= "Melee",
-	Spell			= "Spell"
+	Gathios = "Gathios the Shatterer",
+	Malande = "Lady Malande",
+	Zerevor = "High Nethermancer Zerevor",
+	Veras = "Veras Darkshadow",
+	Melee = "melee attacks",
+	Spell = "spells"
 })
 
--------------------------
---  Illidan Stormrage --
--------------------------
 L = DBM:GetModLocalization("Illidan")
-
-L:SetGeneralLocalization({
-	name = "Illidan Stormrage"
-})
-
+L:SetGeneralLocalization({ name = "Illidan Stormrage" })
 L:SetWarningLocalization({
-	WarnHuman		= "Human Phase",
-	WarnDemon		= "Demon Phase"
+	WarnHuman = "Human form",
+	WarnDemon = "Demon form"
 })
-
 L:SetTimerLocalization({
-	TimerNextHuman		= "Next Human Phase",
-	TimerNextDemon		= "Next Demon Phase"
+	TimerNextHuman = "Human form",
+	TimerNextDemon = "Demon form",
+	TimerChangeForm = "Changing form"
 })
-
+L:SetOptionLocalization(healOptions)
 L:SetOptionLocalization({
-	WarnHuman		= "Show warning for Human Phase",
-	WarnDemon		= "Show warning for Demon Phase",
-	TimerNextHuman	= "Show time for Next Human Phase",
-	TimerNextDemon	= "Show time for Demon Human Phase",
-	RangeFrame		= "Show range frame (10 yards) in Phase 3 and 4"
+	WarnHuman = "Announce human form",
+	WarnDemon = "Announce demon form",
+	TimerNextHuman = "Show time until human form",
+	TimerNextDemon = "Show time until demon form",
+	TimerChangeForm = "Show time until the form change"
 })
-
 L:SetMiscLocalization({
-	Pull			= "Akama. Your duplicity is hardly surprising. I should have slaughtered you and your malformed brethren long ago.",
-	Flight			= "I will not be touched by rabble such as you!",
-	Flames			= "Behold the flames of Azzinoth!",
-	Eyebeam			= "Stare into the eyes of the Betrayer!",
-	Demon			= "Behold the power... of the demon within!",
-	Phase4			= "Is this it, mortals? Is this all the fury you can muster?"
+	Pull = "Akama. Your duplicity is hardly surprising.",
+	Pullf = "Your reign is over, Illidan",
+	Flight = "I will not be touched by rabble such as you!",
+	Flames = "Behold the flames of Azzinoth!",
+	Eyebeam = "Stare into the eyes of the Betrayer!",
+	Demon = "Behold the power... of the demon within!",
+	End = "You are not prepared!",
+	Phase4 = "Is this it, mortals? Is this all the fury you can muster?"
 })

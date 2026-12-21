@@ -1,51 +1,45 @@
-local mod	= DBM:NewMod("TalonGuards", "DBM-BWL", 1)
+local addon = ...
+local mod	= DBM:NewMod("TalonGuards", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(12460, 12461, 99999)--99999 to prevent mod from ending combat after one of each talon guard type die. Mod will effectively ALWAYS wipe, but it has disabled stats/reporting so irrelevant
-mod:SetModelID(12460)
+mod:SetRevision("20261220000000")
+mod:SetCreatureID(12460, 12461, 99999)
 mod:RegisterCombat("combat")
 mod.noStatistics = true
 
 local warnVuln			= mod:NewAnnounce("WarnVulnerable", 1, false)
 
---mod:AddNamePlateOption("NPAuraOnVulnerable", 22277)
-
 local vulnerabilities = {
-	-- [guid] = school
+
 }
---redudnant, but fuck it, the code in this mod is already shit
+
 local lastAnnounce = {
-	-- [guid] = school
+
 }
 
---Constants
 local vulnMobs = {
-	[12460] = true,--"Death Talon Wyrmguard"
-	[12461] = true,--"Death Talon Overseer"
+	[12460] = true,
+	[12461] = true,
 }
 
--- https://wow.gamepedia.com/COMBAT_LOG_EVENT
 local spellInfo = {
-	[2] =	{"Holy",	{r=255, g=230, b=128},	"135924"},-- Smite
-	[4] =	{"Fire",	{r=255, g=128, b=0},	"135808"},-- Pyroblast
-	[8] =	{"Nature",	{r=77, g=255, b=77},	"136006"},-- Wrath
-	[16] =	{"Frost",	{r=128, g=255, b=255},	"135846"},-- Frostbolt
-	[32] =	{"Shadow",	{r=128, g=128, b=255},	"136197"},-- Shadow Bolt
-	[64] =	{"Arcane",	{r=255, g=128, b=255},	"136096"},-- Arcane Missiles
+	[2] =	{"Holy",	{r=255, g=230, b=128},	"135924"},
+	[4] =	{"Fire",	{r=255, g=128, b=0},	"135808"},
+	[8] =	{"Nature",	{r=77, g=255, b=77},	"136006"},
+	[16] =	{"Frost",	{r=128, g=255, b=255},	"135846"},
+	[32] =	{"Shadow",	{r=128, g=128, b=255},	"136197"},
+	[64] =	{"Arcane",	{r=255, g=128, b=255},	"136096"},
 }
 
 local vulnSpells = {
-	--No Holy?
-	[22277] = 4,--Fire
-	[22280] = 8,--Nature
-	[22278] = 16,--Frost
-	[22279] = 32,--Shadow
-	[22281] = 64,--Arcane
+
+	[22277] = 4,
+	[22280] = 8,
+	[22278] = 16,
+	[22279] = 32,
+	[22281] = 64,
 }
 
---Local Functions
--- in theory this should only alert on a new vulnerability on your target or when you change target
 local function update_vulnerability(self)
 	local target = UnitGUID("target")
 	local spellSchool = vulnerabilities[target]
@@ -62,15 +56,7 @@ local function update_vulnerability(self)
 		warnVuln.icon = info[3]
 		warnVuln:Show(name)
 		lastAnnounce[target] = name
---		if self.Options.NPAuraOnVulnerable then
---			DBM.Nameplate:Hide(true, target, 22277, 135924)
---			DBM.Nameplate:Hide(true, target, 22277, 135808)
---			DBM.Nameplate:Hide(true, target, 22277, 136006)
---			DBM.Nameplate:Hide(true, target, 22277, 135846)
---			DBM.Nameplate:Hide(true, target, 22277, 136197)
---			DBM.Nameplate:Hide(true, target, 22277, 136096)
---			DBM.Nameplate:Show(true, target, 22277, tonumber(info[3]))
---		end
+
 	end
 end
 
@@ -103,24 +89,20 @@ end
 
 function mod:OnCombatStart()
 	table.wipe(vulnerabilities)
-	if self.Options.WarnVulnerable then--Don't register high cpu combat log events if option isn't enabled
+	if self.Options.WarnVulnerable then
 		self:RegisterShortTermEvents(
 			"SPELL_DAMAGE",
 			"PLAYER_TARGET_CHANGED"
 		)
 		check_target_vulns(self)
---		if self.Options.NPAuraOnVulnerable then
---			DBM:FireEvent("BossMod_EnableHostileNameplates")
---		end
+
 	end
 end
 
 function mod:OnCombatEnd()
 	table.wipe(vulnerabilities)
 	self:UnregisterShortTermEvents()
---	if self.Options.NPAuraOnVulnerable  then
---		DBM.Nameplate:Hide(true, nil, nil, nil, true, true)--isGUID, unit, spellId, texture, force, isHostile, isFriendly
---	end
+
 end
 
 function mod:SPELL_DAMAGE(_, _, _, destGUID, _, _, _, _, spellSchool, amount, _, _, _, _, _, critical)

@@ -1,24 +1,24 @@
-local mod	= DBM:NewMod("GunshipBattle", "DBM-Icecrown", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("GunshipBattle", addon, 1)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220702001333")
+mod:SetRevision("20261219000000")
 local addsIcon
 local bossID
 mod:RegisterCombat("combat")
-mod:SetMinSyncRevision(4400)
 local creationId
 if UnitFactionGroup("player") == "Alliance" then
-	--mod:RegisterCombat("yell", L.CombatAlliance)
+
 	mod:RegisterKill("yell", L.KillAlliance)
 	creationId = 37215
-	mod:SetCreatureID(36939, 37215)    -- High Overlord Saurfang, Orgrim's Hammer
+	mod:SetCreatureID(36939, 37215)
 	addsIcon = 23334
 	bossID = 36939
 else
-	--mod:RegisterCombat("yell", L.CombatHorde)
+
 	mod:RegisterKill("yell", L.KillHorde)
 	creationId = 37540
-	mod:SetCreatureID(36948, 37540)    -- Muradin Bronzebeard, The Skybreaker
+	mod:SetCreatureID(36948, 37540)
 	addsIcon = 23336
 	bossID = 36948
 end
@@ -36,9 +36,9 @@ mod:RegisterEventsInCombat(
 )
 
 local warnBelowZero			= mod:NewSpellAnnounce(69705, 4)
-local warnExperienced		= mod:NewTargetAnnounce(71188, 1, nil, false)		-- might be spammy
-local warnVeteran			= mod:NewTargetAnnounce(71193, 2, nil, false)		-- might be spammy
-local warnElite				= mod:NewTargetAnnounce(71195, 3, nil, false)		-- might be spammy
+local warnExperienced		= mod:NewTargetAnnounce(71188, 1, nil, false)
+local warnVeteran			= mod:NewTargetAnnounce(71193, 2, nil, false)
+local warnElite				= mod:NewTargetAnnounce(71195, 3, nil, false)
 local warnBattleFury		= mod:NewStackAnnounce(69638, 2, nil, "Tank|Healer", 2)
 local warnBladestorm		= mod:NewSpellAnnounce(69652, 3, nil, "Melee")
 local warnWoundingStrike	= mod:NewTargetAnnounce(69651, 2)
@@ -67,14 +67,14 @@ end
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", creationId, "Icecrown Gunship Battle")
 	DBM.BossHealth:Clear()
-	timerAdds:Start(15-delay) --First adds might come early or late so timer should be taken as a proximity only.
+	timerAdds:Start(15-delay)
 	warnAddsSoon:Schedule(10)
 	self:Schedule(15, Adds, self)
 	self.vb.firstMage = false
 	if UnitFactionGroup("player") == "Alliance" then
-		timerBelowZeroCD:Start(39-delay) --Approximate, since it depends on cannon damage. Corrected on yell later
+		timerBelowZeroCD:Start(39-delay)
 	else
-		timerBelowZeroCD:Start(37-delay) --Approximate, since it depends on cannon damage. Corrected on yell later
+		timerBelowZeroCD:Start(37-delay)
 	end
 end
 
@@ -91,7 +91,7 @@ function mod:SPELL_AURA_APPLIED(args)
 	elseif spellId == 69651 then
 		warnWoundingStrike:Show(args.destName)
 	elseif args:IsSpellID(72306, 69638) and self:GetCIDFromGUID(args.destGUID) == bossID then
-		timerBattleFuryActive:Start()		-- only a timer for 1st stack
+		timerBattleFuryActive:Start()
 	elseif spellId == 69705 and self:AntiSpam(1, 1) then
 		soundFreeze:Play("Interface\\AddOns\\DBM-Core\\sounds\\Alert.mp3")
 	end
@@ -99,7 +99,7 @@ end
 
 function mod:SPELL_AURA_APPLIED_DOSE(args)
 	if args:IsSpellID(72306, 69638) and self:GetCIDFromGUID(args.destGUID) == bossID then
-		if args.amount % 5 == 0 then		-- warn every 5 stacks
+		if args.amount % 5 == 0 then
 			warnBattleFury:Show(args.destName, args.amount or 1)
 		end
 		timerBattleFuryActive:Start()
@@ -137,14 +137,14 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 			timerBelowZeroCD:Update(34, 39)
 			self.vb.firstMage = true
 		else
-			timerBelowZeroCD:Update(30, 35)--Update the below zero timer to correct it with yells since it tends to be off depending on how bad your cannon operators are.
+			timerBelowZeroCD:Update(30, 35)
 		end
 	elseif (msg:find(L.MageHorde) or msg == L.MageHorde) and self:IsInCombat() then
 		if not self.vb.firstMage then
 			timerBelowZeroCD:Update(34.5, 37)
 			self.vb.firstMage = true
 		else
-			timerBelowZeroCD:Update(32.5, 35)--Update the below zero timer to correct it with yells since it tends to be off depending on how bad your cannon operators are.
+			timerBelowZeroCD:Update(32.5, 35)
 		end
 	end
 end

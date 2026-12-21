@@ -1,9 +1,5 @@
-local mod	= DBM:NewMod("MalGanis", "DBM-Party-WotLK", 3)
-local L		= mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(26533)
-
+local _, P = ...
+local mod, L = P.New("MalGanis", 3, 26533)
 mod:RegisterCombat("combat")
 mod:RegisterKill("yell", L.Outro)
 
@@ -12,10 +8,10 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_REMOVED 52721 58849"
 )
 
-local warningSleep	= mod:NewTargetNoFilterAnnounce(52721, 2)
+local warningSleep = mod:NewTargetNoFilterAnnounce(52721, 2)
 
-local timerSleep	= mod:NewTargetTimer(10, 52721, nil, nil, nil, 5, nil, DBM_COMMON_L.MAGIC_ICON)
-local timerSleepCD	= mod:NewCDTimer(20, 52721, nil, nil, nil, 3)
+local timerSleep = mod:NewTargetTimer(10, 52721, nil, nil, nil, 5, nil, DBM_COMMON_L.MAGIC_ICON)
+local timerSleepCD = mod:NewCDTimer(20, 52721, nil, nil, nil, 3)
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args:IsSpellID(52721, 58849) then
@@ -27,6 +23,6 @@ end
 
 function mod:SPELL_AURA_REMOVED(args)
 	if args:IsSpellID(52721, 58849) then
-		timerSleep:Cancel()
+		timerSleep:Stop(args.destName)
 	end
 end

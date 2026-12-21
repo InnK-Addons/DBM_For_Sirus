@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Garr-Classic", "DBM-MC", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Garr-Classic", addon)
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(12057)--, 12099
+mod:SetRevision("20261220000000")
+mod:SetCreatureID(12057)
 
-mod:SetModelID(12110)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
@@ -12,13 +11,10 @@ mod:RegisterEventsInCombat(
 	"SPELL_CAST_SUCCESS 19492"
 )
 
---[[
-ability.id = 19492 and type = "cast"
---]]
 local warnAntiMagicPulse	= mod:NewSpellAnnounce(19492, 2)
-local warnImmolate			= mod:NewTargetNoFilterAnnounce(15732, 2, nil, false, 3)--Still feels spammy, they can opt into this if they want it
+local warnImmolate			= mod:NewTargetNoFilterAnnounce(15732, 2, nil, false, 3)
 
-local timerAntiMagicPulseCD	= mod:NewCDTimer(15.7, 19492, nil, nil, nil, 2)--15.7-20 variation
+local timerAntiMagicPulseCD	= mod:NewCDTimer(15.7, 19492, nil, nil, nil, 2)
 
 function mod:OnCombatStart(delay)
 	timerAntiMagicPulseCD:Start(10-delay)

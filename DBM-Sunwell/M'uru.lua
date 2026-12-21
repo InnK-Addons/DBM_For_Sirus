@@ -1,8 +1,9 @@
-local mod = DBM:NewMod("Muru", "DBM-Sunwell")
+local addon = ...
+local mod = DBM:NewMod("Muru", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(25741) --25741 Muru, 25840 Entropius
+mod:SetRevision("20261220000000")
+mod:SetCreatureID(25741)
 
 mod:RegisterCombat("combat")
 
@@ -32,8 +33,6 @@ local timerDarknessDura = mod:NewBuffActiveTimer(20, 45996)
 local timerBlackHoleCD  = mod:NewCDTimer(15, 46282)
 local timerPhase        = mod:NewTimer(10, "TimerPhase", 46087, nil, nil, 6)
 local timerSingularity  = mod:NewNextTimer(3.2, 46238)
-
---local berserkTimer			= mod:NewBerserkTimer(mod:IsTimewalking() and 450 or 600)
 
 mod.vb.humanCount = 1
 mod.vb.voidCount = 1
@@ -76,7 +75,7 @@ function mod:OnCombatStart(delay)
 	specWarnDarknessSoon:Schedule(42)
 	self:Schedule(15, HumanSpawn, self)
 	self:Schedule(36.5, VoidSpawn, self)
-	--berserkTimer:Start(-delay)
+
 end
 
 function mod:SPELL_AURA_APPLIED(args)

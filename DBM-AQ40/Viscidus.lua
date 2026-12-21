@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Viscidus", "DBM-AQ40", 1)
+local addon = ...
+local mod	= DBM:NewMod("Viscidus", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15299)
-
-mod:SetModelID(15299)
 
 mod:RegisterCombat("combat")
 
@@ -49,7 +48,7 @@ function mod:CHAT_MSG_MONSTER_EMOTE(msg)
 		self:SendSync("Shatter", 1)
 	elseif msg == L.Phase5 or msg:find(L.Phase5) then
 		self:SendSync("Shatter", 2)
-	elseif msg == L.Phase6 or msg:find(L.Phase6) then--No longer present in classic?
+	elseif msg == L.Phase6 or msg:find(L.Phase6) then
 		self:SendSync("Shatter", 3)
 	elseif msg == L.Slow or msg:find(L.Slow) then
 		self:SendSync("Freeze", 1)

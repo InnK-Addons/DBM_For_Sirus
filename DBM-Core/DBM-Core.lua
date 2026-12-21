@@ -35,14 +35,16 @@
 --    * Noncommercial. You may not use this work for commercial purposes.
 --    * Share Alike. If you alter, transform, or build upon this work, you may distribute the resulting work only under the same or similar license to this one.
 --
-local _addonname, private = ...
+local _, private = ...
+
+local wowVersionString, wowBuild, _, wowTOC = GetBuildInfo()
 
 local DBMPrefix = "DBMv4"
 private.DBMPrefix = DBMPrefix
 
 local L = DBM_CORE_L
 local CL = DBM_COMMON_L
--- local GetAchievementInfo = C_AchievementManager._GetAchievementInfo
+
 -------------------------------
 --  Globals/Default Options  --
 -------------------------------
@@ -50,7 +52,7 @@ local function releaseDate(year, month, day, hour, minute, second)
 	hour = hour or 0
 	minute = minute or 0
 	second = second or 0
-	return second + minute * 10 ^ 2 + hour * 10 ^ 4 + day * 10 ^ 6 + month * 10 ^ 8 + year * 10 ^ 10
+	return second + minute * 10^2 + hour * 10^4 + day * 10^6 + month * 10^8 + year * 10^10
 end
 
 local function parseCurseDate(date)
@@ -59,8 +61,7 @@ local function parseCurseDate(date)
 		-- support for broken curse timestamps: leading 0 in hours is missing...
 		date = date:sub(1, 8) .. "0" .. date:sub(9, #date)
 	end
-	local year, month, day, hour, minute, second = tonumber(date:sub(1, 4)), tonumber(date:sub(5, 6)),
-		tonumber(date:sub(7, 8)), tonumber(date:sub(9, 10)), tonumber(date:sub(11, 12)), tonumber(date:sub(13, 14))
+	local year, month, day, hour, minute, second = tonumber(date:sub(1, 4)), tonumber(date:sub(5, 6)), tonumber(date:sub(7, 8)), tonumber(date:sub(9, 10)), tonumber(date:sub(11, 12)), tonumber(date:sub(13, 14))
 	if year and month and day and hour and minute and second then
 		return releaseDate(year, month, day, hour, minute, second)
 	end
@@ -68,10 +69,9 @@ end
 
 local function showRealDate(curseDate)
 	curseDate = tostring(curseDate)
-	local year, month, day, hour, minute, second = curseDate:sub(1, 4), curseDate:sub(5, 6), curseDate:sub(7, 8),
-		curseDate:sub(9, 10), curseDate:sub(11, 12), curseDate:sub(13, 14)
+	local year, month, day, hour, minute, second = curseDate:sub(1, 4), curseDate:sub(5, 6), curseDate:sub(7, 8), curseDate:sub(9, 10), curseDate:sub(11, 12), curseDate:sub(13, 14)
 	if year and month and day and hour and minute and second then
-		return year .. "/" .. month .. "/" .. day .. " " .. hour .. ":" .. minute .. ":" .. second
+		return year.."/"..month.."/"..day.." "..hour..":"..minute..":"..second
 	end
 end
 
@@ -81,20 +81,23 @@ local function currentFullDate()
 end
 
 DBM = {
-	Revision = parseCurseDate("2026" .. "12" .. "21" .. "13" .. "06" .. "59"),
-	DisplayVersion = GetAddOnMetadata(_addonname, "Version"), -- the string that is shown as version
-	ReleaseRevision = releaseDate(2026, 12, 21, 13, 6, 59) -- the date of the latest stable version that is available, optionally pass hours, minutes, and seconds for multiple releases in one day
+	Revision = parseCurseDate("20261221000000"),
+	DisplayVersion = GetAddOnMetadata("DBM-Core", "Version"), -- the string that is shown as version
+	ReleaseRevision = releaseDate(2026, 12, 21) -- the date of the latest stable version that is available, optionally pass hours, minutes, and seconds for multiple releases in one day
 }
 
 local fakeBWVersion = 7558
 local bwVersionResponseString = "%d"
-DBM.HighestRelease = DBM
-	.ReleaseRevision --Updated if newer version is detected, used by update nags to reflect critical fixes user is missing on boss pulls
+DBM.HighestRelease = DBM.ReleaseRevision --Updated if newer version is detected, used by update nags to reflect critical fixes user is missing on boss pulls
 
 -- support for github downloads, which doesn't support curse keyword expansion
 -- just use the latest release revision
 if not DBM.Revision then
 	DBM.Revision = DBM.ReleaseRevision
+end
+
+local function isSirusRelease(displayVersion)
+	return type(displayVersion) == "string" and displayVersion:match("^%d+%.%d+%.%d+%-Sirus$") ~= nil
 end
 
 function DBM:ShowRealDate(curseDate)
@@ -105,34 +108,32 @@ function DBM:ReleaseDate(year, month, day, hour, minute, second)
 	return releaseDate(year, month, day, hour, minute, second)
 end
 
-local wowVersionString, wowBuild, _, wowTOC = GetBuildInfo()
-
 function DBM:GetTOC()
 	return wowTOC, wowVersionString, wowBuild
 end
 
 -- dual profile setup
 local _, playerClass = UnitClass("player")
-DBM_UseDualProfile = true
-if playerClass == "MAGE" or playerClass == "WARLOCK" or playerClass == "ROGUE" or playerClass == "HUNTER" then
-	DBM_UseDualProfile = false
-end
+DBM_UseDualProfile = false -- Having this as true requires user to know how mod profiles work and auto-generate new ones for new specs
+-- if playerClass == "MAGE" or playerClass == "WARLOCK" or playerClass == "ROGUE" or playerClass == "HUNTER" then
+--	DBM_UseDualProfile = false
+-- end
 DBM_CharSavedRevision = 2
 
 --Hard code STANDARD_TEXT_FONT since skinning mods like to taint it (or worse, set it to nil, wtf?)
-local standardFont = STANDARD_TEXT_FONT
-if LOCALE_ruRU then
-	standardFont = "Fonts\\ARIALN.TTF"
+local standardFont
+if GetLocale() == "ruRU" then
+	standardFont = "Fonts\\FRIZQT___CYR.TTF"
 else
 	standardFont = "Fonts\\FRIZQT__.TTF"
 end
 
 DBM.DefaultOptions = {
 	WarningColors = {
-		{ r = 0.41, g = 0.80, b = 0.94 }, -- Color 1 - #69CCF0 - Turqoise
-		{ r = 0.95, g = 0.95, b = 0.00 }, -- Color 2 - #F2F200 - Yellow
-		{ r = 1.00, g = 0.50, b = 0.00 }, -- Color 3 - #FF8000 - Orange
-		{ r = 1.00, g = 0.10, b = 0.10 }, -- Color 4 - #FF1A1A - Red
+		{r = 0.41, g = 0.80, b = 0.94}, -- Color 1 - #69CCF0 - Turqoise
+		{r = 0.95, g = 0.95, b = 0.00}, -- Color 2 - #F2F200 - Yellow
+		{r = 1.00, g = 0.50, b = 0.00}, -- Color 3 - #FF8000 - Orange
+		{r = 1.00, g = 0.10, b = 0.10}, -- Color 4 - #FF1A1A - Red
 	},
 	RaidWarningSound = "Sound\\Doodad\\BellTollNightElf.wav",
 	SpecialWarningSound = "Sound\\Spells\\PVPFlagTaken.wav",
@@ -145,18 +146,22 @@ DBM.DefaultOptions = {
 	CountdownVoice2 = "Kolt",
 	CountdownVoice3 = "Smooth",
 	PullVoice = "Corsica",
-	ChosenVoicePack2 = (GetLocale() == "enUS" or GetLocale() == "enGB") and "VEM" or "None",
+	ChosenVoicePack2 = "None",
 	VPReplacesAnnounce = true,
 	VPReplacesSA1 = true,
 	VPReplacesSA2 = true,
 	VPReplacesSA3 = true,
 	VPReplacesSA4 = true,
+	VPReplacesGTFO = true,
 	VPReplacesCustom = false,
 	AlwaysPlayVoice = false,
 	VPDontMuteSounds = false,
-	Memes = false,
-	EventSoundVictory2 = "Interface\\AddOns\\DBM-Core\\sounds\\Victory\\SmoothMcGroove_Fanfare.ogg",
+	EventSoundVictory2 = "None", --"Interface\\AddOns\\DBM-Core\\sounds\\Victory\\SmoothMcGroove_Fanfare.ogg",
 	EventSoundWipe = "None",
+	Memes = false,
+	MemeStart = "Random",
+	MemeDefeat = "Random",
+	MemeRun = "Random",
 	EventSoundPullTimer = "None",
 	EventSoundEngage2 = "None",
 	EventSoundMusic = "None",
@@ -166,7 +171,6 @@ DBM.DefaultOptions = {
 	EventMusicMythicFilter = true,
 	Enabled = true,
 	ShowWarningsInChat = true,
-	ShowFakedRaidWarnings = false,
 	ShowSWarningsInChat = true,
 	WarningIconLeft = true,
 	WarningIconRight = true,
@@ -180,24 +184,30 @@ DBM.DefaultOptions = {
 	ShowEngageMessage = true,
 	ShowDefeatMessage = true,
 	ShowGuildMessages = true,
-	-- ShowGuildMessagesPlus = false,
+	ShowGuildMessagesPlus = false,
 	AutoRespond = true,
 	EnableWBSharing = true,
 	WhisperStats = false,
 	DisableStatusWhisper = false,
 	DisableGuildStatus = false,
+	DisableRaidIcons = false,
+	DisableChatBubbles = false,
 	HideBossEmoteFrame2 = false,
 	SWarningAlphabetical = true,
 	SWarnNameInNote = true,
 	CustomSounds = 0,
 	SpamBlockRaidWarning = true,
 	SpamBlockBossWhispers = false,
-	FixCLEUOnCombatStart = true,
 	AlwaysShowHealthFrame = false,
 	ShowBigBrotherOnCombatStart = false,
 	FilterTankSpec = true,
-	FilterInterrupt2 = "TandFandBossCooldown",
+	FilterBTargetFocus = true,
+	FilterBInterruptCooldown = true,
+	FilterBInterruptHealer = false,
 	FilterInterruptNoteName = false,
+	FilterTTargetFocus = true,
+	FilterTInterruptCooldown = true,
+	FilterTInterruptHealer = false,
 	FilterDispel = true,
 	FilterTrashWarnings2 = true,
 	FilterVoidFormSay = true,
@@ -206,22 +216,18 @@ DBM.DefaultOptions = {
 	AdvancedAutologBosses = false,
 	RecordOnlyBosses = false,
 	DoNotLogLFG = true,
-	LogCurrentMythicRaids = true,
 	LogCurrentRaids = true,
-	LogCurrentMPlus = true,
 	LogCurrentMythicZero = false,
 	LogCurrentHeroic = false,
+	LogCurrentNormal = false,
 	LogTrivialRaids = false,
-	LogTWRaids = false,
 	LogTrivialDungeons = false,
-	LogTWDungeons = false,
 	UseSoundChannel = "Master",
 	LFDEnhance = true,
 	WorldBossNearAlert = false,
 	RLReadyCheckSound = true,
 	AFKHealthWarning = false,
-	AutoReplySound = true,
-	HideObjectivesFrame = true,
+	HideObjectivesFrame = false, --true,
 	HideGarrisonToasts = true,
 	HideGuildChallengeUpdates = true,
 	HideTooltips = false,
@@ -276,12 +282,12 @@ DBM.DefaultOptions = {
 	SpecialWarningFontShadow = false,
 	SpecialWarningIcon = true,
 	SpecialWarningShortText = true,
-	SpecialWarningFontCol = { 1.0, 0.7, 0.0 }, --Yellow, with a tint of orange
-	SpecialWarningFlashCol1 = { 1.0, 1.0, 0.0 }, --Yellow
-	SpecialWarningFlashCol2 = { 1.0, 0.5, 0.0 }, --Orange
-	SpecialWarningFlashCol3 = { 1.0, 0.0, 0.0 }, --Red
-	SpecialWarningFlashCol4 = { 1.0, 0.0, 1.0 }, --Purple
-	SpecialWarningFlashCol5 = { 0.2, 1.0, 1.0 }, --Tealish
+	SpecialWarningFontCol = {1.0, 0.7, 0.0},--Yellow, with a tint of orange
+	SpecialWarningFlashCol1 = {1.0, 1.0, 0.0},--Yellow
+	SpecialWarningFlashCol2 = {1.0, 0.5, 0.0},--Orange
+	SpecialWarningFlashCol3 = {1.0, 0.0, 0.0},--Red
+	SpecialWarningFlashCol4 = {1.0, 0.0, 1.0},--Purple
+	SpecialWarningFlashCol5 = {0.2, 1.0, 1.0},--Tealish
 	SpecialWarningFlashDura1 = 0.3,
 	SpecialWarningFlashDura2 = 0.4,
 	SpecialWarningFlashDura3 = 1,
@@ -302,11 +308,11 @@ DBM.DefaultOptions = {
 	SpecialWarningFlashCount3 = 3,
 	SpecialWarningFlashCount4 = 2,
 	SpecialWarningFlashCount5 = 3,
-	--	SpecialWarningVibrate1 = false,
-	--	SpecialWarningVibrate2 = false,
-	--	SpecialWarningVibrate3 = true,
-	--	SpecialWarningVibrate4 = true,
-	--	SpecialWarningVibrate5 = true,
+--	SpecialWarningVibrate1 = false,
+--	SpecialWarningVibrate2 = false,
+--	SpecialWarningVibrate3 = true,
+--	SpecialWarningVibrate4 = true,
+--	SpecialWarningVibrate5 = true,
 	SWarnClassColor = true,
 	HealthFrameGrowUp = false,
 	HealthFrameLocked = false,
@@ -319,7 +325,7 @@ DBM.DefaultOptions = {
 	DontShowTargetAnnouncements = false,
 	DontShowSpecialWarningText = false,
 	DontShowSpecialWarningFlash = false,
-	--	DontDoSpecialWarningVibrate = false,
+--	DontDoSpecialWarningVibrate = false,
 	DontPlaySpecialWarningSound = false,
 	DontPlayTrivialSpecialWarningSound = true,
 	SpamSpecInformationalOnly = false,
@@ -332,19 +338,29 @@ DBM.DefaultOptions = {
 	SpamSpecRoleswitch = false,
 	SpamSpecRolegtfo = false,
 	DontShowBossTimers = false,
+	DontShowTrashTimers = false,
+	KeyPlateMode = "bars",
+	KeyPlateScope = "all",
+	KeyPlateFilter = "all",
+	KeyPlateFallback = true,
+	KeyPlatePosition = "TOP",
+	KeyPlateSize = 24,
+	KeyPlateSpacing = 3,
+	KeyPlateX = 0,
+	KeyPlateY = 0,
+	KeyPlateFont = "standardFont",
+	KeyPlateFontSize = 14,
+	KeyPlateGlow = 3,
+	DontShowEventTimers = false,
 	DontShowUserTimers = false,
 	DontShowFarWarnings = true,
 	DontSetIcons = false,
 	DontRestoreIcons = false,
 	DontShowRangeFrame = false,
-	UseAlternateRangeCheck = false,
 	DontRestoreRange = false,
 	DontShowInfoFrame = false,
 	DontShowHudMap2 = false,
-	DontShowNameplateIcons = false,
-	UseNameplateHandoff = false,
-	UseNPForElvUI = true,
-	NPAuraSize = 40,
+	DontSendBossGUIDs = false,
 	DontPlayCountdowns = false,
 	DontSendYells = false,
 	BlockNoteShare = false,
@@ -354,15 +370,11 @@ DBM.DefaultOptions = {
 	DontShowPTText = false,
 	DontShowPTNoID = false,
 	PTCountThreshold2 = 5,
-	PlayTT = true,
-	PlayTTCountdown = false,
-	PlayTTCountdownFinished = false,
 	LatencyThreshold = 250,
 	BigBrotherAnnounceToRaid = false,
 	SettingsMessageShown = false,
-	NewsMessageShown2 = 1, --Apparently variable without 2 can still exist in some configs (config cleanup of no longer existing variables not working?)
+	NewsMessageShown2 = 1,--Apparently variable without 2 can still exist in some configs (config cleanup of no longer existing variables not working?)
 	AlwaysShowSpeedKillTimer2 = false,
-	ShowRespawn = true,
 	ShowQueuePop = true,
 	HelpMessageVersion = 3,
 	MoviesSeen = {},
@@ -370,12 +382,10 @@ DBM.DefaultOptions = {
 	LastRevision = 0,
 	DebugMode = false,
 	DebugLevel = 1,
-	RoleSpecAlert = true,
 	CheckGear = true,
 	WorldBossAlert = false,
 	WorldBuffAlert = false,
 	BadTimerAlert = false,
-	BadIDAlert = false,
 	AutoAcceptFriendInvite = false,
 	AutoAcceptGuildInvite = false,
 	FakeBWVersion = false,
@@ -386,7 +396,7 @@ DBM.DefaultOptions = {
 	SilentMode = false,
 	ReportRecount = false,
 	ReportSkada = false,
-	PerCharacterSettings = false
+	PerCharacterSettings = false,
 }
 
 DBM.Mods = {}
@@ -404,6 +414,8 @@ DBM_OPTION_SPACER = newproxy(false)
 --------------
 private.modSyncSpam = {}
 private.updateFunctions = {}
+--Raid Leader Disable variables
+private.statusGuildDisabled, private.statusWhisperDisabled, private.raidIconsDisabled, private.chatBubblesDisabled = false, false, false, false
 
 --------------
 --  Locals  --
@@ -412,125 +424,46 @@ local bossModPrototype = {}
 local mainFrame, unitMainFrame = CreateFrame("Frame", "DBMMainFrame"), CreateFrame("Frame", "DBMUnitMainFrame")
 local playerName = UnitName("player")
 local playerLevel = UnitLevel("player")
-local playerRealm = GetRealmName():gsub(" Prx 1", ""):gsub(" Prx 2", "")
-local lastCombatStarted = GetTime()
+local playerRealm = GetRealmName()
+--local lastCombatStarted = GetTime()
 local chatPrefix = "<Deadly Boss Mods> "
 local chatPrefixShort = "<" .. L.DBM .. "> "
 local usedProfile = "Default"
 local dbmIsEnabled = true
 -- Table variables
-local newerVersionPerson, cSyncSender, iconSetRevision, iconSetPerson, loadcIds, inCombat, oocBWComms, combatInfo, bossIds, raid, autoRespondSpam, queuedBattlefield, bossHealth, bossHealthuIdCache, lastBossEngage, lastBossDefeat =
-	{}
-	, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
+local newerVersionPerson, cSyncSender, iconSetRevision, iconSetPerson, loadcIds, inCombat, oocBWComms, combatInfo, bossIds, raid, autoRespondSpam, queuedBattlefield, bossHealth, bossHealthuIdCache, lastBossEngage, lastBossDefeat = {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
 -- False variables
-local voiceSessionDisabled, statusGuildDisabled, statusWhisperDisabled, targetEventsRegistered, combatInitialized, healthCombatInitialized, watchFrameRestore, bossuIdFound, timerRequestInProgress, encounterInProgress =
-	false, false, false, false, false, false, false, false, false, false
+local voiceSessionDisabled, targetEventsRegistered, combatInitialized, healthCombatInitialized, watchFrameRestore, bossuIdFound, timerRequestInProgress, encounterInProgress = false, false, false, false, false, false, false, false
 -- Nil variables
-local currentSpecID, currentSpecName, currentSpecGroup, pformat, loadOptions, checkWipe, checkBossHealth, checkCustomBossHealth, fireEvent, LastInstanceType, breakTimerStart, AddMsg, delayedFunction, handleSync, savedDifficulty, difficultyText, difficultyIndex, encounterDifficulty, encounterDifficultyText, encounterDifficultyIndex
+local currentModProfileScope, currentModProfileName, currentSpecID, currentSpecName, currentSpecGroup, pformat, loadOptions, checkWipe, checkBossHealth, checkCustomBossHealth, fireEvent, LastInstanceType, breakTimerStart, AddMsg, delayedFunction, handleSync, savedDifficulty, difficultyText, difficultyIndex, encounterDifficulty, encounterDifficultyText, encounterDifficultyIndex, lastGroupLeader
 -- 0 variables
-local cSyncReceived, showConstantReminder, updateNotificationDisplayed, LastGroupSize = 0, 0, 0, 0
+local dbmToc, cSyncReceived, showConstantReminder, updateNotificationDisplayed, LastGroupSize = 0, 0, 0, 0
 local LastInstanceMapID = -1
 local LastInstanceZoneName = ""
 local SWFilterDisabled = 12
-local iconFolder = "Interface\\AddOns\\DBM-Core\\icon\\"
+local iconFolder = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
 
 local bannedMods = { -- a list of "banned" (meaning they are replaced by another mod or discontinued). These mods will not be loaded by DBM (and they wont show up in the GUI)
 	"DBM_API",
 	"DBM-Outlands",
 	"DBM-Battlegrounds", --replaced by DBM-PvP
-	"DBM-Profiles"    -- replaced by inline module since 7.00
+	"DBM-Profiles" -- replaced by inline module since 7.00
 }
 
 --[InstanceID]={level,zoneType}
 --zoneType: 1 = outdoor, 2 = dungeon, 3 = raid
 local instanceDifficultyBylevel = {
 	--World
-	[27] = { 60, 1 },
-	[35] = { 60, 1 },
-	[44] = { 60, 1 },
-	[122] = { 60, 1 },
-	[182] = { 60, 1 }, --Eastern Kingdoms and Kalimdor world bosses.
-	[162] = { 70, 1 },
-	[466] = { 70, 1 },
-	[474] = { 70, 1 },
-	[482] = { 70, 1 }, --Outlands World Bosses
+	[27]={60, 1},[35]={60, 1},[44]={60, 1},[122]={60, 1},[182]={60, 1},--Eastern Kingdoms and Kalimdor world bosses.
+	[162]={70, 1},[466]={70, 1},[474]={70, 1},[482]={70, 1},--Outlands World Bosses
 	--Raids
-	[718] = { 60, 3 },
-	[767] = { 60, 3 },
-	[756] = { 60, 3 },
-	[697] = { 60, 3 },
-	[698] = { 60, 3 }, --Classic Raids
-	[797] = { 70, 3 },
-	[776] = { 70, 3 },
-	[800] = { 70, 3 },
-	[777] = { 70, 3 },
-	[780] = { 70, 3 },
-	[781] = { 70, 3 },
-	[790] = { 70, 3 },
-	[782] = { 70, 3 }, --BC Raids
-	[848] = { 80, 3 },
-	[864] = { 80, 3 },
-	[532] = { 80, 3 },
-	[610] = { 80, 3 },
-	[544] = { 80, 3 },
-	[528] = { 80, 3 },
-	[605] = { 80, 3 },
-	[536] = { 80, 3 },
-	[719] = { 80, 3 },
-	[530] = { 80, 3 },
-	[533] = { 80, 3 }, --Wrath Raids
+	[718]={60, 3},[767]={60, 3},[756]={60, 3},[697]={60, 3},[698]={60, 3},--Classic Raids
+	[797]={70, 3},[776]={70, 3},[800]={70, 3},[777]={70, 3},[780]={70, 3},[781]={70, 3},[790]={70, 3},[783]={70, 3},[782]={70, 3},--BC Raids
+	[532]={80, 3},[610]={80, 3},[544]={80, 3},[528]={80, 3},[605]={80, 3},[536]={80, 3},[719]={80, 3},[530]={80, 3},[533]={80, 3},--Wrath Raids
 	--Dungeons
-	[700] = { 45, 2 },
-	[681] = { 18, 2 },
-	[751] = { 52, 2 },
-	[766] = { 60, 2 },
-	[764] = { 60, 2 },
-	[705] = { 60, 2 },
-	[722] = { 60, 2 },
-	[687] = { 54, 2 },
-	[763] = { 45, 2 },
-	[761] = { 47, 2 },
-	[688] = { 60, 2 },
-	[692] = { 34, 2 },
-	[693] = { 52, 2 },
-	[689] = { 32, 2 },
-	[762] = { 42, 2 },
-	[750] = { 27, 2 },
-	[757] = { 25, 2 },
-	[691] = { 32, 2 },
-	[765] = { 30, 2 }, --Classic Dungeons
-	[711] = { 70, 2 },
-	[723] = { 70, 2 },
-	[724] = { 70, 2 },
-	[725] = { 70, 2 },
-	[726] = { 70, 2 },
-	[727] = { 70, 2 },
-	[728] = { 70, 2 },
-	[729] = { 70, 2 },
-	[730] = { 70, 2 },
-	[731] = { 70, 2 },
-	[732] = { 70, 2 },
-	[733] = { 70, 2 },
-	[734] = { 70, 2 },
-	[735] = { 70, 2 },
-	[798] = { 70, 2 },
-	[799] = { 70, 2 }, --BC Dungeons
-	[523] = { 80, 2 },
-	[534] = { 80, 2 },
-	[522] = { 80, 2 },
-	[535] = { 80, 2 },
-	[531] = { 80, 2 },
-	[526] = { 80, 2 },
-	[527] = { 80, 2 },
-	[521] = { 80, 2 },
-	[529] = { 80, 2 },
-	[524] = { 80, 2 },
-	[525] = { 80, 2 },
-	[537] = { 80, 2 },
-	[603] = { 80, 2 },
-	[602] = { 80, 2 },
-	[604] = { 80, 2 },
-	[543] = { 80, 2 }, --Wrath Dungeons
+	[700]={45, 2},[681]={18, 2},[751]={52, 2},[766]={60, 2},[764]={60, 2},[705]={60, 2},[722]={60, 2},[687]={54, 2},[763]={45, 2},[761]={47, 2},[688]={60, 2},[692]={34, 2},[693]={52, 2},[689]={32, 2},[762]={42, 2},[750]={27, 2},[757]={25, 2},[691]={32, 2},[765]={30, 2},--Classic Dungeons
+	[711]={70, 2},[723]={70, 2},[724]={70, 2},[725]={70, 2},[726]={70, 2},[727]={70, 2},[728]={70, 2},[729]={70, 2},[730]={70, 2},[731]={70, 2},[732]={70, 2},[733]={70, 2},[734]={70, 2},[735]={70, 2},[798]={70, 2},[799]={70, 2},--BC Dungeons
+	[523]={80, 2},[534]={80, 2},[522]={80, 2},[535]={80, 2},[531]={80, 2},[526]={80, 2},[527]={80, 2},[521]={80, 2},[529]={80, 2},[524]={80, 2},[525]={80, 2},[537]={80, 2},[603]={80, 2},[602]={80, 2},[604]={80, 2},[543]={80, 2},--Wrath Dungeons
 }
 
 -----------------
@@ -552,30 +485,44 @@ local tinsert, tremove, twipe, tsort, tconcat = table.insert, table.remove, tabl
 local type, select = type, select
 local GetTime = GetTime
 local bband = bit.band
-local floor, mhuge, mmin, mmax, mrandom = math.floor, math.huge, math.min, math.max, math.random
-local GetNumGroupMembers, GetNumPartyMembers, GetNumRaidMembers, GetRaidRosterInfo = GetNumGroupMembers,
-	GetNumPartyMembers, GetNumRaidMembers, GetRaidRosterInfo                -- with compat.lua
+local mabs, floor, mhuge, mmin, mmax, mrandom = math.abs, math.floor, math.huge, math.min, math.max, math.random
+local GetNumGroupMembers, GetNumSubgroupMembers, GetNumPartyMembers, GetNumRaidMembers, GetRaidRosterInfo = GetNumGroupMembers, GetNumSubgroupMembers, GetNumPartyMembers, GetNumRaidMembers, GetRaidRosterInfo
 local UnitName, GetUnitName = UnitName, GetUnitName
-local IsInRaid, IsInGroup, IsInInstance = IsInRaid, IsInGroup, IsInInstance -- with compat.lua
-local UnitAffectingCombat, InCombatLockdown, IsFalling, UnitPlayerOrPetInRaid, UnitPlayerOrPetInParty =
-	UnitAffectingCombat
-	, InCombatLockdown, IsFalling, UnitPlayerOrPetInRaid, UnitPlayerOrPetInParty
-local UnitGUID, UnitHealth, UnitHealthMax, UnitBuff, UnitDebuff, UnitAura = UnitGUID, UnitHealth, UnitHealthMax, UnitBuff
-, UnitDebuff, UnitAura
+local IsInRaid, IsInGroup, IsInInstance, IsOutdoors = IsInRaid, IsInGroup, IsInInstance, IsOutdoors
+local UnitAffectingCombat, InCombatLockdown, IsFalling, UnitPlayerOrPetInRaid, UnitPlayerOrPetInParty = UnitAffectingCombat, InCombatLockdown, IsFalling, UnitPlayerOrPetInRaid, UnitPlayerOrPetInParty
+local UnitGUID, UnitHealth, UnitHealthMax, UnitBuff, UnitDebuff, UnitAura = UnitGUID, UnitHealth, UnitHealthMax, UnitBuff, UnitDebuff, UnitAura
 local UnitExists, UnitIsDead, UnitIsFriend, UnitIsUnit = UnitExists, UnitIsDead, UnitIsFriend, UnitIsUnit
 local GetSpellInfo, GetSpellTexture, GetSpellCooldown = GetSpellInfo, GetSpellTexture, GetSpellCooldown
 local GetInstanceInfo = GetInstanceInfo
 local GetActiveTalentGroup = GetActiveTalentGroup
+local GetMapInfo, GetCurrentMapDungeonLevel, DungeonUsesTerrainMap, GetPlayerMapPosition, SetMapToCurrentZone = GetMapInfo, GetCurrentMapDungeonLevel, DungeonUsesTerrainMap, GetPlayerMapPosition, SetMapToCurrentZone
 local UnitDetailedThreatSituation = UnitDetailedThreatSituation
 local UnitIsPartyLeader, UnitIsRaidOfficer = UnitIsPartyLeader, UnitIsRaidOfficer
 local PlaySoundFile, PlaySound = PlaySoundFile, PlaySound
-local GetMapInfo, GetCurrentMapDungeonLevel, DungeonUsesTerrainMap, GetPlayerMapPosition, SetMapToCurrentZone =
-	GetMapInfo, GetCurrentMapDungeonLevel, DungeonUsesTerrainMap, GetPlayerMapPosition, SetMapToCurrentZone
 
 local SendAddonMessage = SendAddonMessage
 
 -- for Phanx' Class Colors
 local RAID_CLASS_COLORS = CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS
+
+---------------------------
+--  Retail API backport  --
+---------------------------
+function DBM:tIndexOf(tbl, item)
+	return tIndexOf(tbl, item)
+end
+
+function DBM:IsInGroup()
+	return IsInGroup()
+end
+
+function DBM:IsInRaid()
+	return IsInRaid()
+end
+
+function DBM:GetNumSubgroupMembers()
+	return GetNumSubgroupMembers()
+end
 
 ---------------------------------
 --  General (local) functions  --
@@ -629,8 +576,8 @@ local function OrderedTable()
 		end
 	end
 
-	function selfmeta:__pairs()
-		return onext, self, firstkey
+	function selfmeta:__pairs() return
+		onext, self, firstkey
 	end
 
 	return setmetatable({}, selfmeta)
@@ -663,43 +610,52 @@ end
 
 -- automatically sends an addon message to the appropriate channel (BATTLEGROUND, RAID or PARTY)
 local function sendSync(prefix, msg)
-	msg = msg or ""
-	local zoneType = select(2, IsInInstance())
-	if zoneType == "pvp" or zoneType == "arena" then
-		SendAddonMessage(prefix, msg, "BATTLEGROUND")
-	elseif GetRealNumRaidMembers() > 0 then
-		SendAddonMessage(prefix, msg, "RAID")
-	elseif GetRealNumPartyMembers() > 0 then
-		SendAddonMessage(prefix, msg, "PARTY")
-	else
-		handleSync("SOLO", playerName, prefix, strsplit("\t", msg))
+	if dbmIsEnabled or prefix == "DBMv4-V" or prefix == "DBMv4-H" then--Only show version checks if force disabled, nothing else
+		msg = msg or ""
+		local zoneType = select(2, IsInInstance())
+		if zoneType == "pvp" or zoneType == "arena" then
+			SendAddonMessage(prefix, msg, "BATTLEGROUND")
+		elseif GetRealNumRaidMembers() > 0 then
+			SendAddonMessage(prefix, msg, "RAID")
+		elseif GetRealNumPartyMembers() > 0 then
+			SendAddonMessage(prefix, msg, "PARTY")
+		else
+			handleSync("SOLO", playerName, prefix, strsplit("\t", msg))
+		end
+		DBM:Debug(prefix.." "..tostring(msg):gsub("\t", " "), 3)
 	end
-	DBM:Debug(prefix .. " " .. tostring(msg):gsub("\t", " "), 3)
 end
-
 private.sendSync = sendSync
+
+local function sendGuildSync(prefix, msg)
+	if IsInGuild() and (dbmIsEnabled or prefix == "DBMv4-V" or prefix == "DBMv4-H") then--Only show version checks if force disabled, nothing else
+		msg = msg or ""
+		SendAddonMessage(prefix, msg, "GUILD")--Even guild syncs send realm so we can keep antispam the same across realid as well.
+	end
+end
+private.sendGuildSync = sendGuildSync
 
 --Reworked BNet friends to ingame friends since BNet doesn't exist on private servers
 --Sync Object specifically for out in the world sync messages that have different rules than standard syncs
 local function SendWorldSync(self, prefix, msg, noBNet)
-	DBM:Debug("SendWorldSync running for " .. prefix)
+	if not dbmIsEnabled then return end--Block all world syncs if force disabled
+	DBM:Debug("SendWorldSync running for "..prefix)
 	if GetNumRaidMembers() > 0 then
 		SendAddonMessage(DBMPrefix .. "-" .. prefix, msg, "RAID")
 	elseif IsInGroup(1) then
 		SendAddonMessage(DBMPrefix .. "-" .. prefix, msg, "PARTY")
-	else --for solo raid
+	else--for solo raid
 		handleSync("SOLO", playerName, DBMPrefix .. "-" .. prefix, strsplit("\t", msg))
 	end
 	if IsInGuild() then
-		SendAddonMessage(DBMPrefix .. "-" .. prefix, msg, "GUILD") --Even guild syncs send realm so we can keep antispam the same across realid as well.
+		SendAddonMessage(DBMPrefix .. "-" .. prefix, msg, "GUILD")--Even guild syncs send realm so we can keep antispam the same across realid as well.
 	end
 	if self.Options.EnableWBSharing and not noBNet then
 		local _, numFriendsOnline = GetNumFriends()
 		for i = 1, numFriendsOnline do
-			local sameRealm = true
 			local name, _, _, _, isOnline = GetFriendInfo(i)
 			if name and isOnline then
-				SendAddonMessage(DBMPrefix .. "-" .. prefix, msg, "WHISPER", name) --Just send users realm for pull, so we can eliminate connectedServers checks on sync handler
+				SendAddonMessage(DBMPrefix .. "-" .. prefix, msg, "WHISPER", name)--Just send users realm for pull, so we can eliminate connectedServers checks on sync handler
 			end
 		end
 	end
@@ -711,9 +667,9 @@ local function strFromTime(time)
 	if time < 60 then
 		return L.TIMER_FORMAT_SECS:format(time)
 	elseif time % 60 == 0 then
-		return L.TIMER_FORMAT_MINS:format(time / 60)
+		return L.TIMER_FORMAT_MINS:format(time/60)
 	else
-		return L.TIMER_FORMAT:format(time / 60, time % 60)
+		return L.TIMER_FORMAT:format(time/60, time % 60)
 	end
 end
 
@@ -732,7 +688,7 @@ do
 
 	function pformat(fstr, ...)
 		local ok, str = pcall(format, fstr, ...)
-		return ok and str or fstr:gsub("(%%+)([^%%%s<]+)", replace):gsub("%%%%", "%%")
+		return ok and str or fstr:gsub("(%%+)([^%%%s%)<]+)", replace):gsub("%%%%", "%%")
 	end
 end
 
@@ -758,24 +714,20 @@ end
 --------------
 do
 	local registeredEvents = {}
-	local registeredSpellIds = {}
-	local unfilteredCLEUEvents = {}
-	local registeredUnitEventIds = {}
-	local argsMT = { __index = {} }
+	local scopes = {"permanent", "combat", "temporary"}
+	local argsMT = {__index = {}}
 	local args = setmetatable({}, argsMT)
 
 	function argsMT.__index:IsSpellID(...)
-		return tIndexOf({ ... }, args.spellId) ~= nil
+		return DBM:tIndexOf({...}, args.spellId) ~= nil
 	end
 
 	function argsMT.__index:IsPlayer()
-		return bband(args.destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and
-			bband(args.destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0
+		return bband(args.destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and bband(args.destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0
 	end
 
 	function argsMT.__index:IsPlayerSource()
-		return bband(args.sourceFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and
-			bband(args.sourceFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0
+		return bband(args.sourceFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and bband(args.sourceFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0
 	end
 
 	function argsMT.__index:IsNPC()
@@ -814,359 +766,179 @@ do
 		return DBM:GetCIDFromGUID(self.destGUID)
 	end
 
-	local function handleEvent(self, event, ...)
-		local isUnitEvent = event:sub(0, 5) == "UNIT_" and event ~= "UNIT_DIED" and event ~= "UNIT_DESTROYED"
-		if self == mainFrame and isUnitEvent then
-			-- UNIT_* events that come from mainFrame are _UNFILTERED variants and need their suffix
+	local function isCombatLogEvent(event)
+		local prefix = event:sub(1, 6)
+		return (prefix == "SPELL_" and event ~= "SPELL_NAME_UPDATE") or prefix == "RANGE_" or prefix == "SWING_"
+			or event == "UNIT_DIED" or event == "UNIT_DESTROYED" or event == "PARTY_KILL"
+			or event == "DAMAGE_SHIELD" or event == "DAMAGE_SHIELD_MISSED" or event == "DAMAGE_SPLIT"
+			or event == "ENVIRONMENTAL_DAMAGE" or event == "ENCHANT_APPLIED" or event == "ENCHANT_REMOVED"
+	end
+
+	local function eventSource(event)
+		if isCombatLogEvent(event) or event == "CHAT_MSG_RAID_BOSS_EMOTE_FILTERED" then return end
+		if event:sub(1, 5) == "UNIT_" then
+			if event:sub(-11) == "_UNFILTERED" then return mainFrame, event:sub(1, -12) end
+			return unitMainFrame, event
+		end
+		return mainFrame, event
+	end
+
+	local function refreshFilter(list)
+		local filter = {}
+		for _, listener in ipairs(list) do
+			for _, scope in ipairs(scopes) do
+				local keys = listener[scope]
+				if keys == true then
+					list.filter = nil
+					return
+				elseif keys then
+					for key in pairs(keys) do filter[key] = true end
+				end
+			end
+		end
+		list.filter = filter
+	end
+
+	local function register(mod, scope, spec)
+		local event, tokens = spec:match("^%s*(%S+)%s*(.*)")
+		if not event then return end
+		local list = registeredEvents[event]
+		if not list then
+			local frame, name = eventSource(event)
+			if name == "PLAYER_TALENT_UPDATE_EX" then
+				frame:RegisterCustomEvent(name)
+			elseif frame then
+				frame:RegisterEvent(name)
+			end
+			list = {}
+			registeredEvents[event] = list
+		end
+		local listener = list[mod]
+		if not listener then
+			listener = {mod = mod}
+			list[mod] = listener
+			list[#list + 1] = listener
+		end
+		if listener[scope] == true then return end
+		if tokens == "" then
+			listener[scope] = true
+		else
+			local keys = listener[scope] or {}
+			local combatLog = isCombatLogEvent(event)
+			for token in tokens:gmatch("%S+") do
+				if not combatLog then
+					keys[token] = true
+				elseif tonumber(token) then
+					keys[tonumber(token)] = true
+				end
+			end
+			listener[scope] = keys
+		end
+		refreshFilter(list)
+	end
+
+	local function unregister(mod, scope, event)
+		local list = registeredEvents[event]
+		local listener = list and list[mod]
+		if not listener or not listener[scope] then return end
+		listener[scope] = nil
+		if not listener.permanent and not listener.combat and not listener.temporary then
+			if #list == 1 then
+				registeredEvents[event] = nil
+				local frame, name = eventSource(event)
+				if name == "PLAYER_TALENT_UPDATE_EX" then
+					frame:UnregisterCustomEvent(name)
+				elseif frame then
+					frame:UnregisterEvent(name)
+				end
+				return
+			end
+			local remaining = {}
+			for _, other in ipairs(list) do
+				if other ~= listener then
+					remaining[#remaining + 1] = other
+					remaining[other.mod] = other
+				end
+			end
+			list = remaining
+			registeredEvents[event] = list
+		end
+		refreshFilter(list)
+	end
+
+	local function matches(filter, key)
+		return filter == true or (filter and filter[key])
+	end
+
+	local function dispatch(list, event, key, ...)
+		for i = 1, #list do
+			local entry = list[i]
+			if matches(entry.permanent, key) or matches(entry.combat, key) or matches(entry.temporary, key) then
+				local mod = entry.mod
+				local handler, zones = mod[event], mod.zones
+				if handler and (not zones or zones[LastInstanceMapID] or zones[LastInstanceZoneName])
+					and private.MatchesDungeonMode(mod)
+					and not (mod.isTrashMod and not mod.isTrashModBossFightAllowed and #inCombat > 0) then
+					handler(mod, ...)
+				end
+			end
+		end
+	end
+
+	local function handleEvent(frame, event, ...)
+		if not dbmIsEnabled then return end
+		if frame == mainFrame and event:sub(1, 5) == "UNIT_" then
 			event = event .. "_UNFILTERED"
-			isUnitEvent = false -- not actually a real unit id for this function...
 		end
-		if not registeredEvents[event] or not dbmIsEnabled then return end
-		for _, v in ipairs(registeredEvents[event]) do
-			local zones = v.zones
-			local handler = v[event]
-			local modEvents = v.registeredUnitEvents
-			if isUnitEvent --[[and v.id == DBM.currentModId]] then -- Me and Kader initially coded a current mod check to save some CPU but noticed it would not work with RegisterEvents (to be listened out of modCombat) since currentModId is being set on StartCombat
-				-- Workaround for retail-like mod:RegisterEvents("UNIT_SPELLCAST_START boss1"). Check if we have valid units registered and filter out everything else.
-				-- v is mod here... so we check registered mods for registered events with registered uIds (v.registeredUnitEvents[event]).
-				-- then we check if we have our unit (args) in the table ... self.registeredUnitEvents[event] = args which is defined below
-				if modEvents and modEvents[event] and not checkEntry(modEvents[event], ...) then return end
-			end
-
-			if handler and (not zones or zones[LastInstanceMapID] or zones[LastInstanceZoneName]) and
-				not (not v.isTrashModBossFightAllowed and v.isTrashMod and #inCombat > 0) then
-				handler(v, ...)
-			end
+		local list = registeredEvents[event]
+		local key = ...
+		if list and (not list.filter or list.filter[key]) then
+			dispatch(list, event, key, ...)
 		end
 	end
 
-	local registerUnitEvent, unregisterUnitEvent, registerSpellId, unregisterSpellId, registerCLEUEvent, unregisterCLEUEvent
-	do
-		function registerUnitEvent(mod, event, uIds)
-			-- Since RegisterUnitEvent does not exist in WotLK, Unit Events will be registered only once in a dedicated frame, to avoid mainFrame logic in handleEvents.
-			-- mod.RegisteredUnitEvents will also be saved differently, in a table of the Event with each uID in the value pair instead of event..uId strings.
-			-- Register valid units for retail-like mod:RegisterEvents("UNIT_SPELLCAST_START boss1")
-			mod.registeredUnitEvents = mod.registeredUnitEvents or {}
-			if next(uIds) then
-				registeredUnitEventIds[event] = (registeredUnitEventIds[event] or 0) + 1
-				mod.registeredUnitEvents[event] = uIds
-			end
-			unitMainFrame:RegisterEvent(event)
-		end
-
-		function unregisterUnitEvent(mod, event, ...)
-			for i = 1, select("#", ...) do
-				local uId = select(i, ...)
-				if not uId then break end
-				local refs = (registeredUnitEventIds[event] or 1) - 1
-				registeredUnitEventIds[event] = refs
-				if refs <= 0 then
-					registeredUnitEventIds[event] = nil
-					if unitMainFrame then
-						unitMainFrame:UnregisterEvent(event)
-					end
-				end
-				if mod.registeredUnitEvents and mod.registeredUnitEvents[event] then
-					for k, v in ipairs(mod.registeredUnitEvents[event]) do
-						if v == uId then
-							tremove(mod.registeredUnitEvents[event], k)
-							break
-						end
-					end
-					-- Remove empty tables
-					if #mod.registeredUnitEvents[event] <= 0 then
-						mod.registeredUnitEvents[event] = nil
-					end
-					if #mod.registeredUnitEvents <= 0 then
-						mod.registeredUnitEvents = nil
-					end
-				end
-			end
-			for i = #registeredEvents[event], 1, -1 do
-				if registeredEvents[event][i] == mod then
-					tremove(registeredEvents[event], i)
-				end
-			end
-			if #registeredEvents[event] == 0 then
-				registeredEvents[event] = nil
-			end
-		end
-
-		function registerSpellId(event, spellId)
-			if type(spellId) == "string" then --Something is screwed up, like SPELL_AURA_APPLIED DOSE
-				DBM:AddMsg("DBM RegisterEvents Error: " .. spellId .. " is not a number!")
-				return
-			end
-			if spellId and not DBM:GetSpellInfo(spellId) then
-				DBM:AddMsg("DBM RegisterEvents Error: " .. spellId .. " spell id does not exist!")
-				return
-			end
-			if not registeredSpellIds[event] then
-				registeredSpellIds[event] = {}
-			end
-			if spellId and event then
-				registeredSpellIds[event][spellId] = (registeredSpellIds[event][spellId] or 0) + 1
-			else
-				DBM:AddMsg((
-					"DBM core 844 event or spellid is nil ->" .. ((spellId and "s ") or "nil") .. (("  ->" .. event and "e ") or "nil")
-				))
-			end
-		end
-
-		function unregisterSpellId(event, spellId)
-			if not registeredSpellIds[event] then return end
-			if spellId and not DBM:GetSpellInfo(spellId) then
-				DBM:AddMsg("DBM unregisterSpellId Error: " .. spellId .. " spell id does not exist!")
-				return
-			end
-			local refs = (registeredSpellIds[event][spellId] or 1) - 1
-			if not event or not spellId or (not registeredSpellIds[event] and not registeredSpellIds[event][spellId]) then return end
-			registeredSpellIds[event][spellId] = refs
-			if refs <= 0 then
-				registeredSpellIds[event][spellId] = nil
-			end
-		end
-
-		--There are 2 tables. unfilteredCLEUEvents and registeredSpellIds table.
-		--unfilteredCLEUEvents saves UNFILTERED cleu event count. this is count table to prevent bad unregister.
-		--registeredSpellIds tables filtered table. this saves event and spell ids. works smiliar with unfilteredCLEUEvents table.
-		function registerCLEUEvent(mod, event)
-			local argTable = { strsplit(" ", event) }
-			-- filtered cleu event. save information in registeredSpellIds table.
-			if #argTable > 1 then
-				event = argTable[1]
-				for i = 2, #argTable do
-					registerSpellId(event, tonumber(argTable[i]))
-				end
-				-- no args. works as unfiltered. save information in unfilteredCLEUEvents table.
-			else
-				unfilteredCLEUEvents[event] = (unfilteredCLEUEvents[event] or 0) + 1
-			end
-			registeredEvents[event] = registeredEvents[event] or {}
-			tinsert(registeredEvents[event], mod)
-		end
-
-		function unregisterCLEUEvent(mod, event)
-			local argTable = { strsplit(" ", event) }
-			local eventCleared = false
-			-- filtered cleu event. save information in registeredSpellIds table.
-			if #argTable > 1 then
-				event = argTable[1]
-				for i = 2, #argTable do
-					unregisterSpellId(event, tonumber(argTable[i]))
-				end
-				local remainingSpellIdCount = 0
-				if registeredSpellIds[event] then
-					for _, _ in pairs(registeredSpellIds[event]) do
-						remainingSpellIdCount = remainingSpellIdCount + 1
-					end
-				end
-				if remainingSpellIdCount == 0 then
-					registeredSpellIds[event] = nil
-					-- if unfilteredCLEUEvents and registeredSpellIds do not exists, clear registeredEvents.
-					if not unfilteredCLEUEvents[event] then
-						eventCleared = true
-					end
-				end
-				-- no args. works as unfiltered. save information in unfilteredCLEUEvents table.
-			else
-				local refs = (unfilteredCLEUEvents[event] or 1) - 1
-				unfilteredCLEUEvents[event] = refs
-				if refs <= 0 then
-					unfilteredCLEUEvents[event] = nil
-					-- if unfilteredCLEUEvents and registeredSpellIds do not exists, clear registeredEvents.
-					if not registeredSpellIds[event] then
-						eventCleared = true
-					end
-				end
-			end
-			for i = #registeredEvents[event], 1, -1 do
-				if registeredEvents[event][i] == mod then
-					registeredEvents[event][i] = {}
-					break
-				end
-			end
-			if eventCleared then
-				registeredEvents[event] = nil
-			end
-		end
-	end
-
-	-- UNIT_* events are special: they can take 'parameters' like this: "UNIT_HEALTH boss1 boss2" which only trigger the event for the given unit ids
 	function DBM:RegisterEvents(...)
-		for i = 1, select("#", ...) do
-			local event = select(i, ...)
-			-- spell events with special care.
-			if event:sub(0, 6) == "SPELL_" and event ~= "SPELL_NAME_UPDATE" or event:sub(0, 6) == "RANGE_" or
-				event:sub(0, 6) == "SWING_" or event == "UNIT_DIED" or event == "UNIT_DESTROYED" or event == "PARTY_KILL" then
-				registerCLEUEvent(self, event)
-			else
-				local eventWithArgs = event
-				if event:sub(0, 5) == "UNIT_" then
-					local uIds = { strsplit(" ", event) }
-					event = tremove(uIds, 1)
-					if event:sub(-11) == "_UNFILTERED" then
-						-- we really want *all* unit ids
-						mainFrame:RegisterEvent(event:sub(0, -12))
-					else
-						registerUnitEvent(self, event, uIds)
-					end
-					-- spell events with filter
-				else
-					-- normal events
-					mainFrame:RegisterEvent(event)
-				end
-				registeredEvents[eventWithArgs] = registeredEvents[eventWithArgs] or {}
-				tinsert(registeredEvents[eventWithArgs], self)
-				if event ~= eventWithArgs then
-					registeredEvents[event] = registeredEvents[event] or {}
-					tinsert(registeredEvents[event], self)
-				end
-			end
-		end
+		for i = 1, select("#", ...) do register(self, "permanent", select(i, ...)) end
 	end
 
-	local function unregisterUEvent(mod, event)
-		if event:sub(0, 5) == "UNIT_" and event ~= "UNIT_DIED" and event ~= "UNIT_DESTROYED" then
-			local eventName, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8 = strsplit(" ", event)
-			if eventName:sub(eventName:len() - 10) == "_UNFILTERED" then
-				mainFrame:UnregisterEvent(eventName:sub(0, -12))
-			else
-				unregisterUnitEvent(mod, eventName, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8)
-			end
-		end
-	end
-
-	local function findRealEvent(t, val)
-		for _, v in ipairs(t) do
-			local event = strsplit(" ", v)
-			if event == val then
-				return v
-			end
-		end
+	function private.RegisterCombatEvents(mod)
+		for _, spec in ipairs(mod.inCombatOnlyEvents) do register(mod, "combat", spec) end
 	end
 
 	function DBM:UnregisterInCombatEvents(srmOnly, srmIncluded)
-		for event, mods in pairs(registeredEvents) do
-			if srmOnly then
-				local i = 1
-				while mods[i] do
-					if mods[i] == self and event == "SPELL_AURA_REMOVED" then
-						local findEvent = findRealEvent(self.inCombatOnlyEvents, "SPELL_AURA_REMOVED")
-						if findEvent then
-							unregisterCLEUEvent(self, findEvent)
-							break
-						end
-					end
-					i = i + 1
-				end
-			elseif (event:sub(0, 6) == "SPELL_" and event ~= "SPELL_NAME_UPDATE" or event:sub(0, 6) == "RANGE_") then
-				local i = 1
-				while mods[i] do
-					if mods[i] == self and (srmIncluded or event ~= "SPELL_AURA_REMOVED") then
-						local findEvent = findRealEvent(self.inCombatOnlyEvents, event)
-						if findEvent then
-							unregisterCLEUEvent(self, findEvent)
-							break
-						end
-					end
-					i = i + 1
-				end
-			else
-				local match = false
-				for i = #mods, 1, -1 do
-					if mods[i] == self and checkEntry(self.inCombatOnlyEvents, event) then
-						tremove(mods, i)
-						match = true
-					end
-				end
-				if #mods == 0 or
-					(
-						match and event:sub(0, 5) == "UNIT_" and event:sub(0, -10) ~= "_UNFILTERED" and event ~= "UNIT_DIED" and
-						event ~= "UNIT_DESTROYED") then -- unit events have their own reference count
-					unregisterUEvent(self, event)
-				end
-				if #mods == 0 then
-					registeredEvents[event] = nil
-				end
-			end
+		if srmOnly then
+			unregister(self, "combat", "SPELL_AURA_REMOVED")
+			return
+		end
+		for _, spec in ipairs(self.inCombatOnlyEvents or {}) do
+			local event = spec:match("%S+")
+			if srmIncluded or event ~= "SPELL_AURA_REMOVED" then unregister(self, "combat", event) end
 		end
 	end
 
 	function DBM:RegisterShortTermEvents(...)
-		DBM:Debug("RegisterShortTermEvents fired", 2)
-		local _shortTermRegisterEvents = { ... }
-		for k, v in pairs(_shortTermRegisterEvents) do
-			if v:sub(0, 5) == "UNIT_" and v:sub(v:len() - 10) ~= "_UNFILTERED" and not v:find(" ") and v ~= "UNIT_DIED" and
-				v ~= "UNIT_DESTROYED" then
-				-- legacy event, oh noes
-				_shortTermRegisterEvents[k] = v --[[ .. " boss1 boss2 boss3 boss4 boss5 target focus"]]
-				-- don't preassign units if the event does not state them. LK Ice Spheres scanner requires listening to the entire raid units
-			end
-		end
+		local events = self.shortTermRegisterEvents or {}
+		self.shortTermRegisterEvents = events
 		self.shortTermEventsRegistered = 1
-		self:RegisterEvents(unpack(_shortTermRegisterEvents))
-		-- Fix so we can register multiple short term events. Use at your own risk, as unsucribing will cause
-		-- all short term events to unregister.
-		if not self.shortTermRegisterEvents then
-			self.shortTermRegisterEvents = {}
-		end
-		for k, v in pairs(_shortTermRegisterEvents) do
-			if #self.shortTermRegisterEvents ~= 0 then
-				if not checkEntry(self.shortTermRegisterEvents, v) then -- check to prevent event duplication
-					tinsert(self.shortTermRegisterEvents, v) -- use tinsert instead to achieve numeric order for checkEntry ipairs to work
-				end
-			else
-				self.shortTermRegisterEvents[k] = v
+		for i = 1, select("#", ...) do
+			local spec = select(i, ...)
+			local event = spec:match("%S+")
+			if event then
+				register(self, "temporary", spec)
+				events[event] = true
 			end
 		end
-		-- End fix
 	end
 
 	function DBM:UnregisterShortTermEvents()
-		DBM:Debug("UnregisterShortTermEvents fired", 2)
-		if self.shortTermRegisterEvents then
-			DBM:Debug("UnregisterShortTermEvents found registered shortTermRegisterEvents", 2)
-			for event, mods in pairs(registeredEvents) do
-				if event:sub(0, 6) == "SPELL_" or event:sub(0, 6) == "RANGE_" then
-					local i = 1
-					while mods[i] do
-						if mods[i] == self then
-							local findEvent = findRealEvent(self.shortTermRegisterEvents, event)
-							if findEvent then
-								unregisterCLEUEvent(self, findEvent)
-								break
-							end
-						end
-						i = i + 1
-					end
-				else
-					local match = false
-					for i = #mods, 1, -1 do
-						if mods[i] == self then
-							local findEvent = findRealEvent(self.shortTermRegisterEvents, event)
-							if findEvent then
-								tremove(mods, i)
-								match = true
-							end
-						end
-					end
-					if #mods == 0 or
-						(
-							match and event:sub(0, 5) == "UNIT_" and event:sub(0, -10) ~= "_UNFILTERED" and event ~= "UNIT_DIED" and
-							event ~= "UNIT_DESTROYED") then
-						unregisterUEvent(self, event)
-						DBM:Debug("unregisterUEvent for unit event " .. event .. " unregistered", 3)
-					end
-					if #mods == 0 then
-						registeredEvents[event] = nil
-						DBM:Debug("registeredEvents for event " .. event .. " nilled", 3)
-					end
-				end
-			end
-			self.shortTermEventsRegistered = nil
-			self.shortTermRegisterEvents = nil
-		end
+		if not self.shortTermRegisterEvents then return end
+		for event in pairs(self.shortTermRegisterEvents) do unregister(self, "temporary", event) end
+		self.shortTermRegisterEvents = nil
+		self.shortTermEventsRegistered = nil
+	end
+
+	function private.UnregisterEvent(mod, event)
+		unregister(mod, "permanent", event)
 	end
 
 	DBM:RegisterEvents("ADDON_LOADED")
@@ -1196,22 +968,14 @@ do
 		SPELL_LEECH = true,
 		SPELL_CAST_FAILED = true
 	}
-	function DBM:COMBAT_LOG_EVENT_UNFILTERED(timestamp, event, sourceGUID, sourceName, sourceFlags, destGUID, destName,
-											 destFlags, extraArg1, extraArg2, extraArg3, extraArg4, extraArg5, extraArg6,
-											 extraArg7, extraArg8, extraArg9, extraArg10, extraArg11, extraArg12)
-		if not registeredEvents[event] then return end
-		local eventSub6 = event:sub(0, 6)
-		if (eventSub6 == "SPELL_" or eventSub6 == "RANGE_") --[[and not unfilteredCLEUEvents[event]--]] and
-			registeredSpellIds[event] then -- why is unfilteredCLEUEvents event count even needed here? Just broke the function altogether
-			if not registeredSpellIds[event][extraArg1] then return end
-		end
+	function DBM:COMBAT_LOG_EVENT_UNFILTERED(timestamp, event, sourceGUID, sourceName, sourceFlags, destGUID, destName, destFlags, extraArg1, extraArg2, extraArg3, extraArg4, extraArg5, extraArg6, extraArg7, extraArg8, extraArg9, extraArg10, extraArg11, extraArg12)
+		local list = registeredEvents[event]
+		if not dbmIsEnabled or not list or (list.filter and not list.filter[extraArg1]) then return end
+		local eventSub6 = event:sub(1, 6)
 		-- process some high volume events without building the whole table which is somewhat faster
 		-- this prevents work-around with mods that used to have their own event handler to prevent this overhead
 		if noArgTableEvents[event] then
-			return handleEvent(nil, event, sourceGUID, sourceName, sourceFlags, destGUID, destName, destFlags, extraArg1,
-				extraArg2, extraArg3, extraArg4, extraArg5, extraArg6, extraArg7, extraArg8, extraArg9, extraArg10,
-				extraArg11,
-				extraArg12)
+			return dispatch(list, event, extraArg1, sourceGUID, sourceName, sourceFlags, destGUID, destName, destFlags, extraArg1, extraArg2, extraArg3, extraArg4, extraArg5, extraArg6, extraArg7, extraArg8, extraArg9, extraArg10, extraArg11, extraArg12)
 		else
 			twipe(args)
 			args.timestamp = timestamp
@@ -1225,8 +989,7 @@ do
 			-- taken from Blizzard_CombatLog.lua
 			if eventSub6 == "SPELL_" then
 				args.spellId, args.spellName, args.spellSchool = extraArg1, extraArg2, extraArg3
-				if event == "SPELL_AURA_APPLIED" or event == "SPELL_AURA_REFRESH" or event == "SPELL_AURA_REMOVED" or
-					event == "SPELL_AURA_BROKEN" then
+				if event == "SPELL_AURA_APPLIED" or event == "SPELL_AURA_REFRESH" or event == "SPELL_AURA_REMOVED" or event == "SPELL_AURA_BROKEN" then
 					args.auraType = extraArg4
 					if not args.sourceName then
 						args.sourceName = args.destName
@@ -1248,36 +1011,26 @@ do
 				elseif event == "SPELL_EXTRA_ATTACKS" then
 					args.amount = extraArg4
 				elseif event == "SPELL_DISPEL" or event == "SPELL_STOLEN" or event == "SPELL_AURA_BROKEN_SPELL" then
-					args.extraSpellId, args.extraSpellName, args.extraSpellSchool, args.auraType = extraArg4, extraArg5,
-						extraArg6,
-						extraArg7
+					args.extraSpellId, args.extraSpellName, args.extraSpellSchool, args.auraType = extraArg4, extraArg5, extraArg6, extraArg7
 				end
 			elseif event == "DAMAGE_SHIELD" or event == "DAMAGE_SPLIT" then
-				args.spellId, args.spellName, args.spellSchool, args.amount, args.overkill, args.school, args.resisted, args.blocked
-				, args.absorbed, args.critical, args.glancing, args.crushing = extraArg1, extraArg2, extraArg3, extraArg4,
-					extraArg5
-					, extraArg6, extraArg7, extraArg8, extraArg9, extraArg10, extraArg11, extraArg12
+				args.spellId, args.spellName, args.spellSchool, args.amount, args.overkill, args.school, args.resisted, args.blocked, args.absorbed, args.critical, args.glancing, args.crushing = extraArg1, extraArg2, extraArg3, extraArg4, extraArg5, extraArg6, extraArg7, extraArg8, extraArg9, extraArg10, extraArg11, extraArg12
 			elseif event == "DAMAGE_SHIELD_MISSED" then
-				args.spellId, args.spellName, args.spellSchool, args.missType = extraArg1, extraArg2, extraArg3,
-					extraArg4
+				args.spellId, args.spellName, args.spellSchool, args.missType = extraArg1, extraArg2, extraArg3, extraArg4
 			elseif event == "ENCHANT_APPLIED" or event == "ENCHANT_REMOVED" then
-				args.spellName, args.itemId, args.itemName = extraArg1, extraArg2, extraArg3
+				args.spellName,	args.itemId, args.itemName = extraArg1, extraArg2, extraArg3
 			elseif event == "UNIT_DIED" or event == "UNIT_DESTROYED" then
 				args.sourceName = args.destName
 				args.sourceGUID = args.destGUID
 				args.sourceFlags = args.destFlags
 			elseif event == "ENVIRONMENTAL_DAMAGE" then
-				args.environmentalType, args.amount, args.overkill, args.school, args.resisted, args.blocked, args.absorbed,
-				args.critical, args.glancing, args.crushing = extraArg1, extraArg2, extraArg3, extraArg4, extraArg5,
-					extraArg6,
-					extraArg7, extraArg8, extraArg9, extraArg10
-				args.spellName = _G["ACTION_" .. event .. "_" .. args.environmentalType]
+				args.environmentalType, args.amount, args.overkill, args.school, args.resisted, args.blocked, args.absorbed, args.critical, args.glancing, args.crushing = extraArg1, extraArg2, extraArg3, extraArg4, extraArg5, extraArg6, extraArg7, extraArg8, extraArg9, extraArg10
+				args.spellName = _G["ACTION_"..event.."_"..args.environmentalType]
 				args.spellSchool = args.school
 			end
-			return handleEvent(nil, event, args)
+			return dispatch(list, event, extraArg1, args)
 		end
 	end
-
 	unitMainFrame:SetScript("OnEvent", handleEvent)
 	mainFrame:SetScript("OnEvent", handleEvent)
 end
@@ -1293,7 +1046,7 @@ do
 		--Check if voice pack missing
 		local activeVP = self.Options.ChosenVoicePack2
 		if activeVP ~= "None" then
-			if not self.VoiceVersions[activeVP] or (self.VoiceVersions[activeVP] and self.VoiceVersions[activeVP] == 0) then --A voice pack is selected that does not belong
+			if not self.VoiceVersions[activeVP] or (self.VoiceVersions[activeVP] and self.VoiceVersions[activeVP] == 0) then--A voice pack is selected that does not belong
 				voiceSessionDisabled = true
 				--Since VEM is now bundled, users may elect to disable it by simply disabling the module
 				--let's not nag them, only remind for 3rd party because then we know user installed it themselves
@@ -1344,14 +1097,12 @@ do
 			local remaining = timer - elapsed
 			if remaining > 0 then
 				breakTimerStart(DBM, remaining, playerName)
-			else --It must have ended while we were offline, kill variable.
+			else--It must have ended while we were offline, kill variable.
 				self.Options.RestoreSettingBreakTimer = nil
 			end
 		end
-		if IsInGuild() then
-			SendAddonMessage("DBMv4-GH", "Hi!", "GUILD")
-		end
-		if not savedDifficulty or not difficultyText or not difficultyIndex then --prevent error if savedDifficulty or difficultyText is nil
+		sendGuildSync("DBMv4-GH", "Hi!")
+		if not savedDifficulty or not difficultyText or not difficultyIndex then--prevent error if savedDifficulty or difficultyText is nil
 			savedDifficulty, difficultyText, difficultyIndex, LastGroupSize = self:GetCurrentInstanceDifficulty()
 		end
 		DBM:Debug("Delayed functions finished", 3)
@@ -1368,6 +1119,7 @@ do
 
 	function DBM:ADDON_LOADED(modname)
 		if modname == "DBM-Core" and not isLoaded then
+			dbmToc = tonumber(GetAddOnMetadata("DBM-Core", "X-Min-Interface"))
 			isLoaded = true
 			for _, v in ipairs(onLoadCallbacks) do
 				xpcall(v, geterrorhandler())
@@ -1375,10 +1127,6 @@ do
 			onLoadCallbacks = nil
 			loadOptions(self)
 			DBT:LoadOptions("DBM")
-			-- DBT:LoadOptions("DBM")
-			-- if DBTST then
-			-- DBTST:LoadOptions("DBMST")
-			-- end
 			self.AddOns = {}
 			private:OnModuleLoad()
 			self.Arrow:LoadPosition()
@@ -1389,42 +1137,35 @@ do
 			if LibStub("LibDBIcon-1.0", true) then
 				LibStub("LibDBIcon-1.0"):Register("DBM", private.dataBroker, DBM_MinimapIcon)
 			end
-			self.Voices = { { text = "None", value = "None" }, } --Create voice table, with default "None" value
+			self.Voices = { {text = "None",value = "None"}, }--Create voice table, with default "None" value
 			self.VoiceVersions = {}
 			for i = 1, GetNumAddOns() do
 				local addonName, _, _, enabled = GetAddOnInfo(i)
 				if GetAddOnMetadata(i, "X-DBM-Mod") then
 					if enabled then
 						if checkEntry(bannedMods, addonName) then
-							AddMsg(self,
-								"The mod " ..
-								addonName ..
-								" is deprecated and will not be available. Please remove the folder " ..
-								addonName ..
-								" from your Interface" ..
-								(IsWindowsClient() and "\\" or "/") ..
-								"AddOns folder to get rid of this message. Check for an updated version of " ..
-								addonName .. " that is compatible with your game version.")
+							AddMsg(self, "The mod " .. addonName .. " is deprecated and will not be available. Please remove the folder " .. addonName .. " from your Interface" .. (IsWindowsClient() and "\\" or "/") .. "AddOns folder to get rid of this message. Check for an updated version of " .. addonName .. " that is compatible with your game version.")
 						else
+							local minToc = tonumber(GetAddOnMetadata(i, "X-Min-Interface") or 0)
+
 							tinsert(self.AddOns, {
-								sort         = tonumber(GetAddOnMetadata(i, "X-DBM-Mod-Sort") or math.huge) or math.huge,
-								type         = GetAddOnMetadata(i, "X-DBM-Mod-Type") or "OTHER",
-								category     = GetAddOnMetadata(i, "X-DBM-Mod-Category") or "Other",
-								statTypes    = GetAddOnMetadata(i, "X-DBM-StatTypes") or "",
-								name         = GetAddOnMetadata(i, "X-DBM-Mod-Name") or "",
-								zone         = { strsplit(",", GetAddOnMetadata(i, "X-DBM-Mod-LoadZone") or CL.UNKNOWN) },
-								mapId        = { strsplit(",", GetAddOnMetadata(i, "X-DBM-Mod-MapID") or "") },
-								subTabs      = GetAddOnMetadata(i, "X-DBM-Mod-SubCategoriesID") and
-									{ strsplit(",", GetAddOnMetadata(i, "X-DBM-Mod-SubCategoriesID")) } or
-									GetAddOnMetadata(i, "X-DBM-Mod-SubCategories") and
-									{ strsplit(",", GetAddOnMetadata(i, "X-DBM-Mod-SubCategories")) },
-								oneFormat    = tonumber(GetAddOnMetadata(i, "X-DBM-Mod-Has-Single-Format") or 0) == 1,
-								hasHeroic    = tonumber(GetAddOnMetadata(i, "X-DBM-Mod-Has-Heroic-Mode") or 1) == 1,
-								hasChallenge = tonumber(GetAddOnMetadata(i, "X-DBM-Mod-Has-Challenge-Mode") or 1) == 1,
-								noHeroic     = tonumber(GetAddOnMetadata(i, "X-DBM-Mod-No-Heroic") or 0) == 1,
-								noStatistics = tonumber(GetAddOnMetadata(i, "X-DBM-Mod-No-Statistics") or 0) == 1,
-								isWorldBoss  = tonumber(GetAddOnMetadata(i, "X-DBM-Mod-World-Boss") or 0) == 1,
-								modId        = addonName,
+								sort			= tonumber(GetAddOnMetadata(i, "X-DBM-Mod-Sort") or math.huge) or math.huge,
+								type			= GetAddOnMetadata(i, "X-DBM-Mod-Type") or "OTHER",
+								category		= GetAddOnMetadata(i, "X-DBM-Mod-Category") or "Other",
+								statTypes		= GetAddOnMetadata(i, "X-DBM-StatTypes") or "",
+								oldOptions		= tonumber(GetAddOnMetadata(i, "X-DBM-OldOptions") or 0) == 1,
+								name			= GetAddOnMetadata(i, "X-DBM-Mod-Name") or "",
+								zone			= {strsplit(",", GetAddOnMetadata(i, "X-DBM-Mod-LoadZone") or CL.UNKNOWN)},
+								mapId			= {strsplit(",", GetAddOnMetadata(i, "X-DBM-Mod-MapID") or "")},
+
+
+								subTabs			= GetAddOnMetadata(i, "X-DBM-Mod-SubCategoriesID") and {strsplit(",", GetAddOnMetadata(i, "X-DBM-Mod-SubCategoriesID"))} or GetAddOnMetadata(i, "X-DBM-Mod-SubCategories") and {strsplit(",", GetAddOnMetadata(i, "X-DBM-Mod-SubCategories"))},
+								noStatistics	= tonumber(GetAddOnMetadata(i, "X-DBM-Mod-No-Statistics") or 0) == 1,
+								isWorldBoss		= tonumber(GetAddOnMetadata(i, "X-DBM-Mod-World-Boss") or 0) == 1,
+								minRevision		= tonumber(GetAddOnMetadata(i, "X-DBM-Mod-MinCoreRevision") or 0),
+								minExpansion	= tonumber(GetAddOnMetadata(i, "X-DBM-Mod-MinExpansion") or 0),
+								minToc			= minToc,
+								modId			= addonName,
 							})
 							for k, _ in ipairs(self.AddOns[#self.AddOns].zone) do
 								self.AddOns[#self.AddOns].zone[k] = (self.AddOns[#self.AddOns].zone[k]):trim()
@@ -1443,64 +1184,38 @@ do
 									self.AddOns[#self.AddOns].subTabs[k] = (subTabs[k]):trim()
 								end
 							end
-							local addon = self.AddOns[#self.AddOns]
-							if addon.zone[1] == CL.UNKNOWN then
-								if addon.type == "RAID" and #addon.mapId == 1 and addon.name ~= "" then
-									addon.zone = { addon.name }
-								elseif addon.type == "PARTY" and addon.subTabs then
-									addon.zone = CopyTable(addon.subTabs)
-								end
-							end
 							if GetAddOnMetadata(i, "X-DBM-Mod-LoadCID") then
-								local idTable = { strsplit(",", GetAddOnMetadata(i, "X-DBM-Mod-LoadCID")) }
+								local idTable = {strsplit(",", GetAddOnMetadata(i, "X-DBM-Mod-LoadCID"))}
 								for j = 1, #idTable do
 									loadcIds[tonumber(idTable[j]) or ""] = addonName
 								end
 							end
 						end
 					else
-						disabledMods[#disabledMods + 1] = addonName
+						disabledMods[#disabledMods+1] = addonName
 					end
 				end
 				if GetAddOnMetadata(i, "X-DBM-Voice") and enabled then
 					if checkEntry(bannedMods, addonName) then
-						AddMsg(self,
-							"The mod " ..
-							addonName ..
-							" is deprecated and will not be available. Please remove the folder " ..
-							addonName ..
-							" from your Interface" ..
-							(IsWindowsClient() and "\\" or "/") ..
-							"AddOns folder to get rid of this message. Check for an updated version of " ..
-							addonName .. " that is compatible with your game version.")
+						AddMsg(self, "The mod " .. addonName .. " is deprecated and will not be available. Please remove the folder " .. addonName .. " from your Interface" .. (IsWindowsClient() and "\\" or "/") .. "AddOns folder to get rid of this message. Check for an updated version of " .. addonName .. " that is compatible with your game version.")
 					else
 						self:Schedule(0.01, function()
 							local voiceValue = GetAddOnMetadata(i, "X-DBM-Voice-ShortName")
 							local voiceVersion = tonumber(GetAddOnMetadata(i, "X-DBM-Voice-Version") or 0)
-							if voiceVersion > 0 then --Do not insert voice version 0 into THIS table. 0 should be used by voice packs that insert only countdown
-								tinsert(self.Voices,
-									{ text = GetAddOnMetadata(i, "X-DBM-Voice-Name"), value = voiceValue })
+							if voiceVersion > 0 then--Do not insert voice version 0 into THIS table. 0 should be used by voice packs that insert only countdown
+								tinsert(self.Voices, { text = GetAddOnMetadata(i, "X-DBM-Voice-Name"), value = voiceValue })
 							end
 							self.VoiceVersions[voiceValue] = voiceVersion
-							self:Schedule(10, self.CheckVoicePackVersion, self, voiceValue) --Still at 1 since the count sounds won't break any mods or affect filter. V2 if support countsound path
-							if GetAddOnMetadata(i, "X-DBM-Voice-HasCount") then --Supports adding countdown options, insert new countdown into table
-								DBM:AddCountSound(GetAddOnMetadata(i, "X-DBM-Voice-Name"), "VP:" .. voiceValue,
-									"Interface\\AddOns\\DBM-VP" .. voiceValue .. "\\count\\")
+							self:Schedule(10, self.CheckVoicePackVersion, self, voiceValue)--Still at 1 since the count sounds won't break any mods or affect filter. V2 if support countsound path
+							if GetAddOnMetadata(i, "X-DBM-Voice-HasCount") then--Supports adding countdown options, insert new countdown into table
+								DBM:AddCountSound(GetAddOnMetadata(i, "X-DBM-Voice-Name"), "VP:"..voiceValue, "Interface\\AddOns\\DBM-VP"..voiceValue.."\\count\\")
 							end
 						end)
 					end
 				end
 				if GetAddOnMetadata(i, "X-DBM-CountPack") and enabled ~= 0 then
 					if checkEntry(bannedMods, addonName) then
-						AddMsg(self,
-							"The mod " ..
-							addonName ..
-							" is deprecated and will not be available. Please remove the folder " ..
-							addonName ..
-							" from your Interface" ..
-							(IsWindowsClient() and "\\" or "/") ..
-							"AddOns folder to get rid of this message. Check for an updated version of " ..
-							addonName .. " that is compatible with your game version.")
+						AddMsg(self, "The mod " .. addonName .. " is deprecated and will not be available. Please remove the folder " .. addonName .. " from your Interface" .. (IsWindowsClient() and "\\" or "/") .. "AddOns folder to get rid of this message. Check for an updated version of " .. addonName .. " that is compatible with your game version.")
 					else
 						local loaded = LoadAddOn(addonName)
 						self:Schedule(0.01, function()
@@ -1509,23 +1224,14 @@ do
 							if loaded and insertFunction then
 								insertFunction()
 							else
-								self:Debug(
-									addonName .. " failed to load at time CountPack function " .. voiceGlobal .. "ran", 2)
+								self:Debug(addonName.." failed to load at time CountPack function "..voiceGlobal.."ran", 2)
 							end
 						end)
 					end
 				end
 				if GetAddOnMetadata(i, "X-DBM-VictoryPack") and enabled then
 					if checkEntry(bannedMods, addonName) then
-						AddMsg(self,
-							"The mod " ..
-							addonName ..
-							" is deprecated and will not be available. Please remove the folder " ..
-							addonName ..
-							" from your Interface" ..
-							(IsWindowsClient() and "\\" or "/") ..
-							"AddOns folder to get rid of this message. Check for an updated version of " ..
-							addonName .. " that is compatible with your game version.")
+						AddMsg(self, "The mod " .. addonName .. " is deprecated and will not be available. Please remove the folder " .. addonName .. " from your Interface" .. (IsWindowsClient() and "\\" or "/") .. "AddOns folder to get rid of this message. Check for an updated version of " .. addonName .. " that is compatible with your game version.")
 					else
 						local loaded = LoadAddOn(addonName)
 						self:Schedule(0.01, function()
@@ -1534,24 +1240,14 @@ do
 							if loaded and insertFunction then
 								insertFunction()
 							else
-								self:Debug(
-									addonName ..
-									" failed to load at time VictoryPack function " .. victoryGlobal .. " ran", 2)
+								self:Debug(addonName.." failed to load at time VictoryPack function "..victoryGlobal.." ran", 2)
 							end
 						end)
 					end
 				end
 				if GetAddOnMetadata(i, "X-DBM-DefeatPack") and enabled then
 					if checkEntry(bannedMods, addonName) then
-						AddMsg(self,
-							"The mod " ..
-							addonName ..
-							" is deprecated and will not be available. Please remove the folder " ..
-							addonName ..
-							" from your Interface" ..
-							(IsWindowsClient() and "\\" or "/") ..
-							"AddOns folder to get rid of this message. Check for an updated version of " ..
-							addonName .. " that is compatible with your game version.")
+						AddMsg(self, "The mod " .. addonName .. " is deprecated and will not be available. Please remove the folder " .. addonName .. " from your Interface" .. (IsWindowsClient() and "\\" or "/") .. "AddOns folder to get rid of this message. Check for an updated version of " .. addonName .. " that is compatible with your game version.")
 					else
 						local loaded = LoadAddOn(addonName)
 						self:Schedule(0.01, function()
@@ -1560,24 +1256,14 @@ do
 							if loaded and insertFunction then
 								insertFunction()
 							else
-								self:Debug(
-									addonName .. " failed to load at time DefeatPack function " .. defeatGlobal .. " ran",
-									2)
+								self:Debug(addonName.." failed to load at time DefeatPack function "..defeatGlobal.." ran", 2)
 							end
 						end)
 					end
 				end
 				if GetAddOnMetadata(i, "X-DBM-MusicPack") and enabled then
 					if checkEntry(bannedMods, addonName) then
-						AddMsg(self,
-							"The mod " ..
-							addonName ..
-							" is deprecated and will not be available. Please remove the folder " ..
-							addonName ..
-							" from your Interface" ..
-							(IsWindowsClient() and "\\" or "/") ..
-							"AddOns folder to get rid of this message. Check for an updated version of " ..
-							addonName .. " that is compatible with your game version.")
+						AddMsg(self, "The mod " .. addonName .. " is deprecated and will not be available. Please remove the folder " .. addonName .. " from your Interface" .. (IsWindowsClient() and "\\" or "/") .. "AddOns folder to get rid of this message. Check for an updated version of " .. addonName .. " that is compatible with your game version.")
 					else
 						local loaded = LoadAddOn(addonName)
 						self:Schedule(0.01, function()
@@ -1586,9 +1272,7 @@ do
 							if loaded and insertFunction then
 								insertFunction()
 							else
-								self:Debug(
-									addonName .. " failed to load at time MusicPack function " .. musicGlobal .. " ran",
-									2)
+								self:Debug(addonName.." failed to load at time MusicPack function "..musicGlobal.." ran", 2)
 							end
 						end)
 					end
@@ -1611,7 +1295,6 @@ do
 				"UNIT_HEALTH mouseover target focus player",
 				"CHAT_MSG_WHISPER",
 				"CHAT_MSG_BN_WHISPER",
-				"CHAT_MSG_RAID_WARNING",
 				"CHAT_MSG_MONSTER_YELL",
 				"CHAT_MSG_MONSTER_EMOTE",
 				"CHAT_MSG_MONSTER_SAY",
@@ -1629,13 +1312,8 @@ do
 				"PARTY_INVITE_REQUEST",
 				"LFG_PROPOSAL_SUCCEEDED",
 				"LFG_UPDATE",
-				"PLAYER_TALENT_UPDATE",
-				"ASMSG_CHALLENGE_MODE_INFO",
-				"ASMSG_CHALLENGE_MODE_MODIFIERS_OVERRIDE",
-				"ASMSG_CHALLENGE_MODE_AFFIX_INFO",
-				"ASMSG_CHALLENGE_MODE_CREATURE_KILLED"
+				"PLAYER_TALENT_UPDATE_EX"
 			)
-			self:ZONE_CHANGED_NEW_AREA()
 			self:RAID_ROSTER_UPDATE()
 			self:Schedule(1.5, function()
 				combatInitialized = true
@@ -1644,9 +1322,6 @@ do
 				healthCombatInitialized = true
 			end)
 			self:Schedule(10, runDelayedFunctions, self)
-			if DBM and TT then
-				TT:Initialize(true)
-			end
 		end
 	end
 end
@@ -1661,10 +1336,7 @@ do
 		if not callbacks[event] then return end
 		for _, v in ipairs(callbacks[event]) do
 			local ok, err = pcall(v, event, ...)
-			if not ok then
-				DBM:AddMsg(("Error while executing callback %s for event %s: %s"):format(tostring(v), tostring(event),
-					err))
-			end
+			if not ok then DBM:AddMsg(("Error while executing callback %s for event %s: %s"):format(tostring(v), tostring(event), err)) end
 		end
 	end
 
@@ -1700,9 +1372,7 @@ do
 			end
 			--> checking from the end to start and not stoping after found one result in case of a func being twice registered.
 			for i = #callbacks[event], 1, -1 do
-				if callbacks[event][i] == f then
-					tremove(callbacks[event], i)
-				end
+				if callbacks[event][i] == f then tremove (callbacks[event], i) end
 			end
 		else
 			callbacks[event] = nil
@@ -1742,11 +1412,7 @@ function DBM:CreateProfile(name)
 	self:AddDefaultOptions(DBM_AllSavedOptions[usedProfile], self.DefaultOptions)
 	self.Options = DBM_AllSavedOptions[usedProfile]
 	-- rearrange position
-	DBT:CreateProfile("DBM")
-	-- if DBTST then
-	-- DBTST:CreateProfile("DBMST")
-	-- end
-
+	DBT:LoadOptions("DBM")
 	self:RepositionFrames()
 	self:AddMsg(L.PROFILE_CREATED:format(name))
 end
@@ -1761,10 +1427,7 @@ function DBM:ApplyProfile(name)
 	self:AddDefaultOptions(DBM_AllSavedOptions[usedProfile], self.DefaultOptions)
 	self.Options = DBM_AllSavedOptions[usedProfile]
 	-- rearrange position
-	DBT:ApplyProfile("DBM")
-	-- if DBTST then
-	-- DBTST:ApplyProfile("DBMST")
-	-- end
+	DBT:LoadOptions("DBM")
 	self:RepositionFrames()
 	self:AddMsg(L.PROFILE_APPLIED:format(name))
 end
@@ -1782,9 +1445,6 @@ function DBM:CopyProfile(name)
 	self.Options = DBM_AllSavedOptions[usedProfile]
 	-- rearrange position
 	DBT:CopyProfile(name, "DBM", true)
-	-- if DBTST then
-	-- DBTST:CopyProfile(name, "DBMST", true)
-	-- end
 	self:RepositionFrames()
 	self:AddMsg(L.PROFILE_COPIED:format(name))
 end
@@ -1793,52 +1453,46 @@ function DBM:DeleteProfile(name)
 	if not name or not DBM_AllSavedOptions[name] then
 		self:AddMsg(L.PROFILE_DELETE_ERROR:format(name or CL.UNKNOWN))
 		return
-	elseif name == "Default" then -- Default profile cannot be deleted.
+	elseif name == "Default" then-- Default profile cannot be deleted.
 		self:AddMsg(L.PROFILE_CANNOT_DELETE)
 		return
 	end
 	--Delete
 	DBM_AllSavedOptions[name] = nil
-	if usedProfile == name then
-		usedProfile = "Default"
-		DBM_UsedProfile = usedProfile
-		self.Options = DBM_AllSavedOptions[usedProfile]
-	end
+	usedProfile = "Default"--Restore to default
+	DBM_UsedProfile = usedProfile
+	self.Options = DBM_AllSavedOptions[usedProfile]
 	if not self.Options then
 		-- the default profile got lost somehow (maybe WoW crashed and the saved variables file got corrupted)
 		self:CreateProfile("Default")
 	end
 	-- rearrange position
 	DBT:DeleteProfile(name, "DBM")
-	-- if DBTST then
-	-- DBTST:DeleteProfile(name, "DBMST")
-	-- end
-
 	self:RepositionFrames()
 	self:AddMsg(L.PROFILE_DELETED:format(name))
 end
 
 function DBM:RepositionFrames()
+	self:BuildVoiceCountdownCache()
+	self.KeyPlates:Refresh()
 	-- rearrange position
 	self:UpdateWarningOptions()
 	self:UpdateSpecialWarningOptions()
 	self.Arrow:LoadPosition()
-	if DBMRangeCheck then
-		DBMRangeCheck:ClearAllPoints()
-		DBMRangeCheck:SetPoint(self.Options.RangeFramePoint, UIParent, self.Options.RangeFramePoint,
-			self.Options.RangeFrameX,
-			self.Options.RangeFrameY)
+	local rangeCheck = _G["DBMRangeCheck"]
+	if rangeCheck then
+		rangeCheck:ClearAllPoints()
+		rangeCheck:SetPoint(self.Options.RangeFramePoint, UIParent, self.Options.RangeFramePoint, self.Options.RangeFrameX, self.Options.RangeFrameY)
 	end
-	if DBMRangeCheckRadar then
-		DBMRangeCheckRadar:ClearAllPoints()
-		DBMRangeCheckRadar:SetPoint(self.Options.RangeFrameRadarPoint, UIParent, self.Options.RangeFrameRadarPoint,
-			self.Options.RangeFrameRadarX, self.Options.RangeFrameRadarY)
+	local rangeCheckRadar = _G["DBMRangeCheckRadar"]
+	if rangeCheckRadar then
+		rangeCheckRadar:ClearAllPoints()
+		rangeCheckRadar:SetPoint(self.Options.RangeFrameRadarPoint, UIParent, self.Options.RangeFrameRadarPoint, self.Options.RangeFrameRadarX, self.Options.RangeFrameRadarY)
 	end
-	if DBMInfoFrame then
-		DBMInfoFrame:ClearAllPoints()
-		DBMInfoFrame:SetPoint(self.Options.InfoFramePoint, UIParent, self.Options.InfoFramePoint, self.Options
-			.InfoFrameX,
-			self.Options.InfoFrameY)
+	local infoFrame = _G["DBMInfoFrame"]
+	if infoFrame then
+		infoFrame:ClearAllPoints()
+		infoFrame:SetPoint(self.Options.InfoFramePoint, UIParent, self.Options.InfoFramePoint, self.Options.InfoFrameX, self.Options.InfoFrameY)
 	end
 end
 
@@ -1861,7 +1515,12 @@ do
 
 	function DBM:ShowVersions(notify)
 		local sortMe, outdatedUsers = {}, {}
+		local stable = isSirusRelease(self.DisplayVersion)
+		local latest = stable and self.ReleaseRevision or 0
 		for _, v in pairs(raid) do
+			if isSirusRelease(v.displayVersion) and v.version and v.version > latest then
+				latest = v.version
+			end
 			tinsert(sortMe, v)
 		end
 		tsort(sortMe, Sort)
@@ -1871,27 +1530,20 @@ do
 			local name = v.name
 			local playerColor = RAID_CLASS_COLORS[DBM:GetRaidClass(name)]
 			if playerColor then
-				name = ("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255, playerColor.g * 255,
-					playerColor.b * 255, name, 0.41 * 255, 0.8 * 255, 0.94 * 255)
+				name = ("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255, playerColor.g * 255, playerColor.b * 255, name, 0.41 * 255, 0.8 * 255, 0.94 * 255)
 			end
-			if v.displayVersion and not v.bwversion then --DBM, no BigWigs
+			if v.displayVersion and not v.bwversion then--DBM, no BigWigs
 				if self.Options.ShowAllVersions then
-					self:AddMsg(
-						L.VERSIONCHECK_ENTRY:format(name, L.DBM .. " " .. v.displayVersion, showRealDate(v.revision),
-							v.VPVersion or ""), false) --Only display VP version if not running two mods
+					self:AddMsg(L.VERSIONCHECK_ENTRY:format(name, L.DBM.." "..v.displayVersion, showRealDate(v.revision), v.VPVersion or ""), false)--Only display VP version if not running two mods
 				end
-				if notify and v.revision < self.ReleaseRevision then
-					DBM:Schedule(nreq * 10, SendChatMessage, chatPrefixShort .. L.YOUR_VERSION_OUTDATED, "WHISPER", nil,
-						v.name)
+				if notify and stable and isSirusRelease(v.displayVersion) and v.revision and v.revision < self.ReleaseRevision then
+					DBM:Schedule(nreq*10, SendChatMessage, chatPrefixShort..L.YOUR_VERSION_OUTDATED, "WHISPER", nil, v.name)
 					nreq = nreq + 1
 				end
-			elseif self.Options.ShowAllVersions and v.displayVersion and v.bwversion then --DBM & BigWigs
-				self:AddMsg(
-					L.VERSIONCHECK_ENTRY_TWO:format(name, L.DBM .. " " .. v.displayVersion, showRealDate(v.revision),
-						L.BIG_WIGS, bwVersionResponseString:format(v.bwversion)), false)
-			elseif self.Options.ShowAllVersions and not v.displayVersion and v.bwversion then --BigWigs, No DBM
-				self:AddMsg(
-					L.VERSIONCHECK_ENTRY:format(name, L.BIG_WIGS, bwVersionResponseString:format(v.bwversion), ""), false)
+			elseif self.Options.ShowAllVersions and v.displayVersion and v.bwversion then--DBM & BigWigs
+				self:AddMsg(L.VERSIONCHECK_ENTRY_TWO:format(name, L.DBM.." "..v.displayVersion, showRealDate(v.revision), L.BIG_WIGS, bwVersionResponseString:format(v.bwversion)), false)
+			elseif self.Options.ShowAllVersions and not v.displayVersion and v.bwversion then--BigWigs, No DBM
+				self:AddMsg(L.VERSIONCHECK_ENTRY:format(name, L.BIG_WIGS, bwVersionResponseString:format(v.bwversion), ""), false)
 			else
 				if self.Options.ShowAllVersions then
 					self:AddMsg(L.VERSIONCHECK_ENTRY_NO_DBM:format(name), false)
@@ -1908,16 +1560,14 @@ do
 			if not (sortMe[i].bwversion) then
 				NoBigwigs = NoBigwigs + 1
 			end
-			--Table sorting sorts dbm to top, bigwigs underneath. Highest version dbm always at top. so sortMe[1]
-			--This check compares all dbm version to highest RELEASE version in raid.
-			if sortMe[i].revision and (sortMe[i].revision < sortMe[1].version) or
-				sortMe[i].bwversion and (sortMe[i].bwversion < fakeBWVersion) then
+			local entry = sortMe[i]
+			local outdated = isSirusRelease(entry.displayVersion) and entry.revision and entry.revision < latest
+			if outdated or (entry.bwversion and entry.bwversion < fakeBWVersion) then
 				OldMod = OldMod + 1
 				local name = sortMe[i].name
 				local playerColor = RAID_CLASS_COLORS[DBM:GetRaidClass(name)]
 				if playerColor then
-					name = ("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255, playerColor.g * 255,
-						playerColor.b * 255, name, 0.41 * 255, 0.8 * 255, 0.94 * 255)
+					name = ("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255, playerColor.g * 255, playerColor.b * 255, name, 0.41 * 255, 0.8 * 255, 0.94 * 255)
 				end
 				tinsert(outdatedUsers, name)
 			end
@@ -1925,8 +1575,7 @@ do
 		local TotalUsers = #sortMe
 		self:AddMsg("---", false)
 		self:AddMsg(L.VERSIONCHECK_FOOTER:format(TotalUsers - NoDBM, TotalUsers - NoBigwigs), false)
-		self:AddMsg(L.VERSIONCHECK_OUTDATED:format(OldMod, #outdatedUsers > 0 and tconcat(outdatedUsers, ", ") or NONE),
-			false)
+		self:AddMsg(L.VERSIONCHECK_OUTDATED:format(OldMod, #outdatedUsers > 0 and tconcat(outdatedUsers, ", ") or NONE), false)
 	end
 end
 
@@ -1934,6 +1583,7 @@ end
 --  Pizza Timer  --
 -------------------
 do
+
 	local function loopTimer(time, text, broadcast, sender)
 		DBM:CreatePizzaTimer(time, text, broadcast, sender, true)
 	end
@@ -1948,19 +1598,21 @@ do
 			return
 		end
 		if sender and ignore[sender] then return end
-		-- text = text:sub(1, 16)
+--		text = text:sub(1, 16) -- I don't see any point in limiting text to 16 char string
 		text = text:gsub("%%t", UnitName("target") or "<no target>")
 		if time < 3 then
 			self:AddMsg(L.PIZZA_ERROR_USAGE)
 			return
 		end
 		DBT:CreateBar(time, text, "Interface\\Icons\\SPELL_HOLY_BORROWEDTIME")
+		fireEvent("DBM_TimerBegin", "DBMPizzaTimer", text, time, "Interface\\Icons\\SPELL_HOLY_BORROWEDTIME", "pizzatimer", nil, 0, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, true)
+		fireEvent("DBM_TimerStart", "DBMPizzaTimer", text, time, "Interface\\Icons\\SPELL_HOLY_BORROWEDTIME", "pizzatimer", nil, 0)
 		if broadcast and self:GetRaidRank() >= 1 then
 			sendSync("DBMv4-Pizza", ("%s\t%s"):format(time, text))
 		end
 		if sender then self:ShowPizzaInfo(text, sender) end
 		if loop then
-			self:Unschedule(loopTimer) --Only one loop timer supported at once doing this, but much cleaner this way
+			self:Unschedule(loopTimer)--Only one loop timer supported at once doing this, but much cleaner this way
 			self:Schedule(time, loopTimer, time, text, broadcast, sender)
 		end
 	end
@@ -1983,7 +1635,7 @@ do
 	local callOnLoad = {}
 	function DBM:LoadGUI()
 		if not dbmIsEnabled then
-			self:AddMsg(L.UPDATEREMINDER_DISABLE)
+			self:ForceDisableSpam()
 			return
 		end
 		if self.NewerVersion and showConstantReminder >= 1 then
@@ -1998,7 +1650,7 @@ do
 			local loaded, reason = LoadAddOn("DBM-GUI")
 			if not loaded then
 				if reason then
-					self:AddMsg(L.LOAD_GUI_ERROR:format(tostring(_G["ADDON_" .. reason or ""])))
+					self:AddMsg(L.LOAD_GUI_ERROR:format(tostring(_G["ADDON_"..reason or ""])))
 				else
 					self:AddMsg(L.LOAD_GUI_ERROR:format(CL.UNKNOWN))
 				end
@@ -2014,7 +1666,7 @@ do
 	end
 
 	function DBM:RegisterOnGuiLoadCallback(f, sort)
-		tinsert(callOnLoad, { f, sort or mhuge })
+		tinsert(callOnLoad, {f, sort or mhuge})
 	end
 end
 
@@ -2022,7 +1674,7 @@ end
 --  Raid/Party Handling and Unit ID Utilities  --
 -------------------------------------------------
 do
-	local bwVersionQueryString = "%d" --Only used here
+	local bwVersionQueryString = "%d"--Only used here
 	local inRaid = false
 
 	local raidGuids = {}
@@ -2035,7 +1687,7 @@ do
 				raid[playerName] = {}
 				raid[playerName].name = playerName
 				raid[playerName].shortname = playerName
-				raid[playerName].guid = UnitGUID("player")
+				raid[playerName].guid = UnitGUID("player") or ""
 				raid[playerName].rank = 0
 				raid[playerName].class = playerClass
 				raid[playerName].id = "player"
@@ -2045,26 +1697,32 @@ do
 				raid[playerName].displayVersion = DBM.DisplayVersion
 				raid[playerName].locale = GetLocale()
 				raid[playerName].enabledIcons = tostring(not DBM.Options.DontSetIcons)
-				if raid[playerName].guid then raidGuids[raid[playerName].guid] = playerName end
+				raidGuids[UnitGUID("player") or ""] = playerName
 			end
 		end, 6)
 	end)
 
 	local function updateAllRoster(self)
 		DBM:Debug("Updating roster", 3)
-		twipe(raidGuids)
 		if GetNumRaidMembers() >= 1 then
 			if not inRaid then
+				twipe(newerVersionPerson)--Wipe guild syncs on group join so we trigger a new out of date notice on raid join even if one triggered on login
 				inRaid = true
 				sendSync("DBMv4-Ver", "Hi!")
-				SendAddonMessage("BWVQ3", bwVersionQueryString:format(0), "RAID")
+				if dbmIsEnabled then
+					SendAddonMessage("BWVQ3", bwVersionQueryString:format(0), "RAID")
+				end
 				self:Schedule(2, DBM.RequestTimers, DBM)
 				fireEvent("raidJoin", playerName) -- backwards compatibility
 				fireEvent("DBM_raidJoin", playerName)
+				local bigWigs = _G["BigWigs"]
+				if bigWigs and bigWigs.db.profile.raidicon and not self.Options.DontSetIcons and self:GetRaidRank() > 0 then--Both DBM and bigwigs have raid icon marking turned on.
+					self:AddMsg(L.BIGWIGS_ICON_CONFLICT)--Warn that one of them should be turned off to prevent conflict (which they turn off is obviously up to raid leaders preference, dbm accepts either or turned off to stop this alert)
+				end
 			end
 			for i = 1, GetNumRaidMembers() do
 				local name, rank, subgroup, _, _, className = GetRaidRosterInfo(i)
-				if name and name ~= UNKNOWN then
+				if name and name ~= "" and name ~= UNKNOWN then
 					local id = "raid" .. i
 					local shortname = UnitName(id)
 					if (not raid[name]) and inRaid then
@@ -2082,12 +1740,16 @@ do
 					raid[name].guid = UnitGUID(id) or ""
 					raid[name].updated = true
 					if raid[name].guid ~= "" then raidGuids[raid[name].guid] = name end
+					if rank == 2 then
+						lastGroupLeader = name
+					end
 				end
 			end
-			--private.enableIcons = false
+			private.enableIcons = false
 			twipe(iconSeter)
 			for i, v in pairs(raid) do
 				if not v.updated then
+					raidGuids[v.guid] = nil
 					raid[i] = nil
 					removeEntry(newerVersionPerson, i)
 					fireEvent("raidLeave", i) -- backwards compatibility
@@ -2095,23 +1757,35 @@ do
 				else
 					v.updated = nil
 					if v.revision and v.rank > 0 and (v.enabledIcons or "") == "true" then
-						iconSeter[#iconSeter + 1] = v.revision .. " " .. v.name
+						iconSeter[#iconSeter + 1] = v.revision.." "..v.name
 					end
 				end
 			end
 			if #iconSeter > 0 then
 				tsort(iconSeter, function(a, b) return a > b end)
 				local elected = iconSeter[1]
-				if playerName == elected:sub(elected:find(" ") + 1) then
+				if playerName == elected:sub(elected:find(" ") + 1) then--Highest revision in raid, auto allow, period, even if out of date, you're revision in raid that has assist
 					private.enableIcons = true
+					DBM:Debug("You have been elected as primary icon setter for raid for having newest revision in raid that has assist/lead", 2)
+				end
+				--Initiate backups that at least have latest version, in case the main elect doesn't have icons enabled
+				for i = 2, 3 do--Allow top 3 revisions in raid to set icons, instead of just top one
+					local electedBackup = iconSeter[i]
+					if updateNotificationDisplayed == 0 and electedBackup and playerName == electedBackup:sub(elected:find(" ") + 1) then
+						private.enableIcons = true
+						DBM:Debug("You have been elected as one of 2 backup icon setters in raid that have assist/lead", 2)
+					end
 				end
 			end
 		elseif IsInGroup() then
 			if not inRaid then
 				-- joined a new party
+				twipe(newerVersionPerson)--Wipe guild syncs on group join so we trigger a new out of date notice on raid join even if one triggered on login
 				inRaid = true
 				sendSync("DBMv4-Ver", "Hi!")
-				SendAddonMessage("BWVQ3", bwVersionQueryString:format(0), "PARTY")
+				if dbmIsEnabled then
+					SendAddonMessage("BWVQ3", bwVersionQueryString:format(0), "PARTY")
+				end
 				fireEvent("partyJoin", playerName) -- backwards compatibility
 				fireEvent("DBM_partyJoin", playerName)
 			end
@@ -2120,33 +1794,32 @@ do
 				if (i == 0) then
 					id = "player"
 				else
-					id = "party" .. i
+					id = "party"..i
 				end
 				local name = GetUnitName(id, true)
-				if name and name ~= UNKNOWN then
+				if name and name ~= "" and name ~= UNKNOWN then
 					local shortname = UnitName(id)
 					local rank = UnitIsPartyLeader(id) and 2 or 0
-					local _, className = UnitClass(id)
-					if (not raid[name]) and inRaid then
-						fireEvent("partyJoin", name) -- backwards compatibility
+					if not raid[name] and inRaid then
+						fireEvent("partyJoin", name)
 						fireEvent("DBM_partyJoin", name)
 					end
-					raid[name] = raid[name] or {}
-					raid[name].name = name
-					raid[name].shortname = shortname
-					raid[name].guid = UnitGUID(id) or ""
-					raid[name].rank = rank
-					raid[name].class = className
-					raid[name].id = id
-					raid[name].groupId = i
-					raid[name].updated = true
-					if raid[name].guid ~= "" then raidGuids[raid[name].guid] = name end
+					local member = raid[name] or {}
+					raid[name] = member
+					member.name, member.shortname = name, shortname
+					member.rank, member.id, member.groupId = rank, id, i
+					member.class = select(2, UnitClass(id))
+					member.guid = UnitGUID(id) or ""
+					member.updated = true
+					if member.guid ~= "" then raidGuids[member.guid] = name end
+					if rank >= 1 then lastGroupLeader = name end
 				end
 			end
-			--private.enableIcons = false
+			private.enableIcons = false
 			twipe(iconSeter)
 			for k, v in pairs(raid) do
 				if not v.updated then
+					raidGuids[v.guid] = nil
 					raid[k] = nil
 					removeEntry(newerVersionPerson, k)
 					fireEvent("partyLeave", k) -- backwards compatibility
@@ -2154,7 +1827,7 @@ do
 				else
 					v.updated = nil
 					if v.revision and v.rank > 0 and (v.enabledIcons or "") == "true" then
-						iconSeter[#iconSeter + 1] = v.revision .. " " .. v.name
+						iconSeter[#iconSeter + 1] = v.revision.." "..v.name
 					end
 				end
 			end
@@ -2177,7 +1850,7 @@ do
 			raid[playerName] = {}
 			raid[playerName].name = playerName
 			raid[playerName].shortname = playerName
-			raid[playerName].guid = UnitGUID("player")
+			raid[playerName].guid = UnitGUID("player") or "" -- 2023/04/20: On Warmane, UnitGUID("player") can be nil
 			raid[playerName].rank = 0
 			raid[playerName].class = playerClass
 			raid[playerName].id = "player"
@@ -2186,7 +1859,8 @@ do
 			raid[playerName].version = DBM.ReleaseRevision
 			raid[playerName].displayVersion = DBM.DisplayVersion
 			raid[playerName].locale = GetLocale()
-			if raid[playerName].guid then raidGuids[raid[playerName].guid] = playerName end
+			raidGuids[UnitGUID("player") or ""] = playerName
+			lastGroupLeader = nil
 		end
 	end
 
@@ -2208,25 +1882,21 @@ do
 		end
 	end
 
-	function DBM:IsInRaid()
-		return inRaid
-	end
-
 	function DBM:GetNumGuildPlayersInZone() -- Classic/BCC only
 		if not IsInGroup() then return 1 end
 		local total = 0
 		local myGuild = GetGuildInfo("player")
 		if IsInRaid() then
 			for i = 1, GetNumGroupMembers() do
-				local unitGuild = GetGuildInfo("raid" .. i) --This api only works if unit is nearby, so don't even need to check location
+				local unitGuild = GetGuildInfo("raid"..i)--This api only works if unit is nearby, so don't even need to check location
 				if unitGuild and unitGuild == myGuild then
 					total = total + 1
 				end
 			end
 		else
-			total = 1                            --add player/self for "party" count
+			total = 1--add player/self for "party" count
 			for i = 1, GetNumSubgroupMembers() do
-				local unitGuild = GetGuildInfo("party" .. i) --This api only works if unit is nearby, so don't even need to check location
+				local unitGuild = GetGuildInfo("party"..i)--This api only works if unit is nearby, so don't even need to check location
 				if unitGuild and unitGuild == myGuild then
 					total = total + 1
 				end
@@ -2237,7 +1907,7 @@ do
 
 	function DBM:GetRaidRank(name)
 		name = name or playerName
-		if name == playerName then --If name is player, try to get actual rank. Because raid[name].rank sometimes seems returning 0 even player is promoted.
+		if name == playerName then--If name is player, try to get actual rank. Because raid[name].rank sometimes seems returning 0 even player is promoted.
 			return UnitIsPartyLeader("player") and 2 or UnitIsRaidOfficer("player") and 1 or 0
 		else
 			return (raid[name] and raid[name].rank) or 0
@@ -2265,7 +1935,7 @@ do
 
 	function DBM:GetRaidUnitId(name)
 		for i = 1, 5 do
-			local unitId = "boss" .. i
+			local unitId = "boss"..i
 			local bossName = UnitName(unitId)
 			if bossName and bossName == name then
 				return unitId
@@ -2274,67 +1944,47 @@ do
 		return raid[name] and raid[name].id
 	end
 
-	-- function DBM:GetEnemyUnitIdByGUID(guid)
-	-- 	for i = 1, 5 do
-	-- 		local unitId = "boss"..i
-	-- 		local guid2 = UnitGUID(unitId)
-	-- 		if guid == guid2 then
-	-- 			return unitId
-	-- 		end
-	-- 	end
-	local mobUids = { -- взято у zidras, спиздил стекольный
-		"boss1", "boss2", "boss3", "boss4", "boss5",
-		"mouseover", "target", "focus", "focustarget", "targettarget", "mouseovertarget",
-		"party1target", "party2target", "party3target", "party4target",
-		"raid1target", "raid2target", "raid3target", "raid4target", "raid5target", "raid6target", "raid7target",
-		"raid8target",
-		"raid9target", "raid10target",
-		"raid11target", "raid12target", "raid13target", "raid14target", "raid15target", "raid16target", "raid17target",
-		"raid18target", "raid19target", "raid20target",
-		"raid21target", "raid22target", "raid23target", "raid24target", "raid25target", "raid26target", "raid27target",
-		"raid28target", "raid29target", "raid30target",
-		"raid31target", "raid32target", "raid33target", "raid34target", "raid35target", "raid36target", "raid37target",
-		"raid38target", "raid39target", "raid40target",
-		"nameplate1", "nameplate2", "nameplate3", "nameplate4", "nameplate5", "nameplate6", "nameplate7", "nameplate8",
-		"nameplate9", "nameplate10",
-		"nameplate11", "nameplate12", "nameplate13", "nameplate14", "nameplate15", "nameplate16", "nameplate17",
-		"nameplate18", "nameplate19", "nameplate20",
-		"nameplate21", "nameplate22", "nameplate23", "nameplate24", "nameplate25", "nameplate26", "nameplate27",
-		"nameplate28", "nameplate29", "nameplate30",
-		"nameplate31", "nameplate32", "nameplate33", "nameplate34", "nameplate35", "nameplate36", "nameplate37",
-		"nameplate38", "nameplate39", "nameplate40"
-	}
-
-	function DBM:GetEnemyUnitIdByGUID(guid) -- взято у zidras, спиздил стекольный
-		for _, unitId in ipairs(mobUids) do
+	function DBM:GetUnitIdFromGUID(guid, scanOnlyBoss)
+		if type(guid) ~= "string" or guid == "" then return end
+		if not scanOnlyBoss then
+			if guid == UnitGUID("player") then return "player" end
+			local member = raid[raidGuids[guid]]
+			if member and member.id and UnitGUID(member.id) == guid then return member.id end
+		end
+		local usedTable = scanOnlyBoss and private.bossUnits or private.targetUnits
+		for _, unitId in ipairs(usedTable) do
 			local guid2 = UnitGUID(unitId)
 			if guid == guid2 then
 				return unitId
 			end
 		end
-		return CL.UNKNOWN
 	end
 
 	function DBM:GetPlayerGUIDByName(name)
 		return raid[name] and raid[name].guid
 	end
 
-	function DBM:GetMyPlayerInfo()
-		return playerName, playerLevel, playerRealm, GetRealmNumber()
+	function DBM:GetRealmID()
+		return C_Service.GetRealmID()
 	end
 
+	function DBM:GetMyPlayerInfo()
+		return playerName, playerLevel, playerRealm
+	end
+
+	--Intentionally grabs server name at all times, usually to make sure warning/infoframe target info can name match the combat log in the table
 	function DBM:GetUnitFullName(uId)
-		if not uId then return nil end
+		if not uId then return end
 		return GetUnitName(uId, true)
 	end
 
 	--Shortens name but custom so we add * to off realmers instead of stripping it entirely like Ambiguate does
 	--Technically GetUnitName without "true" can be used to shorten name to "name (*)" but "name*" is even shorter which is why we do this
 	function DBM:GetShortServerName(name)
-		if not self.Options.StripServerName then return name end --If strip is disabled, just return name
+		if not self.Options.StripServerName then return name end--If strip is disabled, just return name
 		local shortName, serverName = string.split("-", name)
 		if serverName and serverName ~= playerRealm then
-			return shortName .. "*"
+			return shortName.."*"
 		else
 			return name
 		end
@@ -2348,9 +1998,11 @@ do
 		return raidGuids[guid] and raidGuids[guid]:gsub("%-.*$", "")
 	end
 
-	function DBM:GetGroupId(name)
-		local raidMember = raid[name] or raid[GetUnitName(name) or ""]
-		return raidMember and raidMember.groupId or 0
+	function DBM:GetGroupId(name, higher)
+		local raidMember = raid[name] or raid[GetUnitName(name, true) or ""]
+		if raidMember and raidMember.groupId then return raidMember.groupId end
+		local index = UnitInRaid(name)
+		return index and index + 1 or higher and 99 or 0
 	end
 end
 
@@ -2401,15 +2053,15 @@ do
 end
 
 function DBM:GetNumGroupMembers()
-	return IsInGroup() and GetNumGroupMembers() or 1
+	return IsInRaid() and GetNumRaidMembers() or GetNumPartyMembers() + 1
 end
 
 --For returning the number of players actually in zone with us for status functions
 --This is very touchy though and will fail if everyone isn't in same SUB zone (ie same room/area)
 --It should work for pretty much any case but outdoor
 function DBM:GetNumRealGroupMembers()
-	if not IsInInstance() then                     --Not accurate outside of instances (such as world bosses)
-		return IsInGroup() and GetNumGroupMembers() or 1 --So just return regular group members.
+	if not IsInInstance() then--Not accurate outside of instances (such as world bosses)
+		return self:GetNumGroupMembers()
 	end
 	local playerCurrentZone = GetRealZoneText()
 	local realGroupMembers = 0
@@ -2422,7 +2074,7 @@ function DBM:GetNumRealGroupMembers()
 		end
 	elseif GetNumPartyMembers() > 0 then
 		local numPartyMembers = GetRealNumPartyMembers() -- this function return is terrible, but I didn't find any workaround to check unit zone, so for now this will do
-		realGroupMembers = numPartyMembers
+		realGroupMembers = numPartyMembers + 1
 	else
 		return 1
 	end
@@ -2434,56 +2086,49 @@ function DBM:GetUnitCreatureId(uId)
 end
 
 function DBM:GetCIDFromGUID(guid)
-	return guid and tonumber(guid:sub(9, 12), 16) or 0
+	return private.GetObjectID(guid)
 end
 
 function DBM:IsNonPlayableGUID(guid)
-	if type(guid) == "number" then return false end
-	local guidsub = guid:sub(1, 5)
-	if type(guidsub) == "number" then
-		local guidType = bband(guidsub, 0x00F)
-		return guidType and (guidType == 3 or guidType == 5) -- Creature and NPC. To determine, add pet or not?
-	end
+	return private.IsGUID(guid) and (C_GUID.IsCreature(guid) or C_GUID.IsVehicle(guid)) or false
 end
 
-function DBM:IsCreatureGUID(guid)
-	if bband(guid:sub(1, 5), 0x00F) == 3 or bband(guid:sub(1, 5), 0x00F) == 5 then
-		return true
+DBM.IsCreatureGUID = DBM.IsNonPlayableGUID
+
+function DBM:GetUnitIDFromGUID(value, bossOnly)
+	if type(value) == "number" then
+		return DBM:GetUnitIdFromCID(value, bossOnly)
 	end
-	return false
+	return DBM:GetUnitIdFromGUID(value, bossOnly)
 end
 
-function DBM:GetBossUnitId(name, bossOnly) --Deprecated, only old mods use this
+function DBM:GetBossUnitId(name, bossOnly)--Deprecated, only old mods use this
 	local returnUnitID
-	for i = 1, 4 do
+	for i = 1, 5 do
 		if UnitName("boss" .. i) == name then
-			returnUnitID = "boss" .. i
+			returnUnitID = "boss"..i
 		end
 	end
 	if not returnUnitID and not bossOnly then
 		for uId in DBM:GetGroupMembers() do
 			if UnitName(uId .. "target") == name and not UnitIsPlayer(uId .. "target") then
-				returnUnitID = uId .. "target"
+				returnUnitID = uId.."target"
 			end
 		end
 	end
 	return returnUnitID
 end
 
-function DBM:GetUnitIDFromGUID(cidOrGuid, bossOnly)
+--Not to be confused with GetUnitIdFromGUID
+function DBM:GetUnitIdFromCID(creatureID, bossOnly)
+	if not creatureID or creatureID == 0 then return end
 	local returnUnitID
-	for i = 1, 4 do
-		local unitId = "boss" .. i
+	for i = 1, 5 do
+		local unitId = "boss"..i
 		local bossGUID = UnitGUID(unitId)
-		if type(cidOrGuid) == "number" then --CID passed
-			local cid = self:GetCIDFromGUID(bossGUID)
-			if cid == cidOrGuid then
-				returnUnitID = unitId
-			end
-		else --GUID passed
-			if bossGUID == cidOrGuid then
-				returnUnitID = unitId
-			end
+		local cid = self:GetCIDFromGUID(bossGUID)
+		if cid == creatureID then
+			returnUnitID = unitId
 		end
 	end
 	--Didn't find valid unitID from boss units, scan raid targets
@@ -2491,8 +2136,8 @@ function DBM:GetUnitIDFromGUID(cidOrGuid, bossOnly)
 		for uId in DBM:GetGroupMembers() do -- Do not use self on this function, because self might be bossModPrototype
 			local unitId = uId .. "target"
 			local bossGUID = UnitGUID(unitId)
-			local cid = self:GetCIDFromGUID(cidOrGuid)
-			if bossGUID == cidOrGuid or cid == cidOrGuid then
+			local cid = self:GetCIDFromGUID(bossGUID)
+			if cid == creatureID then
 				returnUnitID = unitId
 			end
 		end
@@ -2500,52 +2145,33 @@ function DBM:GetUnitIDFromGUID(cidOrGuid, bossOnly)
 	return returnUnitID
 end
 
-function DBM:GetUnitIDByName(name, tableForMemorize)
-	local returnUnitID
-	for uId in DBM:GetGroupMembers() do
-		local UnitID = uId .. "target"
-		local guid = UnitGUID(UnitID)
-		if UnitName(UnitID) == name and guid then
-			returnUnitID = UnitID
-			if tableForMemorize then
-				tableForMemorize[guid] = true
-			end
-			return returnUnitID
-		end
-	end
-	return nil
-end
-
 function DBM:CheckNearby(range, targetname)
-	if not targetname and DBM.RangeCheck:GetDistanceAll(range) then
-		return true --No target name means check if anyone is near self, period
-	else
-		local uId = DBM:GetRaidUnitId(targetname)
-		if uId and not UnitIsUnit("player", uId) then
-			local inRange = DBM.RangeCheck:GetDistance(uId)
-			if inRange and inRange < range + 0.5 then
-				return true
-			end
-		end
+	if not targetname then
+		return not not DBM.RangeCheck:GetDistanceAll(range)
 	end
-	return false
+	local uId = DBM:GetRaidUnitId(targetname)
+	if not uId or UnitIsUnit("player", uId) then return false end
+	local distance = DBM.RangeCheck:GetDistance(uId)
+	if not distance then return false end
+	DBM:Debug("CheckNearby " .. targetname .. " (" .. uId .. ") " .. distance .. " / " .. range, 3)
+	return distance < range + 0.5
 end
 
 function DBM:IsTrivial(customLevel)
 	--if timewalking or mythic it's always non trivial content
-	if savedDifficulty == "timewalker" or savedDifficulty == "mythic" then
+	if savedDifficulty == "mythic" then
 		return false
 	end
 	--if custom level passed, we always hard check that level for trivial vs non trivial
-	if customLevel then --Custom level parameter
+	if customLevel then--Custom level parameter
 		if playerLevel >= customLevel then
 			return true
 		end
 	else
-		--First, auto bail and return non trivial if it's an instancce not in table to prevent nil error
+		--First, auto bail and return non trivial if it's an instance not in table to prevent nil error
 		if not instanceDifficultyBylevel[LastInstanceMapID] then return false end
 		--Content is trivial if player level is 10 higher than content involved
-		if playerLevel >= (instanceDifficultyBylevel[LastInstanceMapID][1] + 15) then
+		if playerLevel >= (instanceDifficultyBylevel[LastInstanceMapID][1]+15) then
 			return true
 		end
 	end
@@ -2565,24 +2191,17 @@ function DBM:AddDefaultOptions(t1, t2)
 	end
 end
 
-function DBM:LoadModOptions(modId, inCombat, first)
-	if modId == "DBM-WorldEvents" then
-		if not DBMWorldEvents_AllSavedVars and type(DBMWorldEvent_AllSavedVars) == "table" then
-			DBMWorldEvents_AllSavedVars = CopyTable(DBMWorldEvent_AllSavedVars)
-		end
-		if not DBMWorldEvents_SavedStats and type(DBMWorldEvent_SavedStats) == "table" then
-			DBMWorldEvents_SavedStats = CopyTable(DBMWorldEvent_SavedStats)
-		end
-	end
-	local oldSavedVarsName = modId:gsub("-", "") .. "_SavedVars"
-	local savedVarsName = modId:gsub("-", "") .. "_AllSavedVars"
-	local savedStatsName = modId:gsub("-", "") .. "_SavedStats"
-	local fullname = self.Options.PerCharacterSettings and playerName .. "-" .. playerRealm or "Global"
+function DBM:LoadModOptions(modId, inCombat, first, profileName, profileID)
+	local oldSavedVarsName = modId:gsub("-", "").."_SavedVars"
+	local savedVarsName = modId:gsub("-", "").."_AllSavedVars"
+	local savedStatsName = modId:gsub("-", "").."_SavedStats"
+	local fullname = profileName or self.Options.PerCharacterSettings and playerName.."-"..playerRealm or "Global"
+	currentModProfileScope = fullname
 	self:Debug("using profile namespace " .. fullname, 3)
-	if not currentSpecID or not currentSpecGroup then
+	if not currentSpecID or not currentSpecGroup or (currentSpecName or "") == playerClass then
 		self:SetCurrentSpecInfo()
 	end
-	local profileNum = playerLevel > 9 and DBM_UseDualProfile and currentSpecGroup or 0
+	local profileNum = profileID or playerLevel > 9 and DBM_UseDualProfile and currentSpecGroup or 0
 	if not _G[savedVarsName] then _G[savedVarsName] = {} end
 	local savedOptions = _G[savedVarsName][fullname] or {}
 	local savedStats = _G[savedStatsName] or {}
@@ -2599,8 +2218,8 @@ function DBM:LoadModOptions(modId, inCombat, first)
 			_G[oldSavedVarsName][id] = nil
 			savedOptions[id][profileNum] = oldTable
 		end
-		if not savedOptions[id][profileNum] and not first then --previous profile not found. load defaults
-			self:Debug("LoadModOptions: No saved options, creating defaults for profile " .. profileNum, 2)
+		if not savedOptions[id][profileNum] and not first then--previous profile not found. load defaults
+			self:Debug("LoadModOptions: No saved options, creating defaults for profile "..profileNum, 2)
 			local defaultOptions = {}
 			for option, optionValue in pairs(mod.DefaultOptions) do
 				if type(optionValue) == "table" then
@@ -2627,28 +2246,20 @@ function DBM:LoadModOptions(modId, inCombat, first)
 			--clean unused saved variables (do not work on combat load)
 			if not inCombat then
 				for option, _ in pairs(savedOptions[id][profileNum]) do
-					if type(option) == "number" then -- is that fix?
-						option = tostring(option)
-					end
-					if mod.DefaultOptions[option] == nil and
-						not
-						(
-							option:find("talent") or option:find("FastestClear") or option:find("CVAR") or option:find("RestoreSetting") or
-							option:find("Permanent")) then                                    -- added Permanent for mod options that I want to keep between sessions e.g. Frame positions
+					if mod.DefaultOptions[option] == nil and not (option:find("talent") or option:find("FastestClear") or option:find("CVAR") or option:find("RestoreSetting") or option:find("Permanent")) then -- added Permanent for mod options that I want to keep between sessions e.g. Frame positions
 						savedOptions[id][profileNum][option] = nil
-					elseif mod.DefaultOptions[option] and (type(mod.DefaultOptions[option]) == "table") then --recover broken dropdown option
+					elseif mod.DefaultOptions[option] and (type(mod.DefaultOptions[option]) == "table") then--recover broken dropdown option
 						if savedOptions[id][profileNum][option] and (type(savedOptions[id][profileNum][option]) == "boolean") then
 							savedOptions[id][profileNum][option] = mod.DefaultOptions[option].value
 						end
-						--Fix default options for colored bar by type that were set to 0 because no defaults existed at time they were created, but do now.
+					--Fix default options for colored bar by type that were set to 0 because no defaults existed at time they were created, but do now.
 					elseif option:find("TColor") then
-						if savedOptions[id][profileNum][option] and savedOptions[id][profileNum][option] == 0 and
-							mod.DefaultOptions[option] and mod.DefaultOptions[option] ~= 0 then
+						if savedOptions[id][profileNum][option] and savedOptions[id][profileNum][option] == 0 and mod.DefaultOptions[option] and mod.DefaultOptions[option] ~= 0 then
 							savedOptions[id][profileNum][option] = mod.DefaultOptions[option]
-							self:Debug("Migrated " .. option .. " to option defaults")
+							self:Debug("Migrated "..option.." to option defaults")
 						end
-						--Fix options for custom special warning sounds not in addons folder that are not using soundkit IDs
-						--[[elseif option:find("SWSound") then
+					--Fix options for custom special warning sounds not in addons folder that are not using soundkit IDs
+					--[[elseif option:find("SWSound") then
 						if savedOptions[id][profileNum][option] and (type(savedOptions[id][profileNum][option]) == "string") and (savedOptions[id][profileNum][option] ~= "") and (savedOptions[id][profileNum][option] ~= "None") then
 							local searchMsg = (savedOptions[id][profileNum][option]):lower()
 							if not searchMsg:find("addons") then
@@ -2670,16 +2281,14 @@ function DBM:LoadModOptions(modId, inCombat, first)
 			stats.normalPulls = stats.normalPulls or 0
 			stats.heroicKills = stats.heroicKills or 0
 			stats.heroicPulls = stats.heroicPulls or 0
-			stats.MythicKills = stats.MythicKills or 0
-			stats.MythicPulls = stats.MythicPulls or 0
-			-- stats.mythicKills = stats.mythicKills or 0
-			-- stats.mythicPulls = stats.mythicPulls or 0
+			stats.mythicKills = stats.mythicKills or 0
+			stats.mythicPulls = stats.mythicPulls or 0
 			stats.normal25Kills = stats.normal25Kills or 0
 			stats.normal25Pulls = stats.normal25Pulls or 0
 			stats.heroic25Kills = stats.heroic25Kills or 0
 			stats.heroic25Pulls = stats.heroic25Pulls or 0
-			-- stats.timewalkerKills = stats.timewalkerKills or 0
-			-- stats.timewalkerPulls = stats.timewalkerPulls or 0
+			stats.timewalkerKills = stats.timewalkerKills or 0
+			stats.timewalkerPulls = stats.timewalkerPulls or 0
 			mod.stats = stats
 			--run OnInitialize function
 			if mod.OnInitialize then mod:OnInitialize(mod) end
@@ -2701,9 +2310,9 @@ function DBM:LoadModOptions(modId, inCombat, first)
 	end
 	_G[savedVarsName][fullname] = savedOptions
 	if profileNum > 0 then
-		_G[savedVarsName][fullname]["talent" .. profileNum] = currentSpecName
-		self:Debug("LoadModOptions: Finished loading " ..
-			(_G[savedVarsName][fullname]["talent" .. profileNum] or CL.UNKNOWN))
+		_G[savedVarsName][fullname]["talent"..profileNum] = currentSpecName
+		currentModProfileName = ("%s (%s%d-%s)"):format(fullname, L.SPECIALIZATION, profileNum, currentSpecName) -- Example: Global (Specialization1-Holy)
+		self:Debug("LoadModOptions-"..modId..": Finished loading "..(_G[savedVarsName][fullname]["talent"..profileNum] or CL.UNKNOWN))
 	end
 	_G[savedStatsName] = savedStats
 	local optionsFrame = _G["DBM_GUI_OptionsFrame"]
@@ -2725,7 +2334,7 @@ end
 function DBM:PLAYER_LEVEL_CHANGED()
 	playerLevel = UnitLevel("player")
 	if playerLevel < 15 and playerLevel > 9 then
-		self:PLAYER_TALENT_UPDATE()
+		self:CHARACTER_POINTS_CHANGED()
 	end
 end
 
@@ -2733,12 +2342,12 @@ function DBM:LoadAllModDefaultOption(modId)
 	-- modId is string like "DBM-Highmaul"
 	if not modId or not self.ModLists[modId] then return end
 	-- prevent error
-	if not currentSpecID or not currentSpecGroup then
+	if not currentSpecID or not currentSpecGroup or (currentSpecName or "") == playerClass then
 		self:SetCurrentSpecInfo()
 	end
 	-- variable init
-	local savedVarsName = modId:gsub("-", "") .. "_AllSavedVars"
-	local fullname = self.Options.PerCharacterSettings and playerName .. "-" .. playerRealm or "Global"
+	local savedVarsName = modId:gsub("-", "").."_AllSavedVars"
+	local fullname = self.Options.PerCharacterSettings and playerName.."-"..playerRealm or "Global"
 	local profileNum = playerLevel > 9 and DBM_UseDualProfile and currentSpecGroup or 0
 	-- prevent nil table error
 	if not _G[savedVarsName] then _G[savedVarsName] = {} end
@@ -2773,12 +2382,12 @@ function DBM:LoadModDefaultOption(mod)
 	-- mod must be table
 	if not mod then return end
 	-- prevent error
-	if not currentSpecID or not currentSpecGroup then
+	if not currentSpecID or not currentSpecGroup or (currentSpecName or "") == playerClass then
 		self:SetCurrentSpecInfo()
 	end
 	-- variable init
-	local savedVarsName = (mod.modId):gsub("-", "") .. "_AllSavedVars"
-	local fullname = self.Options.PerCharacterSettings and playerName .. "-" .. playerRealm or "Global"
+	local savedVarsName = (mod.modId):gsub("-", "").."_AllSavedVars"
+	local fullname = self.Options.PerCharacterSettings and playerName.."-"..playerRealm or "Global"
 	local profileNum = playerLevel > 9 and DBM_UseDualProfile and currentSpecGroup or 0
 	-- prevent nil table error
 	if not _G[savedVarsName] then _G[savedVarsName] = {} end
@@ -2810,12 +2419,12 @@ function DBM:CopyAllModOption(modId, sourceName, sourceProfile)
 	-- modId is string like "DBM-Highmaul"
 	if not modId or not sourceName or not sourceProfile or not DBM.ModLists[modId] then return end
 	-- prevent error
-	if not currentSpecID or not currentSpecGroup then
+	if not currentSpecID or not currentSpecGroup or (currentSpecName or "") == playerClass then
 		self:SetCurrentSpecInfo()
 	end
 	-- variable init
-	local savedVarsName = modId:gsub("-", "") .. "_AllSavedVars"
-	local targetName = self.Options.PerCharacterSettings and playerName .. "-" .. playerRealm or "Global"
+	local savedVarsName = modId:gsub("-", "").."_AllSavedVars"
+	local targetName = self.Options.PerCharacterSettings and playerName.."-"..playerRealm or "Global"
 	local targetProfile = playerLevel > 9 and DBM_UseDualProfile and currentSpecGroup or 0
 	-- do not copy setting itself
 	if targetName == sourceName and targetProfile == sourceProfile then
@@ -2829,30 +2438,34 @@ function DBM:CopyAllModOption(modId, sourceName, sourceProfile)
 		self:AddMsg(L.MPROFILE_COPY_S_ERROR)
 		return
 	end
-	local profiles = _G[savedVarsName]
-	local source = profiles[sourceName]
 	for _, id in ipairs(self.ModLists[modId]) do
-		if not source[id] or type(source[id][sourceProfile]) ~= "table" then
+		-- check source is exist
+		if not _G[savedVarsName][sourceName][id] then
 			self:AddMsg(L.MPROFILE_COPY_S_ERROR)
 			return
 		end
-	end
-	profiles[targetName] = profiles[targetName] or {}
-	for _, id in ipairs(self.ModLists[modId]) do
+		if not _G[savedVarsName][sourceName][id][sourceProfile] then
+			self:AddMsg(L.MPROFILE_COPY_S_ERROR)
+			return
+		end
+		-- prevent nil table error
+		_G[savedVarsName][targetName] = _G[savedVarsName][targetName] or {}
 		if not _G[savedVarsName][targetName][id] then _G[savedVarsName][targetName][id] = {} end
 		-- copy table
+		_G[savedVarsName][targetName][id][targetProfile] = CopyTable(_G[savedVarsName][sourceName][id][sourceProfile])
+		--check new option
 		local mod = self:GetModByName(id)
-		local settings = CopyTable(source[id][sourceProfile])
-		for option, value in pairs(mod.Options) do
-			if settings[option] == nil then
-				settings[option] = type(value) == "table" and CopyTable(value) or value
+		for option, optionValue in pairs(mod.Options) do
+			if _G[savedVarsName][targetName][id][targetProfile][option] == nil then
+				_G[savedVarsName][targetName][id][targetProfile][option] = type(optionValue) == "table" and CopyTable(optionValue) or optionValue
 			end
 		end
-		profiles[targetName][id][targetProfile] = settings
-		mod.Options = settings
+		-- apply to options table
+		mod.Options = {}
+		mod.Options = _G[savedVarsName][targetName][id][targetProfile]
 	end
 	if targetProfile > 0 then
-		_G[savedVarsName][targetName]["talent" .. targetProfile] = currentSpecName
+		_G[savedVarsName][targetName]["talent"..targetProfile] = currentSpecName
 	end
 	self:AddMsg(L.MPROFILE_COPY_SUCCESS:format(sourceName, sourceProfile))
 	-- update gui if showing
@@ -2866,12 +2479,12 @@ function DBM:CopyAllModTypeOption(modId, sourceName, sourceProfile, Type)
 	-- modId is string like "DBM-Highmaul"
 	if not modId or not sourceName or not sourceProfile or not self.ModLists[modId] or not Type then return end
 	-- prevent error
-	if not currentSpecID or not currentSpecGroup then
+	if not currentSpecID or not currentSpecGroup or (currentSpecName or "") == playerClass then
 		self:SetCurrentSpecInfo()
 	end
 	-- variable init
-	local savedVarsName = modId:gsub("-", "") .. "_AllSavedVars"
-	local targetName = self.Options.PerCharacterSettings and playerName .. "-" .. playerRealm or "Global"
+	local savedVarsName = modId:gsub("-", "").."_AllSavedVars"
+	local targetName = self.Options.PerCharacterSettings and playerName.."-"..playerRealm or "Global"
 	local targetProfile = playerLevel > 9 and DBM_UseDualProfile and currentSpecGroup or 0
 	-- do not copy setting itself
 	if targetName == sourceName and targetProfile == sourceProfile then
@@ -2885,30 +2498,33 @@ function DBM:CopyAllModTypeOption(modId, sourceName, sourceProfile, Type)
 		self:AddMsg(L.MPROFILE_COPYS_S_ERROR)
 		return
 	end
-	local profiles = _G[savedVarsName]
-	local source = profiles[sourceName]
 	for _, id in ipairs(self.ModLists[modId]) do
-		if not source[id] or type(source[id][sourceProfile]) ~= "table" then
+		-- check source is exist
+		if not _G[savedVarsName][sourceName][id] then
 			self:AddMsg(L.MPROFILE_COPYS_S_ERROR)
 			return
 		end
-	end
-	profiles[targetName] = profiles[targetName] or {}
-	for _, id in ipairs(self.ModLists[modId]) do
+		if not _G[savedVarsName][sourceName][id][sourceProfile] then
+			self:AddMsg(L.MPROFILE_COPYS_S_ERROR)
+			return
+		end
+		-- prevent nil table error
+		_G[savedVarsName][targetName] = _G[savedVarsName][targetName] or {}
 		if not _G[savedVarsName][targetName][id] then _G[savedVarsName][targetName][id] = {} end
-		-- copy table
-		local mod = self:GetModByName(id)
-		local settings = CopyTable(profiles[targetName][id][targetProfile] or mod.Options)
-		for option, value in pairs(source[id][sourceProfile]) do
+		local target = _G[savedVarsName][targetName][id]
+		target[targetProfile] = target[targetProfile] or CopyTable(self:GetModByName(id).Options)
+		for option, optionValue in pairs(_G[savedVarsName][sourceName][id][sourceProfile]) do
 			if type(option) == "string" and option:find(Type) then
-				settings[option] = type(value) == "table" and CopyTable(value) or value
+				_G[savedVarsName][targetName][id][targetProfile][option] = type(optionValue) == "table" and CopyTable(optionValue) or optionValue
 			end
 		end
-		profiles[targetName][id][targetProfile] = settings
-		mod.Options = settings
+		-- apply to options table
+		local mod = self:GetModByName(id)
+		mod.Options = {}
+		mod.Options = _G[savedVarsName][targetName][id][targetProfile]
 	end
 	if targetProfile > 0 then
-		_G[savedVarsName][targetName]["talent" .. targetProfile] = currentSpecName
+		_G[savedVarsName][targetName]["talent"..targetProfile] = currentSpecName
 	end
 	self:AddMsg(L.MPROFILE_COPYS_SUCCESS:format(sourceName, sourceProfile))
 	-- update gui if showing
@@ -2922,12 +2538,12 @@ function DBM:DeleteAllModOption(modId, name, profile)
 	-- modId is string like "DBM-Highmaul"
 	if not modId or not name or not profile or not self.ModLists[modId] then return end
 	-- prevent error
-	if not currentSpecID or not currentSpecGroup then
+	if not currentSpecID or not currentSpecGroup or (currentSpecName or "") == playerClass then
 		self:SetCurrentSpecInfo()
 	end
 	-- variable init
-	local savedVarsName = modId:gsub("-", "") .. "_AllSavedVars"
-	local fullname = self.Options.PerCharacterSettings and playerName .. "-" .. playerRealm or "Global"
+	local savedVarsName = modId:gsub("-", "").."_AllSavedVars"
+	local fullname = self.Options.PerCharacterSettings and playerName.."-"..playerRealm or "Global"
 	local profileNum = playerLevel > 9 and DBM_UseDualProfile and currentSpecGroup or 0
 	-- cannot delete current profile.
 	if fullname == name and profileNum == profile then
@@ -2947,11 +2563,9 @@ function DBM:DeleteAllModOption(modId, name, profile)
 			return
 		end
 		-- delete
-	end
-	for _, id in ipairs(self.ModLists[modId]) do
 		_G[savedVarsName][name][id][profile] = nil
 	end
-	_G[savedVarsName][name]["talent" .. profile] = nil
+	_G[savedVarsName][name]["talent"..profile] = nil
 	self:AddMsg(L.MPROFILE_DELETE_SUCCESS:format(name, profile))
 end
 
@@ -2959,7 +2573,7 @@ function DBM:ClearAllStats(modId)
 	-- modId is string like "DBM-Highmaul"
 	if not modId or not self.ModLists[modId] then return end
 	-- variable init
-	local savedStatsName = modId:gsub("-", "") .. "_SavedStats"
+	local savedStatsName = modId:gsub("-", "").."_SavedStats"
 	-- prevent nil table error
 	if not _G[savedStatsName] then _G[savedStatsName] = {} end
 	for _, id in ipairs(self.ModLists[modId]) do
@@ -2970,16 +2584,14 @@ function DBM:ClearAllStats(modId)
 		defaultStats.normalPulls = 0
 		defaultStats.heroicKills = 0
 		defaultStats.heroicPulls = 0
-		defaultStats.MythicKills = 0
-		defaultStats.MythicPulls = 0
-		-- defaultStats.mythicKills = 0
-		-- defaultStats.mythicPulls = 0
+		defaultStats.mythicKills = 0
+		defaultStats.mythicPulls = 0
 		defaultStats.normal25Kills = 0
 		defaultStats.normal25Pulls = 0
 		defaultStats.heroic25Kills = 0
 		defaultStats.heroic25Pulls = 0
-		-- defaultStats.timewalkerKills = 0
-		-- defaultStats.timewalkerPulls = 0
+		defaultStats.timewalkerKills = 0
+		defaultStats.timewalkerPulls = 0
 		mod.stats = {}
 		mod.stats = defaultStats
 		_G[savedStatsName][id] = {}
@@ -2989,17 +2601,14 @@ function DBM:ClearAllStats(modId)
 	DBM_GUI:UpdateModList()
 end
 
+function DBM:CurrentModProfile()
+	local profile = currentModProfileName or (currentModProfileScope or "Global") .. " (All)"
+	-- Even though this function is not mod specific, the profile name is applied equally to all loaded mods in ModList.
+	self:Debug("Currently loaded mod profile: " .. profile, 3)
+	return profile
+end
+
 do
-	-- local gsub = string.gsub
-
-	-- local function FixElv(optionName)
-	-- 	if DBM.Options[optionName]:lower():find("interface\\addons\\elvui\\media\\") then
-	-- 		DBM.Options[optionName] = gsub(DBM.Options[optionName], gsub("Interface\\AddOns\\ElvUI\\Media\\", "(%a)", function(v)
-	-- 			return "[" .. v:upper() .. v:lower() .. "]"
-	-- 		end), "Interface\\AddOns\\ElvUI\\Core\\Media\\")
-	-- 	end
-	-- end
-
 	function loadOptions(self)
 		--init
 		if not DBM_AllSavedOptions then DBM_AllSavedOptions = {} end
@@ -3015,57 +2624,48 @@ do
 			DBM_AllSavedOptions[usedProfile] = DBM_SavedOptions
 		end
 		self.Options = DBM_AllSavedOptions[usedProfile] or {}
-		dbmIsEnabled = true
+		self:Enable()
 		self:AddDefaultOptions(self.Options, self.DefaultOptions)
 		DBM_AllSavedOptions[usedProfile] = self.Options
 
 		-- force enable dual profile (change default)
+		--[[ Custom edit: disabled override, since having this as true requires user to know how mod profiles work and wonder why the mod profile they had previously configured is not "working"
 		if DBM_CharSavedRevision < 12976 then
 			if playerClass ~= "MAGE" and playerClass ~= "WARLOCK" and playerClass ~= "ROGUE" then
 				DBM_UseDualProfile = true
 			end
 		end
+		--]]
 		DBM_CharSavedRevision = self.Revision
 		-- load special warning options
 		self:UpdateWarningOptions()
 		self:UpdateSpecialWarningOptions()
 		self.Options.CoreSavedRevision = self.Revision
-		--Fix fonts if they are nil or set to any of standard font values
-		--Migrate interupt always filter to new interrupt disable option
-		if self.Options.FilterInterrupt2 == "Always" then
-			self.Options.FilterInterrupt2 = "TandFandBossCooldown"
-			self.Options.SpamSpecRoleinterrupt = true
+		--Fix fonts if they are nil
+		if not self.Options.WarningFont then
+			self.Options.WarningFont = "standardFont"
+		end
+		if not self.Options.SpecialWarningFont then
+			self.Options.SpecialWarningFont = "standardFont"
 		end
 		--If users previous voice pack was not set to none, don't force change it to VEM, honor whatever it was set to before
 		if self.Options.ChosenVoicePack and self.Options.ChosenVoicePack ~= "None" then
 			self.Options.ChosenVoicePack2 = self.Options.ChosenVoicePack
 			self.Options.ChosenVoicePack = nil
 		end
-		-- Migrate ElvUI changes
-		-- for _, setting in ipairs({
-		-- 	-- Sounds
-		-- 	"RaidWarningSound", "SpecialWarningSound", "SpecialWarningSound2", "SpecialWarningSound3", "SpecialWarningSound4", "SpecialWarningSound5", "EventSoundVictory2",
-		-- 	"EventSoundWipe", "EventSoundEngage2", "EventSoundMusic", "EventSoundDungeonBGM", "RangeFrameSound1", "RangeFrameSound2",
-		-- 	-- Fonts
-		-- 	"InfoFrameFont", "WarningFont", "SpecialWarningFont"
-		-- }) do
-		-- 	if type(self.Options[setting]) == "string" and self.Options[setting]:lower() ~= "none" then
-		-- 		-- FixElv(setting)
-		-- 	end
-		-- end
 	end
 end
 
 function DBM:LFG_PROPOSAL_SHOW()
-	if self.Options.ShowQueuePop and not self.Options.DontShowBossTimers then
+	local timerEnabled = self.Options.ShowQueuePop and not self.Options.DontShowEventTimers
+	if timerEnabled then
 		DBT:CreateBar(40, L.LFG_INVITE, "Interface\\Icons\\Spell_Holy_BorrowedTime")
-		fireEvent("DBM_TimerStart", "DBMLFGTimer", L.LFG_INVITE, 40, "Interface\\Icons\\Spell_Holy_BorrowedTime",
-			"extratimer"
-			, nil, 0)
+		fireEvent("DBM_TimerStart", "DBMLFGTimer", L.LFG_INVITE, 40, "Interface\\Icons\\Spell_Holy_BorrowedTime", "extratimer", nil, 0)
 	end
+	fireEvent("DBM_TimerBegin", "DBMLFGTimer", L.LFG_INVITE, 40, "Interface\\Icons\\Spell_Holy_BorrowedTime", "extratimer", nil, 0, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, timerEnabled)
 	if self.Options.LFDEnhance then
 		self:FlashClientIcon(true)
-		self:PlaySound(8960, true) --Because regular sound uses SFX channel which is too low of volume most of time
+		self:PlaySound(8960, true)--Because regular sound uses SFX channel which is too low of volume most of time
 	end
 end
 
@@ -3088,40 +2688,56 @@ function DBM:LFG_UPDATE()
 end
 
 function DBM:READY_CHECK()
-	if self.Options.RLReadyCheckSound then --readycheck sound, if ora3 not installed (bad to have 2 mods do it)
+	if self.Options.RLReadyCheckSound then--readycheck sound, if ora3 not installed (bad to have 2 mods do it)
 		self:FlashClientIcon(true)
 		if not BINDING_HEADER_oRA3 then
-			self:PlaySound(8960, true) --Because regular sound uses SFX channel which is too low of volume most of time
+			self:PlaySound(8960, true)--Because regular sound uses SFX channel which is too low of volume most of time
 		end
 	end
 	self:TransitionToDungeonBGM(false, true)
 	self:Schedule(4, self.TransitionToDungeonBGM, self)
 end
 
-function DBM:PLAYER_TALENT_UPDATE()
-	local lastSpecID = currentSpecID
-	if GetNumTalentTabs() == 0 then
-		self:Debug("No talents detected. Registering PLAYER_ALIVE for talent data")
-		self:RegisterEvents("PLAYER_ALIVE")
+do
+	local function throttledTalentCheck(self)
+		local lastSpecID = currentSpecID
+		if GetNumTalentTabs() == 0 then
+			self:Debug("No talents detected. Registering PLAYER_ALIVE for talent data")
+			self:RegisterEvents("PLAYER_ALIVE")
+		end
+		self:SetCurrentSpecInfo() -- always delay a bit (previously had it at 0.1s) because Unit API like UnitExists and UnitClass were returning nil on this event.
+		if not InCombatLockdown() then
+			--Refresh entire spec table if not in combat
+			DBMExtraGlobal:rebuildSpecTable()
+		end
+		if currentSpecID ~= lastSpecID then--Don't fire specchanged unless spec actually has changed.
+			self:SpecChanged()
+		end
 	end
-	self:Schedule(0.1, self.SetCurrentSpecInfo) -- delay a bit because Unit API like UnitExists and UnitClass were returning nil on this event.
-	if currentSpecID ~= lastSpecID then      --Don't fire specchanged unless spec actually has changed.
-		self:SpecChanged()
-	end
-end
 
-function DBM:PLAYER_ALIVE()
-	self:PLAYER_TALENT_UPDATE()
-	mainFrame:UnregisterEvent("PLAYER_ALIVE")
+	--Throttle checks on talent point updates so that if multiple CHARACTER_POINTS_CHANGED fire in succession
+	--It doesnt spam DBMs code and cause performance lag
+	function DBM:CHARACTER_POINTS_CHANGED()
+		self:Unschedule(throttledTalentCheck)
+		self:Schedule(2, throttledTalentCheck, self)
+	end
+	--Throttle this api too.
+	DBM.PLAYER_TALENT_UPDATE_EX = DBM.CHARACTER_POINTS_CHANGED
+
+	-- This workaround is likely not needed anymore since talent check is now delayed by two seconds
+	function DBM:PLAYER_ALIVE()
+		self:CHARACTER_POINTS_CHANGED()
+		private.UnregisterEvent(self, "PLAYER_ALIVE")
+	end
 end
 
 do
 	local function AcceptPartyInvite()
 		AcceptGroup()
-		for i = 1, STATICPOPUP_NUMDIALOGS do
-			local whichDialog = _G["StaticPopup" .. i].which
+		for i=1, STATICPOPUP_NUMDIALOGS do
+			local whichDialog = _G["StaticPopup"..i].which
 			if whichDialog == "PARTY_INVITE" or whichDialog == "PARTY_INVITE_XREALM" then
-				_G["StaticPopup" .. i].inviteAccepted = 1
+				_G["StaticPopup"..i].inviteAccepted = 1
 				StaticPopup_Hide(whichDialog)
 				break
 			end
@@ -3143,8 +2759,7 @@ end
 local function GetBattlefieldFaction(unit) -- workaround to detect faction in Cross-Faction BG
 	if not unit then return UnitFactionGroup("player") end
 	local numScores = GetNumBattlefieldScores()
-	if numScores == 0 then
-		return UnitFactionGroup("player")
+	if numScores == 0 then return UnitFactionGroup("player")
 	else
 		local unitName = GetUnitName(unit, true)
 		for i = 1, numScores do
@@ -3163,19 +2778,18 @@ end
 function DBM:UPDATE_BATTLEFIELD_STATUS(queueID)
 	for i = 1, 2 do
 		if GetBattlefieldStatus(i) == "confirm" then
-			if self.Options.ShowQueuePop and not self.Options.DontShowBossTimers then
-				queuedBattlefield[i] = select(2, GetBattlefieldStatus(i))
-				local expiration = GetBattlefieldPortExpiration(queueID)
-				local timerIcon = GetBattlefieldFaction("player") == "Alliance" and "Interface\\Icons\\INV_BannerPVP_02" or
-					"Interface\\Icons\\INV_BannerPVP_01"
+			local timerEnabled = self.Options.ShowQueuePop and not self.Options.DontShowEventTimers
+			queuedBattlefield[i] = select(2, GetBattlefieldStatus(i))
+			local expiration = GetBattlefieldPortExpiration(queueID)
+			local timerIcon = GetBattlefieldFaction("player") == "Alliance" and "Interface\\Icons\\INV_BannerPVP_02" or "Interface\\Icons\\INV_BannerPVP_01"
+			if timerEnabled then
 				DBT:CreateBar(expiration or 85, queuedBattlefield[i], timerIcon)
 				self:FlashClientIcon()
-				fireEvent("DBM_TimerStart", "DBMBFSTimer", queuedBattlefield[i], expiration or 85, tostring(timerIcon),
-					"extratimer"
-					, nil, 0)
+				fireEvent("DBM_TimerStart", "DBMBFSTimer", queuedBattlefield[i], expiration or 85, tostring(timerIcon), "extratimer", nil, 0)
 			end
+			fireEvent("DBM_TimerBegin", "DBMBFSTimer", queuedBattlefield[i], expiration or 85, tostring(timerIcon), "extratimer", nil, 0, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, timerEnabled)
 			if self.Options.LFDEnhance then
-				self:PlaySound(8960, true) --Because regular sound uses SFX channel which is too low of volume most of time
+				self:PlaySound(8960, true)--Because regular sound uses SFX channel which is too low of volume most of time
 			end
 		elseif queuedBattlefield[i] then
 			DBT:CancelBar(queuedBattlefield[i])
@@ -3185,113 +2799,19 @@ function DBM:UPDATE_BATTLEFIELD_STATUS(queueID)
 	end
 end
 
---[[
-function DBM:CHAT_MSG_RAID_WARNING(text, sender, ...)
-	if DBM.Options.Memes and text == L.ANNOUNCE_PULL:format(1, sender) then
-		self:PlaySoundFile(memFileStart:format(soundStart[math.random(#soundStart)]))
-		print(soundStart)
-	end
-end
-]]
 --------------------------------
 --  Load Boss Mods on Demand  --
 --------------------------------
 do
-	local modAdvertisementShown = false
-	local classicZones = { [718] = true, [767] = true, [756] = true, [697] = true }
-	local bcZones = {
-		[797] = true,
-		[776] = true,
-		[800] = true,
-		[777] = true,
-		[780] = true,
-		[781] = true,
-		[790] = true,
-		[776] = true
-	} ----TODO Зачем 2 раза
-	local wrathZones = {
-		[532] = true,
-		[610] = true,
-		[544] = true,
-		[528] = true,
-		[605] = true,
-		[536] = true,
-		[719] = true,
-		[530] = true,
-		[533] = true
-	}
-	local pvpZones = { [402] = true, [444] = true, [462] = true, [483] = true, [513] = true, [541] = true }
-	local oldDungeons = {
-		[689] = true,
-		[705] = true,
-		[700] = true,
-		[681] = true,
-		[691] = true, --Classic
-		[711] = true,
-		[723] = true,
-		[724] = true,
-		[725] = true,
-		[726] = true,
-		[727] = true,
-		[728] = true,
-		[729] = true,
-		[730] = true,
-		[731] = true,
-		[732] = true,
-		[733] = true,
-		[734] = true,
-		[735] = true,
-		[798] = true,
-		[799] = true, --BC
-		[523] = true,
-		[534] = true,
-		[522] = true,
-		[535] = true,
-		[531] = true,
-		[526] = true,
-		[527] = true,
-		[521] = true,
-		[529] = true,
-		[524] = true,
-		[825] = true,
-		[537] = true,
-		[603] = true,
-		[602] = true,
-		[604] = true,
-		[543] = true, --Wrath
-	}
-	--This never wants to spam you to use mods for trivial content you don't need mods for.
-	--It's intended to suggest mods for content that's relevant to your level (TW, leveling up in dungeons, or even older raids you can't just roll over)
-	function DBM:CheckAvailableMods()
-		if _G["BigWigs"] or modAdvertisementShown then return end --If they are running two boss mods at once, lets assume they are only using DBM for a specific feature (such as brawlers) and not nag
-		local timeWalking = savedDifficulty == "timewalker"
-		if oldDungeons[LastInstanceMapID] and (timeWalking or playerLevel < 50) and not GetAddOnInfo("DBM-Party-BC") then
-			AddMsg(self, L.MOD_AVAILABLE:format("DBM Dungeon mods"))
-			-- modAdvertisementShown = true
-		elseif (classicZones[LastInstanceMapID] or bcZones[LastInstanceMapID]) and (timeWalking or playerLevel < 31) and
-			not GetAddOnInfo("DBM-BlackTemple") then
-			AddMsg(self, L.MOD_AVAILABLE:format("DBM BC/Vanilla mods"))
-			-- modAdvertisementShown = true
-		elseif wrathZones[LastInstanceMapID] and (timeWalking or playerLevel < 31) and not GetAddOnInfo("DBM-Ulduar") then
-			AddMsg(self, L.MOD_AVAILABLE:format("DBM Wrath of the Lich King mods"))
-			-- modAdvertisementShown = true
-		end
-		local _, instanceType = GetInstanceInfo()
-		if (pvpZones[LastInstanceMapID] or instanceType == "arena") and not GetAddOnInfo("DBM-PvP") then
-			AddMsg(self, L.MOD_AVAILABLE:format("DBM-PvP"))
-			modAdvertisementShown = true
-		end
-	end
-
 	function DBM:TransitionToDungeonBGM(force, cleanup)
-		if cleanup then --Runs on zone change/cinematic Start (first load delay) and combat end
+		if cleanup then--Runs on zone change/cinematic Start (first load delay) and combat end
 			self:Unschedule(self.TransitionToDungeonBGM)
 			if self.Options.RestoreSettingMusic then
 				SetCVar("Sound_EnableMusic", self.Options.RestoreSettingMusic)
 				self.Options.RestoreSettingMusic = nil
 				self:Debug("Restoring Sound_EnableMusic CVAR")
 			end
-			if self.Options.musicPlaying then --Primarily so DBM doesn't call StopMusic unless DBM is one that started it. We don't want to screw with other addons
+			if self.Options.musicPlaying then--Primarily so DBM doesn't call StopMusic unless DBM is one that started it. We don't want to screw with other addons
 				StopMusic()
 				self.Options.musicPlaying = nil
 				self:Debug("Stopping music")
@@ -3301,15 +2821,13 @@ do
 		end
 		if LastInstanceType ~= "raid" and LastInstanceType ~= "party" and not force then return end
 		fireEvent("DBM_MusicStart", "RaidOrDungeon")
-		if self.Options.EventSoundDungeonBGM and self.Options.EventSoundDungeonBGM ~= "None" and
-			self.Options.EventSoundDungeonBGM ~= "" and
-			not (self.Options.EventDungMusicMythicFilter and (savedDifficulty == "mythic" or savedDifficulty == "challenge")) then
+		if self.Options.EventSoundDungeonBGM and self.Options.EventSoundDungeonBGM ~= "None" and self.Options.EventSoundDungeonBGM ~= "" and not (self.Options.EventDungMusicMythicFilter and (savedDifficulty == "mythic" or savedDifficulty == "challenge")) then
 			if not self.Options.RestoreSettingMusic then
 				self.Options.RestoreSettingMusic = tonumber(GetCVar("Sound_EnableMusic")) or 1
 				if self.Options.RestoreSettingMusic == 0 then
 					SetCVar("Sound_EnableMusic", 1)
 				else
-					self.Options.RestoreSettingMusic = nil --Don't actually need it
+					self.Options.RestoreSettingMusic = nil--Don't actually need it
 				end
 			end
 			local path = "MISSING"
@@ -3325,214 +2843,170 @@ do
 			if path ~= "MISSING" then
 				PlayMusic(path)
 				self.Options.musicPlaying = true
-				self:Debug("Starting Dungeon music with file: " .. path)
+				self:Debug("Starting Dungeon music with file: "..path)
 			end
 		end
 	end
-
-	local function readArea(self)
-		local instanceName, instanceType, difficulty, _, groupSize = GetInstanceInfo()
+	local function SecondaryLoadCheck(self, retry)
 		local zoneName = GetRealZoneText() or ""
 		local mapID = GetCurrentMapAreaID() or 0
-		if instanceType == "raid" or instanceType == "party" then
-			if zoneName == "" then zoneName = instanceName or "" end
-			local byName
-			for _, addon in ipairs(self.AddOns) do
-				if instanceName and instanceName ~= "" and instanceName ~= CL.UNKNOWN and checkEntry(addon.zone, instanceName) then
-					zoneName, byName = instanceName, addon
-					break
-				elseif not byName and zoneName ~= "" and zoneName ~= CL.UNKNOWN and checkEntry(addon.zone, zoneName) then
-					byName = addon
-				end
+		if mapID <= 4 then mapID = GetCurrentMapContinent() or 0 end
+		local _, instanceType = GetInstanceInfo()
+		mapID = private.GetZoneMapID(self.AddOns, mapID, zoneName, instanceType)
+		savedDifficulty, difficultyText, difficultyIndex, LastGroupSize = self:GetCurrentInstanceDifficulty()
+		self:Debug("Instance Check fired with mapID "..mapID.." and difficulty "..difficultyIndex, 2)
+		local sameZone = LastInstanceMapID == mapID and LastInstanceZoneName == zoneName and LastInstanceType == instanceType
+		LastInstanceMapID, LastInstanceZoneName, LastInstanceType = mapID, zoneName, instanceType
+		if not self.Options.RecordOnlyBosses then
+			if instanceType == "raid" or instanceType == "party" then
+				self:StartLogging(0)
+			else
+				self:StopLogging()
 			end
-			if byName and not checkEntry(byName.mapId, mapID) then
-				if #byName.mapId == 1 then
-					mapID = byName.mapId[1]
-				elseif C_Map and C_Map.GetAreaNameByID then
-					-- A multi-map pack can match by name before the client updates its current map ID.
-					for _, id in ipairs(byName.mapId) do
-						if C_Map.GetAreaNameByID(id) == zoneName then
-							mapID = id
-							break
-						end
-					end
-				end
+		end
+		if sameZone then
+			if retry then
+				self:LoadModsOnDemand("zone", zoneName, true)
+				self:LoadModsOnDemand("mapId", mapID, true)
 			end
-		elseif mapID <= 4 then
-			mapID = GetCurrentMapContinent() or mapID
-		end
-		return zoneName, mapID, instanceType, difficulty or 0, groupSize or 0
-	end
-
-	local function SecondaryLoadCheck(self, attempt)
-		if not WorldMapFrame or not WorldMapFrame:IsShown() then
-			SetMapToCurrentZone()
-		end
-		local zoneName, mapID, instanceType, difficulty, instanceGroupSize = readArea(self)
-		if not instanceType then return end
-		if WorldMapFrame and WorldMapFrame:IsShown() and instanceType == "none" then
-			mapID = LastInstanceType == "none" and LastInstanceMapID or 0
-		end
-		local currentDifficulty, currentDifficultyText = self:GetCurrentInstanceDifficulty()
-		if currentDifficulty and (currentDifficulty ~= savedDifficulty or currentDifficultyText ~= difficultyText) then
-			savedDifficulty, difficultyText = currentDifficulty, currentDifficultyText
-		end
-		self:Debug("Instance Check fired with mapID " .. mapID .. " and difficulty " .. difficulty, 2)
-		-- Auto Logging for entire zone if record only bosses is off
-		local changed = LastInstanceMapID ~= mapID or LastInstanceZoneName ~= zoneName or LastInstanceType ~= instanceType
-		local difficultyChanged = difficultyIndex ~= difficulty
-		difficultyIndex = difficulty
-		LastGroupSize = instanceGroupSize
-		if not changed then
-			if instanceType == "party" or instanceType == "raid" or attempt <= 2 then
-				self:LoadModsOnDemand("zone", zoneName, mapID, attempt > 1)
-			end
-			if difficultyChanged and not self.Options.RecordOnlyBosses and (instanceType == "raid" or instanceType == "party") then
-				self:StartLogging(0, nil)
-			end
-			if attempt == 3 then self:TransitionToDungeonBGM() end
+			self:TransitionToDungeonBGM()
+			self:Debug("No action taken because mapID hasn't changed since last check", 2)
 			return
-		end
-		if LastInstanceMapID ~= mapID and LastInstanceMapID > 4 and mapID > 4 and LastInstanceZoneName ~= zoneName then
-			timerRequestInProgress = false
-			self:Unschedule(self.RequestTimers)
-		end
-		LastInstanceZoneName = zoneName
-		LastInstanceMapID = mapID
-		DBMScheduler:UpdateZone() --Also update zone in scheduler
+		end--ID hasn't changed, don't waste cpu doing anything else (example situation, porting into garrosh stage 4 is a loading screen)
+		DBMScheduler:UpdateZone()--Also update zone in scheduler
 		fireEvent("DBM_UpdateZone", mapID)
 		if instanceType == "none" then
-			LastInstanceType = "none"
 			if not targetEventsRegistered then
 				self:RegisterShortTermEvents("UPDATE_MOUSEOVER_UNIT", "UNIT_TARGET_UNFILTERED")
 				targetEventsRegistered = true
 			end
 		else
-			LastInstanceType = instanceType
 			if targetEventsRegistered then
 				self:UnregisterShortTermEvents()
 				targetEventsRegistered = false
 			end
 			if savedDifficulty == "worldboss" then
 				for i = #inCombat, 1, -1 do
-					self:EndCombat(inCombat[i], true)
+					self:EndCombat(inCombat[i], true, nil, "Left zone of world boss")
 				end
 			end
 		end
 		-- LoadMod
-		self:LoadModsOnDemand("zone", zoneName, mapID)
-		if not self.Options.RecordOnlyBosses then
-			if instanceType == "raid" or instanceType == "party" then
-				self:StartLogging(0, nil)
-			else
-				self:StopLogging()
-			end
-		end
-		if attempt >= 3 then self:TransitionToDungeonBGM() end
-		if self.Options.ShowReminders then
-			self:CheckAvailableMods()
-		end
+		self:LoadModsOnDemand("zone", zoneName)
+		self:LoadModsOnDemand("mapId", mapID)
 		if self:HasMapRestrictions() then
 			self.Arrow:Hide()
-			--			self.HudMap:Disable()
 			if self.RangeCheck:IsRadarShown() then
 				self.RangeCheck:Hide(true)
 			end
 		end
 	end
 
-	function DBM:ScheduleZoneChecks()
-		self:Unschedule(SecondaryLoadCheck)
-		self:Schedule(0.2, SecondaryLoadCheck, self, 1)
-		self:Schedule(1, SecondaryLoadCheck, self, 2)
-		self:Schedule(5, SecondaryLoadCheck, self, 3)
-		self:Schedule(12, SecondaryLoadCheck, self, 4)
-		self:Schedule(25, SecondaryLoadCheck, self, 5)
+	-- Check so that when viewing the world map, the zone doesn't "yank" to the current one
+	local cachedZoneChangedEvent = ""
+	local function IsWorldMapFrameOpen(event)
+		if IsOutdoors() and WorldMapFrame:IsShown() then
+			-- Prioritize ZONE_CHANGED_NEW_AREA if both events got fired over the course of the world map being open
+			if cachedZoneChangedEvent ~= "ZONE_CHANGED_NEW_AREA" then
+				cachedZoneChangedEvent = event
+			end
+			return true
+		end
 	end
+	-- Hook World Map close event
+	local function WorldMapFrameCloseHook()
+		if cachedZoneChangedEvent == "ZONE_CHANGED_NEW_AREA" then
+			DBM:ZONE_CHANGED_NEW_AREA()
+		elseif cachedZoneChangedEvent == "ZONE_CHANGED_INDOORS" then
+			DBM:ZONE_CHANGED_INDOORS()
+		end
+		cachedZoneChangedEvent = ""
+	end
+	WorldMapFrame:HookScript("OnHide", WorldMapFrameCloseHook)
 
 	function DBM:ZONE_CHANGED_NEW_AREA()
-		self:ScheduleZoneChecks()
+		if IsWorldMapFrameOpen("ZONE_CHANGED_NEW_AREA") then return end
+		SetMapToCurrentZone()
+		timerRequestInProgress = false
+		self:Debug("ZONE_CHANGED_NEW_AREA fired on zoneID: " .. tostring(GetCurrentMapAreaID()))
+		self:Unschedule(SecondaryLoadCheck)
+		--SecondaryLoadCheck(self)
+		self:Schedule(1, SecondaryLoadCheck, self)--Now delayed by one second to work around an issue on 8.x where spec info isn't available yet on reloadui
 		self:TransitionToDungeonBGM(false, true)
-		if self.Options.FixCLEUOnCombatStart then
-			self:Schedule(0.5, CombatLogClearEntries)
-			DBM:Debug("Scheduled FixCLEU")
-		end
+		self:Schedule(5, SecondaryLoadCheck, self, true)
 	end
 
 	function DBM:ZONE_CHANGED_INDOORS()
-		if WorldMapFrame and WorldMapFrame:IsShown() then return end
+		if IsWorldMapFrameOpen("ZONE_CHANGED_INDOORS") then return end
 		SetMapToCurrentZone()
-		local zoneName, mapID, instanceType = readArea(self)
-		if zoneName ~= LastInstanceZoneName or mapID ~= LastInstanceMapID or instanceType ~= LastInstanceType then
-			self:ScheduleZoneChecks()
-		end
+		self:Debug("Indoor/SubZone changed on zoneID: " .. tostring(GetCurrentMapAreaID()) .. " and subZone: " .. tostring(GetSubZoneText()))
 	end
-
 	DBM.ZONE_CHANGED = DBM.ZONE_CHANGED_INDOORS
 
-	function DBM:LoadModsOnDemand(checkTable, checkValue, mapID, retry)
-		for _, v in ipairs(self.AddOns) do
-			local modTable = v[checkTable]
-			local match = modTable and checkValue and checkValue ~= "" and checkValue ~= CL.UNKNOWN and checkEntry(modTable, checkValue)
-			if (match or (mapID and mapID > 0 and v.mapId and checkEntry(v.mapId, mapID))) and not IsAddOnLoaded(v.modId) then
-				local _, _, _, enabled = GetAddOnInfo(v.modId)
-				if enabled and enabled ~= 0 then
-					self:LoadMod(v, false, retry)
+	function DBM:LoadModsOnDemand(checkTable, checkValue, retry)
+		for _, addon in ipairs(self.AddOns) do
+			local entries = addon[checkTable]
+			if entries and not IsAddOnLoaded(addon.modId) and checkEntry(entries, checkValue) then
+				local _, _, _, enabled = GetAddOnInfo(addon.modId)
+				if enabled then
+					self:LoadMod(addon)
 				elseif not retry and self.Options.ShowReminders then
-					self:AddMsg(L.LOAD_MOD_DISABLED:format(v.name))
+					self:AddMsg(L.LOAD_MOD_DISABLED:format(addon.name))
 				end
 			end
 		end
 	end
 end
 
-local function finishTimerRecovery()
-	if not timerRequestInProgress then return end
-	timerRequestInProgress = false
-	if #inCombat == 0 and UnitAffectingCombat("player") then
-		DBM:INSTANCE_ENCOUNTER_ENGAGE_UNIT()
-	end
-end
-
-function DBM:LoadMod(mod, force, retry)
+function DBM:LoadMod(mod, force)
 	if type(mod) ~= "table" then
 		self:Debug("LoadMod failed because mod table not valid")
 		return false
 	end
-
 	--Block loading world boss mods by zoneID
 	if mod.isWorldBoss and not IsInInstance() and not force then
 		return
 	end
-
-	local _, _, _, enabled = GetAddOnInfo(mod.modId)
-	if not enabled then
-		EnableAddOn(mod.modId)
+	if mod.minRevision > self.Revision then
+		if self:AntiSpam(60, "VER_MISMATCH") then--Throttle message in case person keeps trying to load mod (or it's a world boss player keeps targeting
+			self:AddMsg(L.LOAD_MOD_VER_MISMATCH:format(mod.name))
+		end
+		return
 	end
-
-	if not currentSpecID then
+	if mod.minExpansion > GetExpansionLevel() then
+		self:AddMsg(L.LOAD_MOD_EXP_MISMATCH:format(mod.name))
+		return
+	elseif mod.minToc > wowTOC then
+		self:AddMsg(L.LOAD_MOD_TOC_MISMATCH:format(mod.name, mod.minToc))
+		return
+	end
+	if not currentSpecID or (currentSpecName or "") == playerClass then
 		self:SetCurrentSpecInfo()
 	end
-	self:Debug("LoadAddOn should have fired for " .. mod.name, 2)
+	self:Debug("LoadAddOn should have fired for "..mod.name, 2)
 	local loaded, reason = LoadAddOn(mod.modId)
 	if not loaded then
-		if retry then
-			self:Debug("Retry failed for " .. mod.modId .. ": " .. tostring(reason))
-		elseif reason then
-			self:AddMsg(L.LOAD_MOD_ERROR:format(tostring(mod.name), tostring(_G[("ADDON_" .. reason) or ""])))
+		if reason then
+			if reason == "DISABLED" then
+				self:AddMsg(L.LOAD_MOD_DISABLED:format(mod.name))
+			else
+				self:AddMsg(L.LOAD_MOD_ERROR:format(tostring(mod.name), tostring(_G["ADDON_"..reason or ""])))
+			end
 		else
 			self:Debug("LoadAddOn failed and did not give reason")
 		end
 		return false
 	else
-		self:Debug("LoadAddOn should have succeeded for " .. mod.name, 2)
+		self:Debug("LoadAddOn should have succeeded for "..mod.name, 2)
 		self:AddMsg(L.LOAD_MOD_SUCCESS:format(tostring(mod.name)))
+		if self.NewerVersion and showConstantReminder >= 1 then
+			AddMsg(self, L.UPDATEREMINDER_HEADER:format(self.NewerVersion, showRealDate(self.HighestRelease)))
+		end
 		self:LoadModOptions(mod.modId, InCombatLockdown(), true)
 		if DBM_GUI then
 			DBM_GUI:UpdateModList()
 		end
-		local _, instanceType = IsInInstance()
-		if instanceType ~= "pvp" and #inCombat == 0 and IsInGroup() then --do timer recovery only mod load
+		if LastInstanceType ~= "pvp" and #inCombat == 0 and IsInGroup() then--do timer recovery only mod load
 			if not timerRequestInProgress then
 				timerRequestInProgress = true
 				-- Request timer to 3 person to prevent failure.
@@ -3540,8 +3014,7 @@ function DBM:LoadMod(mod, force, retry)
 				self:Schedule(7, self.RequestTimers, self, 1)
 				self:Schedule(10, self.RequestTimers, self, 2)
 				self:Schedule(13, self.RequestTimers, self, 3)
-				self:Unschedule(finishTimerRecovery)
-				self:Schedule(15, finishTimerRecovery)
+				self:Schedule(15, function() timerRequestInProgress = false end)
 				self:RAID_ROSTER_UPDATE(true)
 			end
 		end
@@ -3550,38 +3023,14 @@ function DBM:LoadMod(mod, force, retry)
 end
 
 do
-	if select(4, GetAddOnInfo("DBM-PvP")) and select(5, GetAddOnInfo("DBM-PvP")) then
-		local checkBG
-		function checkBG()
-			if not DBM:GetModByName("AlteracValley") and MAX_BATTLEFIELD_QUEUES then
-				for i = 1, MAX_BATTLEFIELD_QUEUES do
-					if GetBattlefieldStatus(i) == "confirm" then
-						for _, v in ipairs(DBM.AddOns) do
-							if v.modId == "DBM-PvP" then
-								DBM:LoadMod(v)
-								return
-							end
-						end
-					end
-				end
-				DBM:Schedule(1, checkBG)
-			end
-		end
-
-		DBM:Schedule(1, checkBG)
-	end
-end
-
-do
 	local function loadModByUnit(uId)
-		if IsInInstance() or not UnitIsFriend("player", uId) and UnitIsDead("player") or UnitIsDead(uId) then return end --If you're in an instance no reason to waste cpu. If THE BOSS dead, no reason to load a mod for it. To prevent rare lua error, needed to filter on player dead.
+		if IsInInstance() or not UnitIsFriend("player", uId) and UnitIsDead("player") or UnitIsDead(uId) then return end--If you're in an instance no reason to waste cpu. If THE BOSS dead, no reason to load a mod for it. To prevent rare lua error, needed to filter on player dead.
 		local guid = UnitGUID(uId)
 		if guid and DBM:IsCreatureGUID(guid) then
 			local cId = DBM:GetCIDFromGUID(guid)
-			local addon = loadcIds[cId]
-			if addon and not IsAddOnLoaded(addon) then
+			for bosscId, addon in pairs(loadcIds) do
 				local _, _, _, enabled = GetAddOnInfo(addon)
-				if enabled and enabled ~= 0 then
+				if cId and bosscId and cId == bosscId and not IsAddOnLoaded(addon) and enabled ~= 0 then
 					for _, v in ipairs(DBM.AddOns) do
 						if v.modId == addon then
 							DBM:LoadMod(v, true)
@@ -3599,13 +3048,10 @@ do
 	end
 
 	function DBM:UNIT_TARGET_UNFILTERED(uId)
-		loadModByUnit(uId .. "target")
+		loadModByUnit(uId.."target")
 	end
 end
--- DBMban for
---[[
-	Капитуляция
-]]
+
 -----------------------------
 --  Handle Incoming Syncs  --
 -----------------------------
@@ -3638,8 +3084,9 @@ do
 	-- WBE = World Boss engage info
 	-- WBD = World Boss defeat info
 	-- WBA = World Buff Activation
-	-- DSW = Disable Send Whisper
+	-- RLO = Raid Leader Override
 	-- NS = Note Share
+	-- L = Boss Loot Info
 
 	syncHandlers["DBMv4-Mod"] = function(sender, mod, revision, event, ...)
 		mod = DBM:GetModByName(mod or "")
@@ -3651,35 +3098,32 @@ do
 
 	syncHandlers["DBMv4-NS"] = function(sender, modid, modvar, text, abilityName)
 		if sender == playerName then return end
-		if DBM.Options.BlockNoteShare or InCombatLockdown() or UnitAffectingCombat("player") or IsFalling() or
-			DBM:GetRaidRank(sender) == 0 then
-			return
-		end
+		if DBM.Options.BlockNoteShare or InCombatLockdown() or UnitAffectingCombat("player") or IsFalling() or DBM:GetRaidRank(sender) == 0 then return end
 		local _, zoneType = IsInInstance()
 		if zoneType == "pvp" or zoneType == "arena" then return end
 		local mod = DBM:GetModByName(modid or "")
 		local ability = abilityName or CL.UNKNOWN
 		if mod and modvar and text and text ~= "" then
-			if DBM:AntiSpam(5, modvar) then --Don't allow calling same note more than once per 5 seconds
+			if DBM:AntiSpam(5, modvar) then--Don't allow calling same note more than once per 5 seconds
 				DBM:AddMsg(L.NOTE_SHARE_SUCCESS:format(sender, abilityName))
 				DBM:ShowNoteEditor(mod, modvar, ability, text, sender)
 			else
-				DBM:Debug(sender .. " is attempting to send too many notes so notes are being throttled")
+				DBM:Debug(sender.." is attempting to send too many notes so notes are being throttled")
 			end
 		else
 			DBM:AddMsg(L.NOTE_SHARE_FAIL:format(sender, ability))
 		end
 	end
 
-	syncHandlers["DBMv4-Pull"] = function(sender, delay, mod, modRevision, startHp, _, modHFRevision, event)
+	syncHandlers["DBMv4-Pull"] = function(sender, delay, mod, modRevision, startHp, _, modHFRevision, event) -- sender, delay, mod, modRevision, startHp, dbmRevision, modHFRevision, event
 		if not dbmIsEnabled or sender == playerName then return end
 		if LastInstanceType == "pvp" then return end
-		if LastInstanceType == "none" and (not UnitAffectingCombat("player") or #inCombat > 0) then --world boss
+		if LastInstanceType == "none" and (not UnitAffectingCombat("player") or #inCombat > 0) then--world boss
 			local senderuId = DBM:GetRaidUnitId(sender)
-			if not senderuId then return end                                                  --Should never happen, but just in case. If happens, MANY "C" syncs are sent. losing 1 no big deal.
+			if not senderuId then return end--Should never happen, but just in case. If happens, MANY "C" syncs are sent. losing 1 no big deal.
 			local x, y = GetPlayerMapPosition(senderuId)
-			if x == 0 and y == 0 then return end                                              --not same zone
-			local range = DBM.RangeCheck:GetDistance("player", senderuId)                     --Same zone, so check range
+			if x == 0 and y == 0 then return end--not same zone
+			local range = DBM.RangeCheck:GetDistance("player", senderuId)--Same zone, so check range
 			if not range or range > 120 then return end
 		end
 		if not cSyncSender[sender] then
@@ -3690,21 +3134,20 @@ do
 				delay = tonumber(delay or 0) or 0
 				mod = DBM:GetModByName(mod or "")
 				modRevision = tonumber(modRevision or 0) or 0
-				-- dbmRevision = tonumber(dbmRevision or 0) or 0
+				--dbmRevision = tonumber(dbmRevision or 0) or 0
 				modHFRevision = tonumber(modHFRevision or 0) or 0
 				startHp = tonumber(startHp or -1) or -1
 				--if dbmRevision < 10481 then return end
-				if mod and delay and (not mod.zones or mod.zones[LastInstanceMapID] or mod.zones[LastInstanceZoneName]) and
-					(not mod.minSyncRevision or modRevision >= mod.minSyncRevision) then
-					DBM:StartCombat(mod, delay + lag, L.SYNCFrom .. sender, true, startHp, event)
-					if mod.revision < modHFRevision then --mod.revision because we want to compare to OUR revision not senders
+				if mod and delay and (not mod.zones or mod.zones[LastInstanceMapID] or mod.zones[LastInstanceZoneName]) and (not mod.minSyncRevision or modRevision >= mod.minSyncRevision) and not (#inCombat > 0 and mod.noMultiBoss) then
+					DBM:StartCombat(mod, delay + lag, "SYNC from - "..sender, true, startHp, event)
+					if mod.revision < modHFRevision then--mod.revision because we want to compare to OUR revision not senders
 						--There is a newer RELEASE version of DBM out that has this mods fixes that we do not possess
 						if DBM.HighestRelease >= modHFRevision and DBM.ReleaseRevision < modHFRevision then
 							showConstantReminder = 2
 							if DBM:AntiSpam(3, "HOTFIX") then
 								AddMsg(DBM, L.UPDATEREMINDER_HOTFIX)
 							end
-						else --This mods fixes are in an alpha version
+						else--This mods fixes are in an alpha version
 							if DBM:AntiSpam(3, "HOTFIX") then
 								AddMsg(DBM, L.UPDATEREMINDER_HOTFIX_ALPHA)
 							end
@@ -3715,36 +3158,48 @@ do
 		end
 	end
 
-	syncHandlers["DBMv4-DSW"] = function(sender)
-		if (DBM:GetRaidRank(sender) ~= 2 or not IsInGroup()) then return end --If not on group, we're probably sender, don't disable status. IF not leader, someone is trying to spoof this, block that too
-		statusWhisperDisabled = true
-		DBM:Debug("Raid leader has disabled status whispers")
-	end
-
-	syncHandlers["DBMv4-DGP"] = function(sender)
-		if (DBM:GetRaidRank(sender) ~= 2 or not IsInGroup()) then return end --If not on group, we're probably sender, don't disable status. IF not leader, someone is trying to spoof this, block that too
-		statusGuildDisabled = true
-		DBM:Debug("Raid leader has disabled guild progress messages")
+	syncHandlers["DBMv4-RLO"] = function(sender, version, statusWhisper, guildStatus, raidIcons, chatBubbles)
+		if (DBM:GetRaidRank(sender) ~= 2 or not IsInGroup()) then return end--If not on group, we're probably sender, don't disable status. IF not leader, someone is trying to spoof this, block that too
+		if not version or version ~= "1" then return end--Ignore old versions
+		DBM:Debug("Raid leader override comm Received")
+		statusWhisper, guildStatus, raidIcons, chatBubbles = tonumber(statusWhisper) or 0, tonumber(guildStatus) or 0, tonumber(raidIcons) or 0, tonumber(chatBubbles) or 0
+		local activated = false
+		if statusWhisper == 1 then
+			activated = true
+			private.statusWhisperDisabled = true
+		end
+		if guildStatus == 1 then
+			activated = true
+			private.statusGuildDisabled = true
+		end
+		if raidIcons == 1 then
+			activated = true
+			private.raidIconsDisabled = true
+		end
+		if chatBubbles == 1 then
+			activated = true
+			private.chatBubblesDisabled = true
+		end
+		if activated then
+			AddMsg(L.OVERRIDE_ACTIVATED)
+		end
 	end
 
 	syncHandlers["DBMv4-IS"] = function(_, guid, ver, optionName)
 		DBM:Debug(("DBMv4-IS received %s %s %s"):format(guid, ver, optionName), 3)
 		ver = tonumber(ver) or 0
-		if ver >= 9999 then
-			ver = 4442
-		end
-		if ver > (iconSetRevision[optionName] or 0) then --Save first synced version and person, ignore same version. refresh occurs only above version (fastest person)
+		if ver > (iconSetRevision[optionName] or 0) then--Save first synced version and person, ignore same version. refresh occurs only above version (fastest person)
 			iconSetRevision[optionName] = ver
 			iconSetPerson[optionName] = guid
 		end
-		if iconSetPerson[optionName] == UnitGUID("player") then --Check if that highest version was from ourself
+		if iconSetPerson[optionName] == UnitGUID("player") then--Check if that highest version was from ourself
 			private.canSetIcons[optionName] = true
-		else                                              --Not from self, it means someone with a higher version than us probably sent it
+		else--Not from self, it means someone with a higher version than us probably sent it
 			private.canSetIcons[optionName] = false
 		end
 		local name = DBM:GetFullPlayerNameByGUID(iconSetPerson[optionName]) or CL.UNKNOWN
-		DBM:Debug(name .. L.WasSelectedFor .. optionName, 2)
-		-- DBM:AddMsg(name .. L.WasSelectedFor .. optionName)
+		DBM:Debug(name.." was elected icon setter for "..optionName, 2)
+		DBM:AddMsg(name.." was elected icon setter for "..optionName)
 	end
 
 	syncHandlers["DBMv4-Kill"] = function(_, cId)
@@ -3756,7 +3211,7 @@ do
 	local dummyMod -- dummy mod for the pull timer
 	syncHandlers["DBMv4-PT"] = function(sender, timer, senderMapID, target)
 		if DBM.Options.DontShowUserTimers then return end
-		local isTank = UnitGroupRolesAssigned(sender)
+		local isTank = private.GetUnitRoles(DBM:GetRaidUnitId(sender))
 		local LFGTankException = IsPartyLFG() and isTank
 		if (DBM:GetRaidRank(sender) == 0 and IsInGroup() and not LFGTankException) or select(2, IsInInstance()) == "pvp" then
 			return
@@ -3765,87 +3220,61 @@ do
 		if DBM.Options.DontShowPTNoID and senderMapID and tonumber(senderMapID) ~= LastInstanceMapID then return end
 		timer = tonumber(timer or 0)
 		--We want to permit 0 itself, but block anything negative number or anything between 0 and 3
-		if (timer > 0 and timer < 3) or timer < 0 then
+		if not timer or timer < 0 or (timer > 0 and timer < 3) or timer == math.huge then
 			return
 		end
-		if not dummyMod then
-			local threshold = DBM.Options.PTCountThreshold2
-			threshold = floor(threshold)
-			dummyMod = DBM:NewMod("PullTimerCountdownDummy")
-			DBM:GetModLocalization("PullTimerCountdownDummy"):SetGeneralLocalization { name = L.MINIMAP_TOOLTIP_HEADER }
-			dummyMod.text = dummyMod:NewAnnounce("%s", 1, "Interface\\Icons\\Ability_Warrior_OffensiveStance")
-			dummyMod.geartext = dummyMod:NewSpecialWarning("  %s  ", nil, nil, nil, 3)
-			dummyMod.timer = dummyMod:NewTimer(20, "%s", "Interface\\Icons\\Ability_Warrior_OffensiveStance", nil, nil, 0,
-				nil,
-				nil, DBM.Options.DontPlayPTCountdown and 0 or 4, threshold)
-		end
-		--Cancel any existing pull timers before creating new ones, we don't want double countdowns or mismatching blizz countdown text (cause you can't call another one if one is in progress)
-		if not DBM.Options.DontShowPT2 then --and DBT:GetBar(L.TIMER_PULL)
-			dummyMod.timer:Stop()
-		end
-		local timerTrackerRunning = false
-		if not DBM.Options.DontShowPTCountdownText then
-			for _, tttimer in pairs(TT.timerList) do
-				if not tttimer.isFree then --Timer event running
-					if tttimer.type == 3 then --Its a pull timer event, this is one we cancel before starting a new pull timer
-						TT:FreeTimerTrackerTimer(tttimer)
-					else       --Verify that a TimerTracker event NOT started by DBM isn't running, if it is, prevent executing new TimerTracker events below
-						timerTrackerRunning = true
+		if timer == 0 or DBM:AntiSpam(1, "PT"..sender) then--prevent double pull timer from BW and other mods that are sending D4 and D5 at same time
+			if not dummyMod then
+				local threshold = DBM.Options.PTCountThreshold2
+				threshold = floor(threshold)
+				dummyMod = DBM:NewMod("PullTimerCountdownDummy")
+				DBM:GetModLocalization("PullTimerCountdownDummy"):SetGeneralLocalization{ name = L.MINIMAP_TOOLTIP_HEADER }
+				dummyMod.text = dummyMod:NewAnnounce("%s", 1, "Interface\\Icons\\Ability_Warrior_OffensiveStance")
+				dummyMod.geartext = dummyMod:NewSpecialWarning("  %s  ", nil, nil, nil, 3)
+				dummyMod.timer = dummyMod:NewTimer(20, "%s", "Interface\\Icons\\Ability_Warrior_OffensiveStance", nil, nil, 0, nil, nil, DBM.Options.DontPlayPTCountdown and 0 or 4, threshold, nil, nil, nil, nil, nil, nil, "pull")
+			end
+			--Cancel any existing pull timers before creating new ones, we don't want double countdowns or mismatching blizz countdown text (cause you can't call another one if one is in progress)
+			if not DBM.Options.DontShowPT2 then--and DBT:GetBar(L.TIMER_PULL)
+				dummyMod.timer:Stop()
+			end
+			private.StopPullCountdown()
+			dummyMod.text:Cancel()
+			if timer == 0 then return end--"/dbm pull 0" will strictly be used to cancel the pull timer (which is why we let above part of code run but not below)
+			DBM:FlashClientIcon()
+			if not DBM.Options.DontShowPT2 then
+				dummyMod.timer:Start(timer, L.TIMER_PULL)
+				sendSync("DBMv4-Pizza", ("%s\t%s\t%s"):format(timer, L.TIMER_PULL, tostring(true))) -- Backwards compatibility so old DBMs can receive pull timers from this DBM
+			end
+			if not DBM.Options.DontShowPTCountdownText then
+				private.StartPullCountdown(timer)
+			end
+			if not DBM.Options.DontShowPTText then
+				if target then
+					dummyMod.text:Show(L.ANNOUNCE_PULL_TARGET:format(target, timer, sender))
+					dummyMod.text:Schedule(timer, L.ANNOUNCE_PULL_NOW_TARGET:format(target))
+				else
+					dummyMod.text:Show(L.ANNOUNCE_PULL:format(timer, sender))
+					dummyMod.text:Schedule(timer, L.ANNOUNCE_PULL_NOW)
+				end
+			end
+			if DBM.Options.EventSoundPullTimer and DBM.Options.EventSoundPullTimer ~= "" and DBM.Options.EventSoundPullTimer ~= "None" then
+				DBM:PlaySoundFile(DBM.Options.EventSoundPullTimer, nil, true)
+			end
+			if DBM.Options.RecordOnlyBosses then
+				DBM:StartLogging(timer, checkForActualPull)--Start logging here to catch pre pots.
+			end
+			if DBM.Options.CheckGear then
+				local weapon = GetInventoryItemLink("player", 16)
+				local fishingPole = false
+				if weapon then
+					local _, _, _, _, _, _, type = GetItemInfo(weapon)
+					if type and type == L.GEAR_FISHING_POLE then
+						fishingPole = true
 					end
 				end
-			end
-		end
-		dummyMod.text:Cancel()
-		if timer == 0 then return end --"/dbm pull 0" will strictly be used to cancel the pull timer (which is why we let above part of code run but not below)
-		DBM:FlashClientIcon()
-		if not DBM.Options.DontShowPT2 then
-			dummyMod.timer:Start(timer, L.TIMER_PULL)
-			sendSync("DBMv4-Pizza", ("%s\t%s\t%s"):format(timer, L.TIMER_PULL, tostring(true))) -- Backwards compatibility so old DBMs can receive pull timers from this DBM
-		end
-		if not DBM.Options.DontShowPTCountdownText then
-			if not timerTrackerRunning then --if a TimerTracker event is running not started by DBM, block creating one of our own (object gets buggy if it has 2+ events running)
-				--Start A TimerTracker timer using the new countdown type 3 type (ie what C_PartyInfo.DoCountdown triggers, but without sending it to entire group)
-				TT:OnEvent("START_TIMER", 3, timer, timer)
-				--Find the timer object DBM just created and hack our own changes into it.
-				for _, tttimer in pairs(TT.timerList) do
-					if tttimer.type == 3 and not tttimer.isFree then
-						--We don't want the PVP bar, we only want timer text
-						if timer > 10 then
-							--b.startNumbers:Play()
-							tttimer.StatusBar:Hide()
-						end
-						break
-					end
+				if GetNumRaidMembers() > 0 and (not weapon or fishingPole) then
+					dummyMod.geartext:Show(L.GEAR_WARNING_WEAPON)
 				end
-			end
-		end
-		if not DBM.Options.DontShowPTText then
-			if target then
-				dummyMod.text:Show(L.ANNOUNCE_PULL_TARGET:format(target, timer, sender))
-				dummyMod.text:Schedule(timer, L.ANNOUNCE_PULL_NOW_TARGET:format(target))
-			else
-				dummyMod.text:Show(L.ANNOUNCE_PULL:format(timer, sender))
-				dummyMod.text:Schedule(timer, L.ANNOUNCE_PULL_NOW)
-			end
-		end
-		if DBM.Options.EventSoundPullTimer and DBM.Options.EventSoundPullTimer ~= "" and
-			DBM.Options.EventSoundPullTimer ~= "None" then
-			DBM:PlaySoundFile(DBM.Options.EventSoundPullTimer, nil, true)
-		end
-		if DBM.Options.RecordOnlyBosses then
-			DBM:StartLogging(timer, checkForActualPull) --Start logging here to catch pre pots.
-		end
-		if DBM.Options.CheckGear then
-			local weapon = GetInventoryItemLink("player", 16)
-			local fishingPole = false
-			if weapon then
-				local _, _, _, _, _, _, type = GetItemInfo(weapon)
-				if type and type == L.GEAR_FISHING_POLE then
-					fishingPole = true
-				end
-			end
-			if GetNumRaidMembers() > 0 and (not weapon or fishingPole) then
-				dummyMod.geartext:Show(L.GEAR_WARNING_WEAPON)
 			end
 		end
 	end
@@ -3857,28 +3286,26 @@ do
 				local threshold = DBM.Options.PTCountThreshold2
 				threshold = floor(threshold)
 				dummyMod2 = DBM:NewMod("BreakTimerCountdownDummy")
-				DBM:GetModLocalization("BreakTimerCountdownDummy"):SetGeneralLocalization { name = L
-					.MINIMAP_TOOLTIP_HEADER }
+				DBM:GetModLocalization("BreakTimerCountdownDummy"):SetGeneralLocalization{ name = L.MINIMAP_TOOLTIP_HEADER }
 				dummyMod2.text = dummyMod2:NewAnnounce("%s", 1, "Interface\\Icons\\SPELL_HOLY_BORROWEDTIME")
-				dummyMod2.timer = dummyMod2:NewTimer(20, L.TIMER_BREAK, "Interface\\Icons\\SPELL_HOLY_BORROWEDTIME", nil,
-					nil, 0, nil
-					, nil, DBM.Options.DontPlayPTCountdown and 0 or 1, threshold)
+				--timer, name, icon, optionDefault, optionName, colorType, inlineIcon, keep, countdown, countdownMax, r, g, b, spellId, requiresCombat, waCustomName, customType
+				dummyMod2.timer = dummyMod2:NewTimer(20, L.TIMER_BREAK, "Interface\\Icons\\SPELL_HOLY_BORROWEDTIME", nil, nil, 0, nil, nil, DBM.Options.DontPlayPTCountdown and 0 or 1, threshold, nil, nil, nil, nil, nil, nil, "break")
 			end
 			--Cancel any existing break timers before creating new ones, we don't want double countdowns or mismatching blizz countdown text (cause you can't call another one if one is in progress)
-			if not DBM.Options.DontShowPT2 then --and DBT:GetBar(L.TIMER_BREAK)
+			if not DBM.Options.DontShowPT2 then--and DBT:GetBar(L.TIMER_BREAK)
 				dummyMod2.timer:Stop()
 			end
 			dummyMod2.text:Cancel()
 			DBM.Options.RestoreSettingBreakTimer = nil
-			if timer == 0 then return end --"/dbm break 0" will strictly be used to cancel the break timer (which is why we let above part of code run but not below)
-			self.Options.RestoreSettingBreakTimer = timer .. "/" .. time()
+			if timer == 0 then return end--"/dbm break 0" will strictly be used to cancel the break timer (which is why we let above part of code run but not below)
+			self.Options.RestoreSettingBreakTimer = timer.."/"..time()
 			if not self.Options.DontShowPT2 then
 				dummyMod2.timer:Start(timer)
 				sendSync("DBMv4-Pizza", ("%s\t%s\t%s"):format(timer, L.TIMER_BREAK, tostring(true))) -- Backwards compatibility so old DBMs can receive break timers from this DBM
 			end
 			if not self.Options.DontShowPTText then
 				local hour, minute = GetGameTime()
-				minute = minute + (timer / 60)
+				minute = minute+(timer/60)
 				if minute >= 60 then
 					hour = hour + 1
 					minute = minute - 60
@@ -3887,13 +3314,12 @@ do
 				if minute < 10 then
 					minute = tostring(0 .. minute)
 				end
-				dummyMod2.text:Show(L.BREAK_START:format(strFromTime(timer) .. " (" .. hour .. ":" .. minute .. ")",
-					sender))
-				if timer / 60 > 10 then dummyMod2.text:Schedule(timer - 10 * 60, L.BREAK_MIN:format(10)) end
-				if timer / 60 > 5 then dummyMod2.text:Schedule(timer - 5 * 60, L.BREAK_MIN:format(5)) end
-				if timer / 60 > 2 then dummyMod2.text:Schedule(timer - 2 * 60, L.BREAK_MIN:format(2)) end
-				if timer / 60 > 1 then dummyMod2.text:Schedule(timer - 1 * 60, L.BREAK_MIN:format(1)) end
-				dummyMod2.text:Schedule(timer, L.ANNOUNCE_BREAK_OVER:format(hour .. ":" .. minute))
+				dummyMod2.text:Show(L.BREAK_START:format(strFromTime(timer).." ("..hour..":"..minute..")", sender))
+				if timer/60 > 10 then dummyMod2.text:Schedule(timer - 10*60, L.BREAK_MIN:format(10)) end
+				if timer/60 > 5 then dummyMod2.text:Schedule(timer - 5*60, L.BREAK_MIN:format(5)) end
+				if timer/60 > 2 then dummyMod2.text:Schedule(timer - 2*60, L.BREAK_MIN:format(2)) end
+				if timer/60 > 1 then dummyMod2.text:Schedule(timer - 1*60, L.BREAK_MIN:format(1)) end
+				dummyMod2.text:Schedule(timer, L.ANNOUNCE_BREAK_OVER:format(hour..":"..minute))
 			end
 			AceTimer:ScheduleTimer(function() self.Options.RestoreSettingBreakTimer = nil end, timer)
 		end
@@ -3906,99 +3332,69 @@ do
 		if (DBM:GetRaidRank(sender) == 0 and IsInGroup()) or select(2, IsInInstance()) == "pvp" then
 			return
 		end
-		breakTimerStart(DBM, timer, sender)
+		if timer == 0 or DBM:AntiSpam(1, "BT"..sender) then
+			breakTimerStart(DBM, timer, sender)
+		end
 	end
 
 	whisperSyncHandlers["DBMv4-BTR3"] = function(sender, timer)
 		if DBM.Options.DontShowUserTimers then return end
 		timer = tonumber(timer or 0)
 		if timer > 3600 then return end
-		DBM:Unschedule(DBM.RequestTimers)      --IF we got BTR3 sync, then we know immediately RequestTimers was successful, so abort others
+		DBM:Unschedule(DBM.RequestTimers)--IF we got BTR3 sync, then we know immediately RequestTimers was successful, so abort others
 		if #inCombat >= 1 then return end
-		if DBT:GetBar(L.TIMER_BREAK) then return end --Already recovered. Prevent duplicate recovery
-		DBM:Debug("BTR3 calling breakTimerStart from " .. sender .. " with remaining " .. timer, 3)
+		if DBT:GetBar(L.TIMER_BREAK) then return end--Already recovered. Prevent duplicate recovery
+		DBM:Debug("BTR3 calling breakTimerStart from "..sender.." with remaining "..timer, 3)
 		breakTimerStart(DBM, timer, sender)
 	end
 
 	local function SendVersion(guild)
 		if guild then
-			local message = ("%s\t%s\t%s"):format(tostring(DBM.Revision), tostring(DBM.ReleaseRevision),
-				DBM.DisplayVersion)
-			SendAddonMessage("DBMv4-GV", message, "GUILD")
+			local message = ("%s\t%s\t%s"):format(tostring(DBM.Revision), tostring(DBM.ReleaseRevision), DBM.DisplayVersion)
+			sendGuildSync("DBMv4-GV", message)
 			return
 		end
-		if DBM.Options.FakeBWVersion then
-			SendAddonMessage("BWVR3", bwVersionResponseString:format(fakeBWVersion),
-				GetNumRaidMembers() > 0 and "RAID" or "PARTY")
+		if DBM.Options.FakeBWVersion and not dbmIsEnabled then
+			SendAddonMessage("BWVR3", bwVersionResponseString:format(fakeBWVersion), GetNumRaidMembers() > 0 and "RAID" or "PARTY")
 			return
 		end
 		--(Note, faker isn't to screw with bigwigs nor is theirs to screw with dbm, but rathor raid leaders who don't let people run WTF they want to run)
 		local VPVersion
 		local VoicePack = DBM.Options.ChosenVoicePack2
 		if not voiceSessionDisabled and VoicePack ~= "None" and DBM.VoiceVersions[VoicePack] then
-			VPVersion = "/ VP" .. VoicePack .. ": v" .. DBM.VoiceVersions[VoicePack]
+			VPVersion = "/ VP"..VoicePack..": v"..DBM.VoiceVersions[VoicePack]
 		end
 		if VPVersion then
-			sendSync("DBMv4-Ver",
-				("%s\t%s\t%s\t%s\t%s\t%s"):format(tostring(DBM.Revision), tostring(DBM.ReleaseRevision),
-					DBM.DisplayVersion,
-					GetLocale(), tostring(not DBM.Options.DontSetIcons), VPVersion))
+			sendSync("DBMv4-Ver", ("%s\t%s\t%s\t%s\t%s\t%s"):format(tostring(DBM.Revision), tostring(DBM.ReleaseRevision), DBM.DisplayVersion, GetLocale(), tostring(not DBM.Options.DontSetIcons), VPVersion))
 		else
-			sendSync("DBMv4-Ver",
-				("%s\t%s\t%s\t%s\t%s"):format(tostring(DBM.Revision), tostring(DBM.ReleaseRevision), DBM.DisplayVersion,
-					GetLocale()
-					, tostring(not DBM.Options.DontSetIcons)))
+			sendSync("DBMv4-Ver", ("%s\t%s\t%s\t%s\t%s"):format(tostring(DBM.Revision), tostring(DBM.ReleaseRevision), DBM.DisplayVersion, GetLocale(), tostring(not DBM.Options.DontSetIcons)))
 		end
 	end
 
 	local function HandleVersion(revision, version, displayVersion, sender)
-		if version > DBM.Revision then            -- Update reminder
+		if not isSirusRelease(displayVersion) then return end
+		if version > DBM.Revision then -- Update reminder
 			if version > currentFullDate() then return end -- ignore versions higher than current date to prevent abuse
 			if #newerVersionPerson < 4 then
 				if not checkEntry(newerVersionPerson, sender) then
 					newerVersionPerson[#newerVersionPerson + 1] = sender
-					DBM:Debug("Newer version detected from " ..
-						sender ..
-						" : Rev - " .. revision .. ", Ver - " .. version .. ", Rev Diff - " .. (revision - DBM.Revision),
-						3)
+					DBM:Debug("Newer version detected from "..sender.." : Rev - "..revision..", Ver - "..version..", Rev Diff - "..(revision - DBM.Revision), 3)
 				end
-				if #newerVersionPerson == 2 and updateNotificationDisplayed < 2 then --Only requires 2 for update notification.
+				if #newerVersionPerson == 2 and updateNotificationDisplayed < 2 then--Only requires 2 for update notification.
 					if DBM.HighestRelease < version then
-						DBM.HighestRelease = version                     --Increase HighestRelease
-						DBM.NewerVersion = displayVersion                --Apply NewerVersion
-						--UGLY hack to get release version number instead of alpha one
-						if DBM.NewerVersion:find("alpha") then
-							local temp1, _ = string.split(" ", DBM.NewerVersion) --Strip down to just version, no alpha
-							if temp1 then
-								local temp3, temp4, temp5 = string.split(".", temp1) --Strip version down to 3 numbers
-								if temp3 and temp4 and temp5 and tonumber(temp5) then
-									temp5 = tonumber(temp5)
-									temp5 = temp5 - 1
-									temp5 = tostring(temp5)
-									DBM.NewerVersion = temp3 .. "." .. temp4 .. "." .. temp5
-								end
-							end
-						end
+						DBM.HighestRelease = version--Increase HighestRelease
+						DBM.NewerVersion = displayVersion--Apply NewerVersion
 					end
-					--Find min revision.
 					updateNotificationDisplayed = 2
 					AddMsg(DBM, L.UPDATEREMINDER_HEADER:match("([^\n]*)"))
 					AddMsg(DBM, L.UPDATEREMINDER_HEADER:match("\n(.*)"):format(displayVersion, showRealDate(version)))
 					showConstantReminder = 1
-				elseif #newerVersionPerson == 3 and raid[newerVersionPerson[1]] and raid[newerVersionPerson[2]] and
-					raid[newerVersionPerson[3]] and updateNotificationDisplayed < 3 then --The following code requires at least THREE people to send that higher revision. That should be more than adaquate
-					--Disable if revision grossly out of date even if not major patch.
-					if raid[newerVersionPerson[1]] and raid[newerVersionPerson[2]] and raid[newerVersionPerson[3]] then
-						local revDifference = mmin(((raid[newerVersionPerson[1]].revision or 0) - DBM.Revision),
-							((raid[newerVersionPerson[2]].revision or 0) - DBM.Revision),
-							((raid[newerVersionPerson[3]].revision or 0) - DBM.Revision))
-						if revDifference > 100000000 then --Approx 1 month old 20190416172622
-							if updateNotificationDisplayed < 3 then
-								updateNotificationDisplayed = 3
-								--AddMsg(DBM, L.UPDATEREMINDER_DISABLE)
-								--	DBM:Disable(true)
-							end
-						end
+				elseif #newerVersionPerson >= 3 and updateNotificationDisplayed < 3 then--The following code requires at least THREE people to send that higher revision. That should be more than adaquate
+					--Disable if out of date and it's a major patch.
+					if dbmToc < wowTOC then
+						updateNotificationDisplayed = 3
+						DBM:ForceDisableSpam()
+						DBM:Disable(true)
 					end
 				end
 			end
@@ -4006,13 +3402,13 @@ do
 	end
 
 	-- is there a good reason that version information is broadcasted and not unicasted?
-	syncHandlers["DBMv4-H"] = function(_)
-		DBM:Unschedule(SendVersion) --Throttle so we don't needlessly send tons of comms during initial raid invites
-		DBM:Schedule(3, SendVersion) --Send version if 3 seconds have past since last "Hi" sync
+	syncHandlers["DBMv4-H"] = function()
+		DBM:Unschedule(SendVersion)--Throttle so we don't needlessly send tons of comms during initial raid invites
+		DBM:Schedule(3, SendVersion)--Send version if 3 seconds have past since last "Hi" sync
 	end
 
-	guildSyncHandlers["DBMv4-GH"] = function(_)
-		if DBM.ReleaseRevision >= DBM.HighestRelease then --Do not send version to guild if it's not up to date, since this is only used for update notifcation
+	guildSyncHandlers["DBMv4-GH"] = function()
+		if isSirusRelease(DBM.DisplayVersion) and DBM.ReleaseRevision >= DBM.HighestRelease then--Do not send version to guild if it's not up to date, since this is only used for update notifcation
 			DBM:Unschedule(SendVersion, true)
 			--Throttle so we don't needlessly send tons of comms
 			--For every 50 players online, DBM has an increasingly lower chance of replying to a version check request. This is because only 3 people actually need to reply
@@ -4033,12 +3429,12 @@ do
 			local chances = (online or 1) / 50
 			if chances < 1 then chances = 1 end
 			if mrandom(1, chances) == 1 then
-				DBM:Schedule(5, SendVersion, true) --Send version if 5 seconds have past since last "Hi" sync
+				DBM:Schedule(5, SendVersion, true)--Send version if 5 seconds have past since last "Hi" sync
 			end
 		end
 	end
 
-	syncHandlers["DBMv4-BV"] = function(sender, version, hash) --Parsed from bigwigs V7+
+	syncHandlers["DBMv4-BV"] = function(sender, version, hash)--Parsed from bigwigs V7+
 		if version and raid[sender] then
 			raid[sender].bwversion = version
 			raid[sender].bwhash = hash or ""
@@ -4047,14 +3443,11 @@ do
 
 	syncHandlers["DBMv4-Ver"] = function(sender, revision, version, displayVersion, locale, iconEnabled, VPVersion)
 		if revision == "Hi!" then
-			DBM:Debug(
-				("DBMv4-Ver Hi! %s %s %s %s"):format(DBM.Revision, DBM.ReleaseRevision, DBM.DisplayVersion, GetLocale()),
-				3)
+			DBM:Debug(("DBMv4-Ver Hi! %s %s %s %s"):format(DBM.Revision, DBM.ReleaseRevision, DBM.DisplayVersion, GetLocale()), 3)
 			-- Use Retail "H" syncHandler instead
 			handleSync(nil, sender, "DBMv4-H")
 		else
-			DBM:Debug(
-				("DBMv4-Ver received %s %s %s %s from %s"):format(revision, version, displayVersion, locale, sender), 3)
+			DBM:Debug(("DBMv4-Ver received %s %s %s %s from %s"):format(revision, version, displayVersion, locale, sender), 3)
 			-- Use Retail "V" syncHandler instead
 			handleSync(nil, sender, "DBMv4-V", revision, version, displayVersion, locale, iconEnabled, VPVersion)
 		end
@@ -4069,9 +3462,7 @@ do
 			raid[sender].VPVersion = VPVersion
 			raid[sender].locale = locale
 			raid[sender].enabledIcons = iconEnabled or "false"
-			DBM:Debug("Received version info from " ..
-				sender ..
-				" : Rev - " .. revision .. ", Ver - " .. version .. ", Rev Diff - " .. (revision - DBM.Revision), 3)
+			DBM:Debug("Received version info from "..sender.." : Rev - "..revision..", Ver - "..version..", Rev Diff - "..(revision - DBM.Revision), 3)
 			HandleVersion(revision, version, displayVersion, sender)
 		end
 		DBM:RAID_ROSTER_UPDATE()
@@ -4080,37 +3471,14 @@ do
 	guildSyncHandlers["DBMv4-GV"] = function(sender, revision, version, displayVersion)
 		revision, version = tonumber(revision), tonumber(version)
 		if revision and version and displayVersion then
-			DBM:Debug("Received G version info from " ..
-				sender ..
-				" : Rev - " .. revision .. ", Ver - " .. version .. ", Rev Diff - " .. (revision - DBM.Revision), 3)
+			DBM:Debug("Received G version info from "..sender.." : Rev - "..revision..", Ver - "..version..", Rev Diff - "..(revision - DBM.Revision)..", Display Version "..displayVersion, 3)
 			HandleVersion(revision, version, displayVersion, sender)
 		end
 	end
 
 	-- Workaround for mismatched clients locales: L.TIMER_PULL and L.TIMER_BREAK would be different and therefore would not play sounds since the receiver locale would be different than sender locale.
-	local localized_TIMER_PULL = {
-		"开怪倒计时", --CN
-		"Pull in", --DE, EN
-		"Iniciando en", --ES
-		"Pull en", -- ES (old DBM)
-		"Pull dans", --FR
-		"풀링", --KR
-		"풀링 중 입니다", --KR (old DBM)
-		"Атака", --RU
-		"戰鬥準備" --TW
-	}
-	local localized_TIMER_BREAK = {
-		"休息时间！", -- CN
-		"Pause!", -- DE
-		"Pause", -- DE (old DBM)
-		"Break time!", -- EN, FR (old DBM)
-		"¡Toca descanso!", -- ES
-		"¡Descanso!", -- ES (old DBM)
-		"Pause !", -- FR
-		"쉬는 시간!", -- KR
-		"Перерыв!", -- RU
-		"休息時間!" -- TW
-	}
+	local localized_TIMER_PULL = {"Pull in", "Атака"}
+	local localized_TIMER_BREAK = {"Break time!", "Перерыв!", "Break starting now -- you have %s! (Sent by %s)"}
 
 	syncHandlers["DBMv4-Pizza"] = function(sender, time, text, new)
 		if select(2, IsInInstance()) == "pvp" then return end
@@ -4119,10 +3487,8 @@ do
 		time = tonumber(time or 0)
 		text = tostring(text)
 		if time and text then
-			local pullTimer = tContains(localized_TIMER_PULL, tostring(text)) and L.TIMER_PULL or
-				nil -- Fixes localization of pull bar text
-			local breakTimer = tContains(localized_TIMER_BREAK, tostring(text)) and L.TIMER_BREAK or
-				nil -- Fixes localization of break bar text
+			local pullTimer = tContains(localized_TIMER_PULL, tostring(text)) and L.TIMER_PULL or nil -- Fixes localization of pull bar text
+			local breakTimer = tContains(localized_TIMER_BREAK, tostring(text)) and L.TIMER_BREAK or nil -- Fixes localization of break bar text
 			if pullTimer then
 				if new then return end
 				handleSync(nil, sender, "DBMv4-PT", time, text)
@@ -4142,14 +3508,10 @@ do
 		local savedSender
 
 		local inspopup = CreateFrame("Frame", "DBMPopupLockout", UIParent)
-		inspopup:SetBackdrop({
-			bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+		inspopup:SetBackdrop({bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
 			edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-			tile = true,
-			tileSize = 16,
-			edgeSize = 16,
-			insets = { left = 1, right = 1, top = 1, bottom = 1 }
-		}
+			tile = true, tileSize = 16, edgeSize = 16,
+			insets = {left = 1, right = 1, top = 1, bottom = 1}}
 		)
 		inspopup:SetSize(500, 120)
 		inspopup:SetPoint("TOP", UIParent, "TOP", 0, -200)
@@ -4191,7 +3553,7 @@ do
 			inspopup:Hide()
 			savedSender = nil
 			if force then
-				SendAddonMessage("DBMv4-II", "denied", "WHISPER", sender)
+				SendAddonMessage("DBMv4-II", "denied",  "WHISPER", sender)
 			else
 				SendAddonMessage("DBMv4-II", "timeout", "WHISPER", sender)
 			end
@@ -4208,16 +3570,8 @@ do
 				savedSender = sender
 			end
 			inspopuptext:SetText(L.REQ_INSTANCE_ID_PERMISSION:format(sender, sender))
-			buttonaccept:SetScript("OnClick",
-				function(f)
-					savedSender = nil
-					DBM:Unschedule(autoDecline)
-					accessList[sender] = true
-					syncHandlers["IR"](sender)
-					f:
-						GetParent():Hide()
-				end)
-			buttondecline:SetScript("OnClick", function(_) autoDecline(sender, 1) end)
+			buttonaccept:SetScript("OnClick", function(f) savedSender = nil DBM:Unschedule(autoDecline) accessList[sender] = true syncHandlers["DBMv4-IR"](sender) f:GetParent():Hide() end)
+			buttondecline:SetScript("OnClick", function() autoDecline(sender, 1) end)
 			DBM:PlaySound(850)
 			inspopup:Show()
 		end
@@ -4235,15 +3589,9 @@ do
 			-- okay, send data
 			local sentData = false
 			for i = 1, GetNumSavedInstances() do
-				local name, id, _, difficulty, locked, extended, _, isRaid, maxPlayers, textDiff, _, progress =
-					GetSavedInstanceInfo(i)
+				local name, id, _, difficulty, locked, extended, _, isRaid, maxPlayers, textDiff, _, progress = GetSavedInstanceInfo(i)
 				if (locked or extended) and isRaid then -- only report locked raid instances
-					SendAddonMessage("DBMv4-II",
-						"Data\t" ..
-						name ..
-						"\t" ..
-						id .. "\t" .. difficulty .. "\t" .. maxPlayers .. "\t" .. (progress or 0) .. "\t" .. textDiff,
-						"WHISPER", sender)
+					SendAddonMessage("DBMv4-II", "Data\t" .. name .. "\t" .. id .. "\t" .. difficulty .. "\t" .. maxPlayers .. "\t" .. (progress or 0) .. "\t" .. textDiff, "WHISPER", sender)
 					sentData = true
 				end
 			end
@@ -4262,13 +3610,13 @@ do
 			end
 		end
 
-		guildSyncHandlers["DBMv4-GCB"] = function(_, modId, ver, difficulty, name)
-			if not DBM.Options.ShowGuildMessages or not difficulty then return end
-			if not ver or ver ~= "3" then return end --Ignore old versions
+		guildSyncHandlers["DBMv4-GCB"] = function(_, modId, ver, difficulty, name, groupLeader)
+			if not DBM.Options.ShowGuildMessages or not difficulty or DBM:GetRaidRank(groupLeader or "") == 2 then return end
+			if not ver or ver ~= "4" then return end--Ignore old versions
 			if DBM:AntiSpam(10, "GCB") then
-				if IsInInstance() then return end --Simple filter, if you are inside an instance, just filter it, if not in instance, good to go.
+				if IsInInstance() then return end--Simple filter, if you are inside an instance, just filter it, if not in instance, good to go.
 				difficulty = tonumber(difficulty)
-				-- if not DBM.Options.ShowGuildMessagesPlus then return end
+				if not DBM.Options.ShowGuildMessagesPlus then return end
 				modId = tonumber(modId)
 				local bossName = modId and DBM:GetModLocalization(modId).general.name or name or CL.UNKNOWN
 				local difficultyName
@@ -4281,16 +3629,17 @@ do
 				else
 					difficultyName = PLAYER_DIFFICULTY1
 				end
-				DBM:AddMsg(L.GUILD_COMBAT_STARTED:format(difficultyName .. "-" .. bossName))
+				DBM:AddMsg(L.GUILD_COMBAT_STARTED:format(difficultyName.."-"..bossName, groupLeader))-- "%s has been engaged by %s's guild group"
 			end
 		end
 
-		guildSyncHandlers["DBMv4-GCE"] = function(_, modId, ver, wipe, time, difficulty, name, wipeHP)
-			if not DBM.Options.ShowGuildMessages or not difficulty then return end
-			if not ver or ver ~= "6" then return end --Ignore old versions
-			if DBM:AntiSpam(5, "GCE") then
-				if IsInInstance() then return end --Simple filter, if you are inside an instance, just filter it, if not in instance, good to go.
+		guildSyncHandlers["DBMv4-GCE"] = function(_, modId, ver, wipe, time, difficulty, name, groupLeader, wipeHP)
+			if not DBM.Options.ShowGuildMessages or not difficulty or DBM:GetRaidRank(groupLeader or "") == 2 then return end
+			if not ver or ver ~="8" then return end--Ignore old versions
+			if DBM:AntiSpam(10, "GCE") then
+				if IsInInstance() then return end--Simple filter, if you are inside an instance, just filter it, if not in instance, good to go.
 				difficulty = tonumber(difficulty)
+				if not DBM.Options.ShowGuildMessagesPlus then return end
 				modId = tonumber(modId)
 				local bossName = modId and DBM:GetModLocalization(modId).general.name or name or CL.UNKNOWN
 				local difficultyName
@@ -4304,9 +3653,9 @@ do
 					difficultyName = PLAYER_DIFFICULTY1
 				end
 				if wipe == "1" then
-					DBM:AddMsg(L.GUILD_COMBAT_ENDED_AT:format(difficultyName .. "-" .. bossName, wipeHP, time))
+					DBM:AddMsg(L.GUILD_COMBAT_ENDED_AT:format(groupLeader or CL.UNKNOWN, difficultyName.."-"..bossName, wipeHP, time))--"%s's Guild group has wiped on %s (%s) after %s.
 				else
-					DBM:AddMsg(L.GUILD_BOSS_DOWN:format(difficultyName .. "-" .. bossName, time))
+					DBM:AddMsg(L.GUILD_BOSS_DOWN:format(difficultyName.."-"..bossName, groupLeader or CL.UNKNOWN, time))--"%s has been defeated by %s's guild group after %s!"
 				end
 			end
 		end
@@ -4319,7 +3668,7 @@ do
 
 		local updateInstanceInfo, showResults
 
-		whisperSyncHandlers["DBMv4-II"] = function(sender, result, name, _, diff, maxPlayers, progress, textDiff)
+		whisperSyncHandlers["DBMv4-II"] = function(sender, result, name, _, diff, maxPlayers, progress, textDiff) -- sender, result, name, id, diff, maxPlayers, progress, textDiff
 			if GetTime() - lastRequest > 62 or not results then
 				return
 			end
@@ -4327,7 +3676,6 @@ do
 				return
 			end
 			name = name or CL.UNKNOWN
-			-- id = id or ""
 			diff = tonumber(diff or 0) or 0
 			maxPlayers = tonumber(maxPlayers or 0) or 0
 			progress = tonumber(progress or 0) or 0
@@ -4346,16 +3694,15 @@ do
 
 			if result == "Data" then
 				-- got data in that response and not just a "no" or "i'm away"
-				local instanceId = name .. " " .. maxPlayers .. " " .. diff -- locale-dependant dungeon ID
+				local instanceId = name.." "..maxPlayers.." "..diff -- locale-dependant dungeon ID
 				results.data[instanceId] = results.data[instanceId] or {
-					ids = {},                                   -- array of all ids of all raid members
+					ids = {}, -- array of all ids of all raid members
 					name = name,
 					diff = diff,
 					maxPlayers = maxPlayers,
 				}
 
-				results.data[instanceId].ids[progress] = results.data[instanceId].ids[progress] or
-					{ progress = progress }
+				results.data[instanceId].ids[progress] = results.data[instanceId].ids[progress] or { progress = progress }
 				tinsert(results.data[instanceId].ids[progress], sender)
 			end
 
@@ -4371,6 +3718,7 @@ do
 		end
 
 		function showResults()
+			if not results then return end
 			local resultCount = 0
 			-- you could catch some localized instances by observing IDs if there are multiple players with the same instance ID but a different name ;) (not that useful if you are trying to get a fresh instance)
 			DBM:AddMsg(L.INSTANCE_INFO_RESULTS, false)
@@ -4394,7 +3742,7 @@ do
 			local away = {}
 			local noResponse = {}
 			for i = 1, GetNumRaidMembers() do
-				if not UnitIsUnit("raid" .. i, "player") then
+				if not UnitIsUnit("raid"..i, "player") then
 					tinsert(noResponse, (GetRaidRosterInfo(i)))
 				end
 			end
@@ -4431,6 +3779,7 @@ do
 		end
 
 		local function getResponseStats()
+			if not results then return 0, 0, 0, 0 end
 			local numResponses = 0
 			local sent = 0
 			local denied = 0
@@ -4459,6 +3808,7 @@ do
 		end
 
 		function updateInstanceInfo(timeRemaining, dontAddShowResultNowButton)
+			if not results then return end
 			local numResponses, sent, denied = getResponseStats()
 			local dbmUsers = getNumDBMUsers()
 			DBM:AddMsg(L.INSTANCE_INFO_STATUS_UPDATE:format(numResponses, dbmUsers, sent, denied, timeRemaining), false)
@@ -4467,7 +3817,7 @@ do
 					-- copied from above, todo: implement a smarter way of keeping track of stuff like this
 					local noResponse = {}
 					for i = 1, GetNumRaidMembers() do
-						if not UnitIsUnit("raid" .. i, "player") and raid[GetRaidRosterInfo(i)] and raid[GetRaidRosterInfo(i)].revision then -- only show players who actually can respond (== DBM users)
+						if not UnitIsUnit("raid"..i, "player") and raid[GetRaidRosterInfo(i)] and raid[GetRaidRosterInfo(i)].revision then -- only show players who actually can respond (== DBM users)
 							tinsert(noResponse, (GetRaidRosterInfo(i)))
 						end
 					end
@@ -4509,29 +3859,27 @@ do
 			self:Schedule(17, updateInstanceInfo, 45, true)
 			self:Schedule(32, updateInstanceInfo, 30)
 			self:Schedule(48, updateInstanceInfo, 15)
-			--			AceTimer:ScheduleTimer(showResults,62)
+--			AceTimer:ScheduleTimer(showResults,62)
 		end
 	end
 
 	guildSyncHandlers["DBMv4-WBE"] = function(sender, modId, realm, health, ver, name)
-		if not ver or ver ~= "8" then return end                                                          --Ignore old versions
-		if lastBossEngage[modId .. realm] and (GetTime() - lastBossEngage[modId .. realm] < 30) then return end --We recently got a sync about this boss on this realm, so do nothing.
-		lastBossEngage[modId .. realm] = GetTime()
-		local mod = DBM:GetModByName(modId)
-		if realm == playerRealm and DBM.Options.WorldBossAlert and mod and not mod.InCombat then
-			modId = tonumber(modId) --If it fails to convert into number, this makes it nil
+		if not ver or ver ~="8" then return end--Ignore old versions
+		if lastBossEngage[modId..realm] and (GetTime() - lastBossEngage[modId..realm] < 30) then return end--We recently got a sync about this boss on this realm, so do nothing.
+		lastBossEngage[modId..realm] = GetTime()
+		if realm == playerRealm and DBM.Options.WorldBossAlert and not mod.InCombat then
+			modId = tonumber(modId)--If it fails to convert into number, this makes it nil
 			local bossName = modId and DBM:GetModLocalization(modId).general.name or name or CL.UNKNOWN
 			DBM:AddMsg(L.WORLDBOSS_ENGAGED:format(bossName, floor(health), sender))
 		end
 	end
 
 	guildSyncHandlers["DBMv4-WBD"] = function(sender, modId, realm, ver, name)
-		if not ver or ver ~= "8" then return end --Ignore old versions
-		if lastBossDefeat[modId .. realm] and (GetTime() - lastBossDefeat[modId .. realm] < 30) then return end
-		lastBossDefeat[modId .. realm] = GetTime()
-		local mod = DBM:GetModByName(modId)
-		if realm == playerRealm and DBM.Options.WorldBossAlert and mod and not mod.InCombat then
-			modId = tonumber(modId) --If it fails to convert into number, this makes it nil
+		if not ver or ver ~="8" then return end--Ignore old versions
+		if lastBossDefeat[modId..realm] and (GetTime() - lastBossDefeat[modId..realm] < 30) then return end
+		lastBossDefeat[modId..realm] = GetTime()
+		if realm == playerRealm and DBM.Options.WorldBossAlert and not mod.InCombat then
+			modId = tonumber(modId)--If it fails to convert into number, this makes it nil
 			local bossName = modId and DBM:GetModLocalization(modId).general.name or name or CL.UNKNOWN
 			DBM:AddMsg(L.WORLDBOSS_DEFEATED:format(bossName, sender))
 		end
@@ -4539,13 +3887,12 @@ do
 
 	guildSyncHandlers["DBMv4-WBA"] = function(sender, bossName, faction, spellId, time, ver)
 		DBM:Debug("WBA sync recieved")
-		if not ver or ver ~= "4" then return end                                                                    --Ignore old versions
-		if lastBossEngage[bossName .. faction] and (GetTime() - lastBossEngage[bossName .. faction] < 30) then return end --We recently got a sync about this buff on this realm, so do nothing.
-		lastBossEngage[bossName .. faction] = GetTime()
+		if not ver or ver ~= "4" then return end--Ignore old versions
+		if lastBossEngage[bossName..faction] and (GetTime() - lastBossEngage[bossName..faction] < 30) then return end--We recently got a sync about this buff on this realm, so do nothing.
+		lastBossEngage[bossName..faction] = GetTime()
 		if DBM.Options.WorldBuffAlert and #inCombat == 0 then
 			DBM:Debug("WBA sync processing")
-			local factionText = faction == "Alliance" and FACTION_ALLIANCE or faction == "Horde" and FACTION_HORDE or
-				CL.BOTH
+			local factionText = faction == "Alliance" and FACTION_ALLIANCE or faction == "Horde" and FACTION_HORDE or CL.BOTH
 			local buffName, _, buffIcon = DBM:GetSpellInfo(tonumber(spellId) or 0)
 			DBM:AddMsg(L.WORLDBUFF_STARTED:format(buffName or CL.UNKNOWN, factionText, sender))
 			DBM:PlaySound(DBM.Options.RaidWarningSound, true)
@@ -4556,38 +3903,25 @@ do
 		end
 	end
 
-	-- whisperSyncHandlers["DBMv4-WBE"] = function(sender, modId, realm, health, ver, name)
-	-- 	if not ver or ver ~="8" then return end--Ignore old versions
-	-- 	if lastBossEngage[modId..realm] and (GetTime() - lastBossEngage[modId..realm] < 30) then return end
-	-- 	lastBossEngage[modId..realm] = GetTime()
-	-- 	if realm == playerRealm and DBM.Options.WorldBossAlert and not mod.InCombat then
-	-- 		local toonName = sender or CL.UNKNOWN
-	-- 		modId = tonumber(modId)--If it fails to convert into number, this makes it nil
-	-- 		local bossName = name or CL.UNKNOWN
-	-- 		DBM:AddMsg(L.WORLDBOSS_ENGAGED:format(bossName, floor(health), toonName))
-	-- 	end
-	-- end
-
 	whisperSyncHandlers["DBMv4-WBE"] = function(sender, modId, realm, health, ver, name)
-		if not ver or ver ~= "8" then return end --Ignore old versions
-		if lastBossEngage[modId .. realm] and (GetTime() - lastBossEngage[modId .. realm] < 30) then return end
-		lastBossEngage[modId .. realm] = GetTime()
+		if not ver or ver ~= "8" then return end--Ignore old versions
+		if lastBossEngage[modId..realm] and (GetTime() - lastBossEngage[modId..realm] < 30) then return end
+		lastBossEngage[modId..realm] = GetTime()
 		if realm == playerRealm and DBM.Options.WorldBossAlert and (not DBM:IsEncounterInProgress() or #inCombat == 0) then
 			local toonName = sender or CL.UNKNOWN
-			modId = tonumber(modId) --If it fails to convert into number, this makes it nil
+			modId = tonumber(modId)--If it fails to convert into number, this makes it nil
 			local bossName = modId and DBM:GetModLocalization(modId).general.name or name or CL.UNKNOWN
 			DBM:AddMsg(L.WORLDBOSS_ENGAGED:format(bossName, floor(health), toonName))
 		end
 	end
 
 	whisperSyncHandlers["DBMv4-WBD"] = function(sender, modId, realm, ver, name)
-		if not ver or ver ~= "8" then return end --Ignore old versions
-		if lastBossDefeat[modId .. realm] and (GetTime() - lastBossDefeat[modId .. realm] < 30) then return end
-		lastBossDefeat[modId .. realm] = GetTime()
-		local mod = DBM:GetModByName(modId)
-		if realm == playerRealm and DBM.Options.WorldBossAlert and mod and not mod.InCombat then
+		if not ver or ver ~="8" then return end--Ignore old versions
+		if lastBossDefeat[modId..realm] and (GetTime() - lastBossDefeat[modId..realm] < 30) then return end
+		lastBossDefeat[modId..realm] = GetTime()
+		if realm == playerRealm and DBM.Options.WorldBossAlert and not mod.InCombat then
 			local toonName = sender or CL.UNKNOWN
-			modId = tonumber(modId) --If it fails to convert into number, this makes it nil
+			modId = tonumber(modId)--If it fails to convert into number, this makes it nil
 			local bossName = modId and DBM:GetModLocalization(modId).general.name or name or CL.UNKNOWN
 			DBM:AddMsg(L.WORLDBOSS_DEFEATED:format(bossName, toonName))
 		end
@@ -4604,7 +3938,7 @@ do
 	whisperSyncHandlers["DBMv4-CombatInfo"] = function(sender, mod, time)
 		mod = DBM:GetModByName(mod or "")
 		time = tonumber(time or 0)
-		if mod and time then
+		if mod and time and time >= 0 then
 			DBM:ReceiveCombatInfo(sender, mod, time)
 		end
 	end
@@ -4614,12 +3948,14 @@ do
 		timeLeft = tonumber(timeLeft or 0)
 		totalTime = tonumber(totalTime or 0)
 		if mod and timeLeft and timeLeft > 0 and totalTime and totalTime > 0 and id then
-			if paused and paused ~= "0" and paused ~= "1" and select("#", ...) > 0 then
-				local args = { paused, ... }
-				local flag = tremove(args)
-				DBM:ReceiveTimerInfo(sender, mod, timeLeft, totalTime, id, flag == "1", unpack(args))
-			else
+			if paused == "0" or paused == "1" or not paused then
 				DBM:ReceiveTimerInfo(sender, mod, timeLeft, totalTime, id, paused == "1", ...)
+			else
+				local args = {paused, ...}
+				local flag = tremove(args)
+				if flag == "0" or flag == "1" then
+					DBM:ReceiveTimerInfo(sender, mod, timeLeft, totalTime, id, flag == "1", unpack(args))
+				end
 			end
 		end
 	end
@@ -4638,8 +3974,8 @@ do
 		end
 		local handler
 		--Whisper syncs sent from non friends are automatically rejected if not from a friend or someone in your group
-		if channel == "WHISPER" and sender ~= playerName then              -- separate between broadcast and unicast, broadcast must not be sent as unicast or vice-versa
-			if (checkForSafeSender(sender, true) or DBM:GetRaidUnitId(sender)) then --Sender passes safety check, or is in group
+		if channel == "WHISPER" and sender ~= playerName then -- separate between broadcast and unicast, broadcast must not be sent as unicast or vice-versa
+			if (checkForSafeSender(sender, true) or DBM:GetRaidUnitId(sender)) then--Sender passes safety check, or is in group
 				handler = whisperSyncHandlers[prefix]
 			end
 		elseif channel == "GUILD" then
@@ -4653,11 +3989,10 @@ do
 	end
 
 	function DBM:CHAT_MSG_ADDON(prefix, msg, channel, sender)
-		if strsub(prefix, 1, 5) == DBMPrefix and msg and
-			(channel == "PARTY" or channel == "RAID" or channel == "BATTLEGROUND" or channel == "WHISPER" or channel == "GUILD") then
+		if strsub(prefix, 1, 5) == DBMPrefix and msg and (channel == "PARTY" or channel == "RAID" or channel == "BATTLEGROUND" or channel == "WHISPER" or channel == "GUILD") then
 			handleSync(channel, sender, prefix, strsplit("\t", msg))
 		elseif (prefix == "BigWigs" or strsub(prefix, 1, 2) == "BW") and msg and (channel == "PARTY" or channel == "RAID") then
-			if prefix == "BigWigs" then --Boss Mod Sync
+			if prefix == "BigWigs" then--Boss Mod Sync
 				for i = 1, #inCombat do
 					local mod = inCombat[i]
 					if mod and mod.OnBWSync then
@@ -4676,12 +4011,12 @@ do
 					if bwPrefix == "VR3" then
 						local verString = msg
 						local version = tonumber(verString) or 0
-						if version == 0 then return end --Just a query
-						handleSync(channel, sender, "DBMv4-BV", version) --Prefix changed, so it's not handled by DBMs "V" handler
-						if version > fakeBWVersion then --Newer revision found, upgrade!
+						if version == 0 then return end--Just a query
+						handleSync(channel, sender, "DBMv4-BV", version)--Prefix changed, so it's not handled by DBMs "V" handler
+						if version > fakeBWVersion then--Newer revision found, upgrade!
 							fakeBWVersion = version
 						end
-					elseif bwPrefix == "VQ3" then --Version request prefix
+					elseif bwPrefix == "VQ3" then--Version request prefix
 						self:Unschedule(SendVersion)
 						self:Schedule(3, SendVersion)
 					end
@@ -4698,272 +4033,8 @@ do
 			if msg:find("spell:") and (DBM.Options.DebugLevel > 2 or (transcriptor and transcriptor:IsLogging())) then
 				local spellId = string.match(msg, "spell:(%d+)") or CL.UNKNOWN
 				local spellName = string.match(msg, "h%[(.-)%]|h") or CL.UNKNOWN
-				local message = "RAID_BOSS_WHISPER on " ..
-					sender .. " with spell of " .. spellName .. " (" .. spellId .. ")"
+				local message = "RAID_BOSS_WHISPER on "..sender.." with spell of "..spellName.." ("..spellId..")"
 				self:Debug(message)
-			end
-		end
-	end
-end
-
------------------------
---  Update Reminder  --
------------------------
-do
-	local frame, fontstring, fontstringFooter, editBox, urlText
-
-	local function createFrame()
-		frame = CreateFrame("Frame", "DBMUpdateReminder", UIParent)
-		frame:SetFrameStrata("FULLSCREEN_DIALOG") -- yes, this isn't a fullscreen dialog, but I want it to be in front of other DIALOG frames (like DBM GUI which might open this frame...)
-		frame:SetWidth(430)
-		frame:SetHeight(140)
-		frame:SetPoint("TOP", 0, -230)
-		frame:SetBackdrop({
-			bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-			edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-			tile = true,
-			tileSize = 32,
-			edgeSize = 32,
-			insets = { left = 11, right = 12, top = 12, bottom = 11 },
-		})
-		fontstring = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-		fontstring:SetWidth(410)
-		fontstring:SetHeight(0)
-		fontstring:SetPoint("TOP", 0, -16)
-		editBox = CreateFrame("EditBox", nil, frame)
-		do
-			local editBoxLeft = editBox:CreateTexture(nil, "BACKGROUND")
-			local editBoxRight = editBox:CreateTexture(nil, "BACKGROUND")
-			local editBoxMiddle = editBox:CreateTexture(nil, "BACKGROUND")
-			editBoxLeft:SetTexture("Interface\\ChatFrame\\UI-ChatInputBorder-Left")
-			editBoxLeft:SetHeight(32)
-			editBoxLeft:SetWidth(32)
-			editBoxLeft:SetPoint("LEFT", -14, 0)
-			editBoxLeft:SetTexCoord(0, 0.125, 0, 1)
-			editBoxRight:SetTexture("Interface\\ChatFrame\\UI-ChatInputBorder-Right")
-			editBoxRight:SetHeight(32)
-			editBoxRight:SetWidth(32)
-			editBoxRight:SetPoint("RIGHT", 6, 0)
-			editBoxRight:SetTexCoord(0.875, 1, 0, 1)
-			editBoxMiddle:SetTexture("Interface\\ChatFrame\\UI-ChatInputBorder-Right")
-			editBoxMiddle:SetHeight(32)
-			editBoxMiddle:SetWidth(1)
-			editBoxMiddle:SetPoint("LEFT", editBoxLeft, "RIGHT")
-			editBoxMiddle:SetPoint("RIGHT", editBoxRight, "LEFT")
-			editBoxMiddle:SetTexCoord(0, 0.9375, 0, 1)
-		end
-		editBox:SetHeight(32)
-		editBox:SetWidth(250)
-		editBox:SetPoint("TOP", fontstring, "BOTTOM", 0, -4)
-		editBox:SetFontObject("GameFontHighlight")
-		editBox:SetTextInsets(0, 0, 0, 1)
-		editBox:SetFocus()
-		editBox:SetText(urlText)
-		editBox:HighlightText()
-		editBox:SetScript("OnTextChanged", function(self)
-			editBox:SetText(urlText)
-			editBox:HighlightText()
-		end)
-		fontstringFooter = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-		fontstringFooter:SetWidth(410)
-		fontstringFooter:SetHeight(0)
-		fontstringFooter:SetPoint("TOP", editBox, "BOTTOM", 0, 0)
-		local button = CreateFrame("Button", nil, frame)
-		button:SetHeight(24)
-		button:SetWidth(75)
-		button:SetPoint("BOTTOM", 0, 13)
-		button:SetNormalFontObject("GameFontNormal")
-		button:SetHighlightFontObject("GameFontHighlight")
-		button:SetNormalTexture(button:CreateTexture(nil, nil, "UIPanelButtonUpTexture"))
-		button:SetPushedTexture(button:CreateTexture(nil, nil, "UIPanelButtonDownTexture"))
-		button:SetHighlightTexture(button:CreateTexture(nil, nil, "UIPanelButtonHighlightTexture"))
-		button:SetText(OKAY)
-		button:SetScript("OnClick", function(self)
-			frame:Hide()
-		end)
-	end
-
-	function DBM:ShowUpdateReminder(newVersion, newRevision, text, url)
-		urlText = url or L.UPDATEREMINDER_URL or "https://github.com/Zidras/DBM-Warmane" -- todo fxpw
-		if not frame then
-			createFrame()
-		else
-			editBox:SetText(urlText)
-			editBox:HighlightText()
-		end
-		frame:Show()
-		if newVersion then
-			fontstring:SetText(L.UPDATEREMINDER_HEADER:format(newVersion, newRevision))
-			fontstringFooter:SetText(L.UPDATEREMINDER_FOOTER)
-		elseif text then
-			fontstring:SetText(text)
-			fontstringFooter:SetText(L.UPDATEREMINDER_FOOTER_GENERIC)
-		end
-	end
-end
-
---------------------
---  Notes Editor  --
---------------------
-do
-	local frame, fontstring, fontstringFooter, editBox, button3
-
-	local function createFrame()
-		frame = CreateFrame("Frame", "DBMNotesEditor", UIParent)
-		frame:SetFrameStrata("FULLSCREEN_DIALOG") -- yes, this isn't a fullscreen dialog, but I want it to be in front of other DIALOG frames (like DBM GUI which might open this frame...)
-		frame:SetWidth(430)
-		frame:SetHeight(140)
-		frame:SetPoint("TOP", 0, -230)
-		frame:SetBackdrop({
-			bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", --131071
-			edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-			tile = true,
-			tileSize = 32,
-			edgeSize = 32, --131072
-			insets = { left = 11, right = 12, top = 12, bottom = 11 },
-		})
-		fontstring = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-		fontstring:SetWidth(410)
-		fontstring:SetHeight(0)
-		fontstring:SetPoint("TOP", 0, -16)
-		editBox = CreateFrame("EditBox", nil, frame)
-		do
-			local editBoxLeft = editBox:CreateTexture(nil, "BACKGROUND")
-			local editBoxRight = editBox:CreateTexture(nil, "BACKGROUND")
-			local editBoxMiddle = editBox:CreateTexture(nil, "BACKGROUND")
-			editBoxLeft:SetTexture("Interface\\ChatFrame\\UI-ChatInputBorder-Left")
-			editBoxLeft:SetHeight(32)
-			editBoxLeft:SetWidth(32)
-			editBoxLeft:SetPoint("LEFT", -14, 0)
-			editBoxLeft:SetTexCoord(0, 0.125, 0, 1)
-			editBoxRight:SetTexture("Interface\\ChatFrame\\UI-ChatInputBorder-Right")
-			editBoxRight:SetHeight(32)
-			editBoxRight:SetWidth(32)
-			editBoxRight:SetPoint("RIGHT", 6, 0)
-			editBoxRight:SetTexCoord(0.875, 1, 0, 1)
-			editBoxMiddle:SetTexture("Interface\\ChatFrame\\UI-ChatInputBorder-Right")
-			editBoxMiddle:SetHeight(32)
-			editBoxMiddle:SetWidth(1)
-			editBoxMiddle:SetPoint("LEFT", editBoxLeft, "RIGHT")
-			editBoxMiddle:SetPoint("RIGHT", editBoxRight, "LEFT")
-			editBoxMiddle:SetTexCoord(0, 0.9375, 0, 1)
-		end
-		editBox:SetHeight(32)
-		editBox:SetWidth(250)
-		editBox:SetPoint("TOP", fontstring, "BOTTOM", 0, -4)
-		editBox:SetFontObject("GameFontHighlight")
-		editBox:SetTextInsets(0, 0, 0, 1)
-		editBox:SetFocus()
-		editBox:SetText("")
-		fontstringFooter = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-		fontstringFooter:SetWidth(410)
-		fontstringFooter:SetHeight(0)
-		fontstringFooter:SetPoint("TOP", editBox, "BOTTOM", 0, 0)
-		local button = CreateFrame("Button", nil, frame)
-		button:SetHeight(24)
-		button:SetWidth(75)
-		button:SetPoint("BOTTOM", 80, 13)
-		button:SetNormalFontObject("GameFontNormal")
-		button:SetHighlightFontObject("GameFontHighlight")
-		button:SetNormalTexture(button:CreateTexture(nil, nil, "UIPanelButtonUpTexture"))
-		button:SetPushedTexture(button:CreateTexture(nil, nil, "UIPanelButtonDownTexture"))
-		button:SetHighlightTexture(button:CreateTexture(nil, nil, "UIPanelButtonHighlightTexture"))
-		button:SetText(OKAY)
-		button:SetScript("OnClick", function(self)
-			local mod = DBM.Noteframe.mod
-			local modvar = DBM.Noteframe.modvar
-			mod.Options[modvar .. "SWNote"] = editBox:GetText() or ""
-			DBM.Noteframe.mod = nil
-			DBM.Noteframe.modvar = nil
-			DBM.Noteframe.abilityName = nil
-			frame:Hide()
-		end)
-		local button2 = CreateFrame("Button", nil, frame)
-		button2:SetHeight(24)
-		button2:SetWidth(75)
-		button2:SetPoint("BOTTOM", 0, 13)
-		button2:SetNormalFontObject("GameFontNormal")
-		button2:SetHighlightFontObject("GameFontHighlight")
-		button2:SetNormalTexture(button2:CreateTexture(nil, nil, "UIPanelButtonUpTexture"))
-		button2:SetPushedTexture(button2:CreateTexture(nil, nil, "UIPanelButtonDownTexture"))
-		button2:SetHighlightTexture(button2:CreateTexture(nil, nil, "UIPanelButtonHighlightTexture"))
-		button2:SetText(CANCEL)
-		button2:SetScript("OnClick", function(self)
-			DBM.Noteframe.mod = nil
-			DBM.Noteframe.modvar = nil
-			DBM.Noteframe.abilityName = nil
-			frame:Hide()
-		end)
-		button3 = CreateFrame("Button", nil, frame)
-		button3:SetHeight(24)
-		button3:SetWidth(75)
-		button3:SetPoint("BOTTOM", -80, 13)
-		button3:SetNormalFontObject("GameFontNormal")
-		button3:SetHighlightFontObject("GameFontHighlight")
-		button3:SetNormalTexture(button3:CreateTexture(nil, nil, "UIPanelButtonUpTexture"))
-		button3:SetPushedTexture(button3:CreateTexture(nil, nil, "UIPanelButtonDownTexture"))
-		button3:SetHighlightTexture(button3:CreateTexture(nil, nil, "UIPanelButtonHighlightTexture"))
-		button3:SetText(SHARE_QUEST_ABBREV)
-		button3:SetScript("OnClick", function(self)
-			local modid = DBM.Noteframe.mod.id
-			local modvar = DBM.Noteframe.modvar
-			local abilityName = DBM.Noteframe.abilityName
-			local syncText = editBox:GetText() or ""
-			local zoneType = select(2, IsInInstance())
-
-			if syncText == "" then
-				DBM:AddMsg(L.NOTESHAREERRORBLANK)
-			elseif zoneType == "pvp" then --For BGs, LFR and LFG (we also check IsInInstance() so if you're in queue but fighting something outside like a world boss, it'll sync in "RAID" instead)
-				DBM:AddMsg(L.NOTESHAREERRORGROUPFINDER)
-			else
-				local msg = modid .. "\t" .. modvar .. "\t" .. syncText .. "\t" .. abilityName
-				if GetNumRaidMembers() > 0 then
-					if DBM:GetRaidRank(playerName) == 0 then
-						DBM:AddMsg(L.ERROR_NO_PERMISSION)
-					else
-						SendAddonMessage("DBMv4-NS", msg, "RAID")
-						DBM:AddMsg(L.NOTESHARED)
-					end
-				elseif GetNumPartyMembers() > 0 then
-					if DBM:GetRaidRank(playerName) == 0 then
-						DBM:AddMsg(L.ERROR_NO_PERMISSION)
-					else
-						SendAddonMessage("DBMv4-NS", msg, "PARTY")
-						DBM:AddMsg(L.NOTESHARED)
-					end
-				else --Solo
-					DBM:AddMsg(L.NOTESHAREERRORSOLO)
-				end
-			end
-		end)
-	end
-
-	function DBM:ShowNoteEditor(mod, modvar, abilityName, syncText, sender)
-		if not frame then
-			createFrame()
-			self.Noteframe = frame
-		else
-			if frame:IsShown() and syncText then
-				self:AddMsg(L.NOTESHAREERRORALREADYOPEN)
-				return
-			end
-		end
-		frame:Show()
-		fontstringFooter:SetText(L.NOTEFOOTER)
-		self.Noteframe.mod = mod
-		self.Noteframe.modvar = modvar
-		self.Noteframe.abilityName = abilityName
-		if syncText then
-			button3:Hide() --Don't show share button in shared notes
-			fontstring:SetText(L.NOTESHAREDHEADER:format(sender, abilityName))
-			editBox:SetText(syncText)
-		else
-			button3:Show()
-			fontstring:SetText(L.NOTEHEADER:format(abilityName))
-			if type(mod.Options[modvar .. "SWNote"]) == "string" then
-				editBox:SetText(mod.Options[modvar .. "SWNote"])
-			else
-				editBox:SetText("")
 			end
 		end
 	end
@@ -4978,7 +4049,7 @@ do
 		-- target or groupMemberTarget
 		local uId = ((GetNumRaidMembers() == 0) and "party") or "raid"
 		for i = 0, mmax(GetNumRaidMembers(), GetNumPartyMembers()) do
-			local id = (i == 0 and "target") or uId .. i .. "target"
+			local id = (i == 0 and "target") or uId..i.."target"
 			local guid = UnitGUID(id)
 			if guid and DBM:IsCreatureGUID(guid) then
 				local cId = DBM:GetCIDFromGUID(guid)
@@ -5006,15 +4077,14 @@ do
 		twipe(targetList)
 	end
 
-	local function scanForCombat(mod, mob, delay)
+	local function scanForCombat(mod, mob, delay, force) -- custom "force" arg for 3.3.5a PLAYER_REGEN_DISABLED
 		if not checkEntry(inCombat, mob) then
 			buildTargetList()
 			if targetList[mob] then
 				if mod.noFriendlyEngagement and UnitIsFriend("player", targetList[mob]) then return end
-				if delay > 0 and UnitAffectingCombat(targetList[mob]) and
-					not (UnitPlayerOrPetInRaid(targetList[mob]) or UnitPlayerOrPetInParty(targetList[mob])) then
+				if (force or delay > 0) and UnitAffectingCombat(targetList[mob]) and not (UnitPlayerOrPetInRaid(targetList[mob]) or UnitPlayerOrPetInParty(targetList[mob])) then
 					DBM:StartCombat(mod, delay, "PLAYER_REGEN_DISABLED")
-				elseif (delay == 0) then
+				elseif (delay == 0) and not force then
 					DBM:StartCombat(mod, 0, "PLAYER_REGEN_DISABLED_AND_MESSAGE")
 				end
 			end
@@ -5024,8 +4094,9 @@ do
 
 	local function checkForPull(mob, combatInfo)
 		healthCombatInitialized = false
-		--This just can't be avoided, tryig to save cpu by using C_TimerAfter broke this
+		--This just can't be avoided, trying to save cpu by using C_TimerAfter broke this
 		--This needs the redundancy and ability to pass args.
+		scanForCombat(combatInfo.mod, mob, 0, true) -- Since 3.3.5a does not have ENCOUNTER_START, and IEEU is not implemented everywhere, a scan is fired instantly on PLAYER_REGEN_DISABLED, rather than waiting 0.5s. Uses custom arg to use the scanForCombat UnitAffectingCombat checks
 		DBM:Schedule(0.5, scanForCombat, combatInfo.mod, mob, 0.5)
 		-- DBM:Schedule(1.25, scanForCombat, combatInfo.mod, mob, 1.25)
 		DBM:Schedule(2, scanForCombat, combatInfo.mod, mob, 2)
@@ -5038,7 +4109,7 @@ do
 
 	-- detects a boss pull based on combat state, this is required for pre-ICC bosses that do not fire INSTANCE_ENCOUNTER_ENGAGE_UNIT events on engage
 	function DBM:PLAYER_REGEN_DISABLED()
-		lastCombatStarted = GetTime()
+--		lastCombatStarted = GetTime()
 		if not combatInitialized then return end
 		local combat = combatInfo[LastInstanceMapID] or combatInfo[LastInstanceZoneName]
 		if dbmIsEnabled and combat then
@@ -5056,13 +4127,12 @@ do
 				end
 			end
 		end
-		if self.Options.AFKHealthWarning and not DBM:IsEncounterInProgress() and UnitIsAFK("player") and
-			self:AntiSpam(5, "AFK") then --You are afk and losing health, some griever is trying to kill you while you are afk/tabbed out.
+		if self.Options.AFKHealthWarning and not DBM:IsEncounterInProgress() and UnitIsAFK("player") and self:AntiSpam(5, "AFK") then--You are afk and losing health, some griever is trying to kill you while you are afk/tabbed out.
 			self:FlashClientIcon()
 			local voice = DBM.Options.ChosenVoicePack2
-			local path = 8585 --"Sound\\Creature\\CThun\\CThunYouWillDIe.wav"
+			local path = 8585--"Sound\\Creature\\CThun\\CThunYouWillDIe.wav"
 			if not voiceSessionDisabled and voice ~= "None" then
-				path = "Interface\\AddOns\\DBM-VP" .. voice .. "\\checkhp.ogg"
+				path = "Interface\\AddOns\\DBM-VP"..voice.."\\checkhp.ogg"
 			end
 			self:PlaySound(path)
 			if UnitHealthMax("player") ~= 0 then
@@ -5073,39 +4143,31 @@ do
 	end
 
 	function DBM:PLAYER_REGEN_ENABLED()
-		if delayedFunction then --Will throw error if not a function, purposely not doing and type(delayedFunction) == "function" for now to make sure code works though because it always should be function
+		if delayedFunction then--Will throw error if not a function, purposely not doing and type(delayedFunction) == "function" for now to make sure code works though because it always should be function
 			delayedFunction()
 			delayedFunction = nil
-		end
-		-- if watchFrameRestore then
-		-- 	WatchFrame_Expand(WatchFrame)
-		-- 	watchFrameRestore = false
-		-- end
-		if DBM.Options.FixCLEUOnCombatStart then
-			self:Schedule(0.5, CombatLogClearEntries)
-			DBM:Debug("Scheduled FixCLEU")
 		end
 	end
 
 	local function isBossEngaged(cId)
 		-- note that this is designed to work with any number of bosses, but it might be sufficient to check the first 5 unit ids
-		for i = 1, 5 do
-			local bossUnitId = "boss" .. i
-			local guid = UnitGUID(bossUnitId)
-			if guid and not UnitIsDead(bossUnitId) then
-				local id = DBM:GetCIDFromGUID(guid)
-				if id and (id == cId or type(cId) == "table" and checkEntry(cId, id)) then
-					return true
-				end
+		local i = 1
+		repeat
+			local bossUnitId = "boss"..i
+			local bossGUID = not UnitIsDead(bossUnitId) and UnitGUID(bossUnitId) -- check for UnitIsVisible maybe?
+			local bossCId = bossGUID and DBM:GetCIDFromGUID(bossGUID)
+			if bossCId and (type(cId) == "number" and cId == bossCId or type(cId) == "table" and checkEntry(cId, bossCId)) then
+				return true
 			end
-		end
+			i = i + 1
+		until not bossGUID
 	end
 
 	function DBM:INSTANCE_ENCOUNTER_ENGAGE_UNIT()
-		if timerRequestInProgress then return end --do not start ieeu combat if timer request is progressing. (not to break Timer Recovery stuff)
-		local combat = combatInfo[LastInstanceMapID] or combatInfo[LastInstanceZoneName]
+		if timerRequestInProgress then return end--do not start ieeu combat if timer request is progressing. (not to break Timer Recovery stuff)
+		local combat =  combatInfo[LastInstanceMapID] or combatInfo[LastInstanceZoneName]
 		if dbmIsEnabled and combat then
-			self:Debug("INSTANCE_ENCOUNTER_ENGAGE_UNIT event fired for zoneId" .. LastInstanceMapID, 3)
+			self:Debug("INSTANCE_ENCOUNTER_ENGAGE_UNIT event fired for zoneId"..LastInstanceMapID, 3)
 			for _, v in ipairs(combat) do
 				if not v.noIEEUDetection and not (#inCombat > 0 and v.noMultiBoss) then
 					if v.type:find("combat") and isBossEngaged(v.multiMobPullDetection or v.mob) then
@@ -5152,16 +4214,14 @@ do
 		local combat = combatInfo[LastInstanceMapID] or combatInfo[LastInstanceZoneName]
 		if dbmIsEnabled and combat then
 			for _, v in ipairs(combat) do
-				if v.type == type and checkEntry(v.msgs, msg) or v.type == type .. "_regex" and checkExpressionList(v.msgs, msg) then
+				if (v.type == type and checkEntry(v.msgs, msg) or v.type == type .. "_regex" and checkExpressionList(v.msgs, msg)) and not (#inCombat > 0 and v.noMultiBoss) then
 					self:StartCombat(v.mod, 0, "MONSTER_MESSAGE")
-				elseif v.type == "combat_" .. type .. "find" and tContains(v.msgs, msg) or
-					v.type == "combat_" .. type and checkEntry(v.msgs, msg) then
-					if IsInInstance() then --Indoor boss that uses both combat and message for combat, so in other words (such as hodir), don't require "target" of boss for yell like scanForCombat does for World Bosses
+				elseif (v.type == "combat_" .. type .. "find" and tContains(v.msgs, msg) or v.type == "combat_" .. type and checkEntry(v.msgs, msg)) and not (#inCombat > 0 and v.noMultiBoss) then
+					if IsInInstance() then--Indoor boss that uses both combat and message for combat, so in other words (such as hodir), don't require "target" of boss for yell like scanForCombat does for World Bosses
 						self:StartCombat(v.mod, 0, "MONSTER_MESSAGE")
-					else    --World Boss
+					else--World Boss
 						scanForCombat(v.mod, v.mob, 0)
-						if v.mod.readyCheckQuestId and (self.Options.WorldBossNearAlert or v.mod.Options.ReadyCheck) and
-							not IsQuestFlaggedCompleted(v.mod.readyCheckQuestId) and v.mod.readyCheckMaxLevel >= playerLevel then
+						if v.mod.readyCheckQuestId and (self.Options.WorldBossNearAlert or v.mod.Options.ReadyCheck) and not IsQuestFlaggedCompleted(v.mod.readyCheckQuestId) and v.mod.readyCheckMaxLevel >= playerLevel then
 							self:FlashClientIcon()
 							self:PlaySound(8960, true)
 						end
@@ -5175,7 +4235,7 @@ do
 			local v = inCombat[i]
 			if not v.combatInfo then return end
 			if v.combatInfo.killType == type and v.combatInfo.killMsgs[msg] then
-				self:EndCombat(v)
+				self:EndCombat(v, nil, nil, "onMonsterMessage")
 			end
 		end
 	end
@@ -5185,9 +4245,9 @@ do
 	end
 
 	function DBM:CHAT_MSG_MONSTER_YELL(msg, npc, _, _, target)
-		if DBM:IsEncounterInProgress() or (IsInInstance() and InCombatLockdown()) then --Too many 5 mans/old raids don't properly return encounterinprogress
+		if DBM:IsEncounterInProgress() or (IsInInstance() and InCombatLockdown()) then--Too many 5 mans/old raids don't properly return encounterinprogress
 			local targetName = target or "nil"
-			self:Debug("CHAT_MSG_MONSTER_YELL from " .. npc .. " while looking at " .. targetName, 2)
+			self:Debug("CHAT_MSG_MONSTER_YELL from "..npc.." while looking at "..targetName, 2)
 		end
 		if not IsInInstance() then
 			if msg:find(L.WORLD_BUFFS.hordeOny) then
@@ -5231,8 +4291,8 @@ do
 	function DBM:CHAT_MSG_RAID_BOSS_WHISPER(msg)
 		--Make it easier for devs to detect whispers they are unable to see
 		--TINTERFACE\\ICONS\\ability_socererking_arcanewrath.blp:20|t You have been branded by |cFFF00000|Hspell:156238|h[Arcane Wrath]|h|r!"
-		if IsInGroup() and not _G["BigWigs"] then
-			SendAddonMessage("Transcriptor", msg, IsInRaid() and "RAID" or "PARTY") --Send any emote to transcriptor, even if no spellid
+		if msg and msg ~= "" and IsInGroup() and not _G["BigWigs"] then
+			SendAddonMessage("Transcriptor", msg, IsInRaid() and "RAID" or "PARTY")--Send any emote to transcriptor, even if no spellid
 		end
 	end
 
@@ -5253,7 +4313,7 @@ end
 
 function checkWipe(self, confirm)
 	if #inCombat > 0 then
-		if not savedDifficulty or not difficultyText or not difficultyIndex then --prevent error if savedDifficulty or difficultyText is nil
+		if not savedDifficulty or not difficultyText or not difficultyIndex then--prevent error if savedDifficulty or difficultyText is nil
 			savedDifficulty, difficultyText, difficultyIndex, LastGroupSize = self:GetCurrentInstanceDifficulty()
 		end
 		-- Apply correction to savedDifficulty for out-of-instance ghost checks
@@ -5263,7 +4323,7 @@ function checkWipe(self, confirm)
 		--hack for no iEEU information is provided.
 		if not bossuIdFound then
 			for i = 1, 5 do
-				if UnitExists("boss" .. i) then
+				if UnitExists("boss"..i) then
 					bossuIdFound = true
 					break
 				end
@@ -5272,49 +4332,45 @@ function checkWipe(self, confirm)
 		local wipe -- 0: no wipe, 1: normal wipe, 2: wipe by UnitExists check.
 		-- DBM:IsEncounterInProgress() wouldn't work here since this WotLK workaround sets the boolean variable on StartCombat and EndCombat, and since checkwipe is one of the triggers for EndCombat, it would never properly wipe.
 		-- if DBM:IsEncounterInProgress() then -- Encounter Progress marked, you obviously in combat with boss. So do not Wipe
-		-- 	wipe = 0
+		--	wipe = 0
 		if savedDifficulty == "worldboss" and UnitIsDeadOrGhost("player") then -- On dead or ghost, unit combat status detection would be fail. If you ghost in instance, that means wipe. But in worldboss, ghost means not wipe. So do not wipe.
 			wipe = 0
-		elseif bossuIdFound and LastInstanceType == "raid" then          -- Combat started by IEEU and no boss exist and no EncounterProgress marked, that means wipe
+		elseif bossuIdFound and LastInstanceType == "raid" then -- Combat started by IEEU and no boss exist and no EncounterProgress marked, that means wipe
 			wipe = 2
 			for i = 1, 5 do
-				if UnitExists("boss" .. i) then
+				if UnitExists("boss"..i) then
 					wipe = 0 -- Boss found. No wipe
 					break
 				end
 			end
 		end
 		-- Commenting this else check since there is no EncounterProgress info on WotLK, so whenever IEEU fired and there was no boss frames, it was considering a wipe without running the group unit combat detection
-		--else -- Unit combat status detection. No combat unit in your party and no EncounterProgress marked, that means wipe
+--		else -- Unit combat status detection. No combat unit in your party and no EncounterProgress marked, that means wipe
 		if wipe ~= 0 then
 			wipe = wipe or 1
 			local uId = ((GetNumRaidMembers() == 0) and "party") or "raid"
 			for i = 0, mmax(GetNumRaidMembers(), GetNumPartyMembers()) do
-				local id = (i == 0 and "player") or uId .. i
+				local id = (i == 0 and "player") or uId..i
 				if UnitAffectingCombat(id) and not UnitIsDeadOrGhost(id) then
 					wipe = 0 -- Someone still in combat. No wipe
 					break
 				end
 			end
 		end
-
 		if wipe == 0 then
 			self:Schedule(3, checkWipe, self)
 		elseif confirm then
 			for i = #inCombat, 1, -1 do
 				local mod = inCombat[i]
 				if not mod.noStatistics then
-					self:Debug("You wiped. Reason : " ..
-						(wipe == 1 and "No combat unit found in your party." or "No boss found : " .. (wipe or "nil")))
+					self:Debug("You wiped. Reason : " .. (wipe == 1 and "No combat unit found in your party." or "No boss found : "..(wipe or "nil")))
 				end
-				self:EndCombat(mod, true)
+				self:EndCombat(mod, true, nil, "checkWipe")
 			end
 		else
-			local maxDelayTime = (savedDifficulty == "worldboss" and 15) or
-				5 --wait 10s more on worldboss do actual wipe.
+			local maxDelayTime = (savedDifficulty == "worldboss" and 15) or 5 --wait 10s more on worldboss do actual wipe.
 			for _, v in ipairs(inCombat) do
-				maxDelayTime = v.combatInfo and v.combatInfo.wipeTimer and v.combatInfo.wipeTimer > maxDelayTime and
-					v.combatInfo.wipeTimer or maxDelayTime
+				maxDelayTime = v.combatInfo and v.combatInfo.wipeTimer and v.combatInfo.wipeTimer > maxDelayTime and v.combatInfo.wipeTimer or maxDelayTime
 			end
 			self:Schedule(maxDelayTime, checkWipe, self, true)
 		end
@@ -5352,7 +4408,7 @@ function DBM:InGuildParty()
 	if guildName and numRaid > 0 then
 		local guldMatch = 0
 		for i = 1, numRaid do
-			local guild = GetGuildInfo("raid" .. i) or ""
+			local guild = GetGuildInfo("raid"..i) or ""
 			if guild == guildName then
 				guldMatch = guldMatch + 1
 			end
@@ -5364,26 +4420,18 @@ function DBM:InGuildParty()
 end
 
 do
-	local tooltipsHidden = false
-	local tooltipHooked = false
 	--Delayed Guild Combat sync object so we allow time for RL to disable them
 	local function delayedGCSync(modId, difficultyIndex, name, thisTime, wipeHP)
-		if not thisTime and updateNotificationDisplayed == 0 then ---t3 is version
-			SendAddonMessage(DBMPrefix .. "-GCB", modId .. "\t3\t" .. difficultyIndex .. "\t" .. name, "GUILD")
-		end
-		if not statusGuildDisabled and updateNotificationDisplayed == 0 then ---t6 is version
-			if thisTime then                                           --Wipe event
+		if not dbmIsEnabled then return end
+		if not private.statusGuildDisabled and updateNotificationDisplayed == 0 then
+			if thisTime then--Wipe event
 				if wipeHP then
-					SendAddonMessage(DBMPrefix .. "-GCE",
-						modId .. "\t6\t1\t" .. thisTime .. "\t" .. difficultyIndex .. "\t" .. name .. "\t" .. wipeHP,
-						"GUILD")
+					sendGuildSync(DBMPrefix.."-GCE", modId.."\t8\t1\t"..thisTime.."\t"..difficultyIndex.."\t"..name.."\t"..lastGroupLeader.."\t"..wipeHP)
 				else
-					SendAddonMessage(DBMPrefix .. "-GCE",
-						modId .. "\t6\t0\t" .. thisTime .. "\t" .. difficultyIndex .. "\t" .. name,
-						"GUILD")
+					sendGuildSync(DBMPrefix.."-GCE", modId.."\t8\t0\t"..thisTime.."\t"..difficultyIndex.."\t"..name.."\t"..lastGroupLeader)
 				end
-				-- else
-				-- 	SendAddonMessage(DBMPrefix .. "-GCB", modId .. "\t3\t" .. difficultyIndex .. "\t" .. name, "GUILD")
+			else
+				sendGuildSync(DBMPrefix.."-GCB", modId.."\t3\t"..difficultyIndex.."\t"..name)
 			end
 		end
 	end
@@ -5399,6 +4447,7 @@ do
 		["heroic"] = "heroic",
 		["mythic"] = "mythic",
 		["worldboss"] = "normal",
+		["unknown"] = "normal",
 		["timewalker"] = "timewalker",
 		--Legacy
 		["normal10"] = "normal",
@@ -5407,27 +4456,29 @@ do
 		["normal40"] = "normal",
 		["heroic10"] = "heroic",
 		["heroic25"] = "heroic25",
-		--Fallback for unknown/custom difficulties to avoid nil concatenation on stats keys
-		["unknown"] = "normal",
 	}
 
 	function DBM:StartCombat(mod, delay, event, synced, syncedStartHp, syncedEvent)
+		if not private.MatchesDungeonMode(mod) then return end
 		cSyncSender = {}
 		cSyncReceived = 0
 		if not checkEntry(inCombat, mod) then
-			-- HACK: гарантирует, что мы не обнаружим ложного срабатывания, если событие сработает снова, когда босс умрет... (переводил узбек)
 			if not mod.Options.Enabled then return end
+			--HACK: makes sure that we don't detect a false pull if the event fires again when the boss dies...
 			if mod.lastKillTime and GetTime() - mod.lastKillTime < 10 then return end
 			if not mod.combatInfo then return end
 			if mod.combatInfo.noCombatInVehicle and UnitInVehicle("player") then -- HACK
 				return
 			end
+			savedDifficulty, difficultyText, difficultyIndex, LastGroupSize = self:GetCurrentInstanceDifficulty()
+			if self.Options.RecordOnlyBosses then
+				self:StartLogging(0)
+			end
+			encounterDifficulty, encounterDifficultyText, encounterDifficultyIndex = savedDifficulty, difficultyText, difficultyIndex
 			if event then
-				self:Debug("StartCombat called by : " .. event .. " for mod : " ..
-					mod.id .. ". LastInstanceMapID is " .. LastInstanceMapID)
+				self:Debug("StartCombat called by : "..event.." for mod : "..mod.id.." (revision: "..(mod.revision or 0)..") with difficulty : "..encounterDifficulty..". LastInstanceMapID is "..LastInstanceMapID)
 			else
-				self:Debug("StartCombat called by individual mod or unknown reason for mod : " ..
-					mod.id .. ". LastInstanceMapID is " .. LastInstanceMapID)
+				self:Debug("StartCombat called by individual mod or unknown reason for mod : "..mod.id.." (revision: "..(mod.revision or 0)..") with difficulty : "..encounterDifficulty..". LastInstanceMapID is "..LastInstanceMapID)
 				event = ""
 			end
 			self.currentModId = mod.id
@@ -5435,26 +4486,30 @@ do
 			tinsert(inCombat, mod)
 			if mod.inCombatOnlyEvents and not mod.inCombatOnlyEventsRegistered then
 				mod.inCombatOnlyEventsRegistered = 1
-				mod:RegisterEvents(unpack(mod.inCombatOnlyEvents))
+				self:Unschedule(mod.UnregisterInCombatEvents, mod, true)
+				self:Unschedule(mod.Stop, mod)
+				if mod.OnCombatEnd then self:Unschedule(mod.OnCombatEnd, mod) end
+				private.RegisterCombatEvents(mod)
 			end
 			--Fix for "attempt to perform arithmetic on field 'stats' (a nil value)"
 			if not mod.stats and not mod.noStatistics then
-				self:AddMsg(L.BAD_LOAD)  --Warn user that they should reload ui soon as they leave combat to get their mod to load correctly as soon as possible
-				mod.ignoreBestkill = true --Force this to true so we don't check any more occurances of "stats"
+				self:AddMsg(L.BAD_LOAD)--Warn user that they should reload ui soon as they leave combat to get their mod to load correctly as soon as possible
+				mod.ignoreBestkill = true--Force this to true so we don't check any more occurances of "stats"
 			elseif event == "TIMER_RECOVERY" then --add a lag time to delay when TIMER_RECOVERY
 				delay = delay + select(3, GetNetStats()) / 1000
 			else
 				mod.ignoreBestkill = false
 			end
-			savedDifficulty, difficultyText, difficultyIndex, LastGroupSize = self:GetCurrentInstanceDifficulty()
-			encounterDifficulty, encounterDifficultyText, encounterDifficultyIndex = savedDifficulty, difficultyText,
-				difficultyIndex
+--			Moving this up, to be logged with the StartCombat debug
+--			savedDifficulty, difficultyText, difficultyIndex, LastGroupSize = self:GetCurrentInstanceDifficulty()
+--			encounterDifficulty, encounterDifficultyText, encounterDifficultyIndex = savedDifficulty, difficultyText, difficultyIndex
 			local name = mod.combatInfo.name
 			local modId = mod.id
+			mod.vb.phase = nil
+			mod.vb.stageTotality = 0
 			mod.inCombat = true
 			encounterInProgress = true
-			mod.blockSyncs = nil
-			mod.combatInfo.pull = (GetTime() - (delay or 0)) or 0
+			mod.combatInfo.pull = GetTime() - (delay or 0)
 			bossuIdFound = event == "IEEU"
 			if (self.Options.AlwaysShowHealthFrame or mod.Options.HealthFrame) and mod.Options.Enabled then
 				self.BossHealth:Show(mod.localization.general.name)
@@ -5477,10 +4532,9 @@ do
 			end
 			local startHp = syncedStartHp or mod:GetBossHP(mod.mainBoss or mod.combatInfo.mob or -1) or 100
 			--check boss engaged first?
-			if (savedDifficulty == "worldboss" and startHp < 98) or (event == "UNIT_HEALTH" and delay > 4) or
-				event == "TIMER_RECOVERY" then --Boss was not full health when engaged, disable combat start timer and kill record
+			if (savedDifficulty == "worldboss" and startHp < 98) or (event == "UNIT_HEALTH" and delay > 4) or event == "TIMER_RECOVERY" then--Boss was not full health when engaged, disable combat start timer and kill record
 				mod.ignoreBestkill = true
-			else                   --Reset ignoreBestkill after wipe
+			else--Reset ignoreBestkill after wipe
 				mod.ignoreBestkill = false
 				--It was a clean pull, so cancel any RequestTimers which might fire after boss was pulled if boss was pulled right after mod load
 				--Only want timer recovery on in progress bosses, not clean pulls
@@ -5488,59 +4542,27 @@ do
 					self:Unschedule(self.RequestTimers)
 				end
 			end
-			if self.Options.HideTooltips then
-				tooltipsHidden = true
-				if not tooltipHooked then
-					tooltipHooked = true
-					GameTooltip:HookScript("OnShow", function(tooltip)
-						if tooltipsHidden then
-							tooltip:Hide()
-						end
-					end)
-				end
-			end
-			if self.Options.DisableSFX and GetCVar("Sound_EnableSFX") == "1" then
-				SetCVar("Sound_EnableSFX", 0)
-			end
 			--boss health info scheduler
 			if mod.CustomHealthUpdate then
 				self:Schedule(1, checkCustomBossHealth, self, mod)
 			else
 				self:Schedule(1, checkBossHealth, self, mod.onlyHighest)
 			end
-			--process global options
 			self:HideBlizzardEvents(1)
-			if self.Options.RecordOnlyBosses then
-				self:StartLogging(0, nil)
-			end
-			if self.Options.HideObjectivesFrame and GetNumTrackedAchievements() == 0 then -- doesn't need InCombatLockdown() check since it's not a protected function
-				-- if WatchFrame:IsVisible() then
-				-- 	-- WatchFrame_Collapse(WatchFrame)
-				-- 	-- self:Schedule(0.05,
-				-- 	-- 	function() -- repeating the function with a delay because of a bug in the game where the WatchFrame only gets pushed to the side and doesn't collapse.
-				-- 	-- 		WatchFrame_Collapse(WatchFrame)
-				-- 	-- 	end)
-				-- 	WatchFrame:Hide()
-				-- 	watchFrameRestore = true
-				-- end
-			end
 			fireEvent("DBM_Pull", mod, delay, synced, startHp)
 			self:FlashClientIcon()
 			--serperate timer recovery and normal start.
 			if event ~= "TIMER_RECOVERY" then
 				--add pull count
-				if mod.stats and not mod.noStatistics and not mod.hasChallenge then
-					if not mod.stats[statVarTable[savedDifficulty] .. "Pulls"] then mod.stats[statVarTable[savedDifficulty] .. "Pulls"] = 0 end
-					mod.stats[statVarTable[savedDifficulty] .. "Pulls"] = mod.stats
-						[statVarTable[savedDifficulty] .. "Pulls"] + 1
+				if mod.stats and not mod.noStatistics then
+					if not mod.stats[statVarTable[savedDifficulty].."Pulls"] then mod.stats[statVarTable[savedDifficulty].."Pulls"] = 0 end
+					mod.stats[statVarTable[savedDifficulty].."Pulls"] = mod.stats[statVarTable[savedDifficulty].."Pulls"] + 1
 				end
 				--show speed timer
 				if self.Options.AlwaysShowSpeedKillTimer2 and mod.stats and not mod.ignoreBestkill and not mod.noStatistics then
-					local bestTime = mod.stats[statVarTable[savedDifficulty] .. "BestTime"]
+					local bestTime = mod.stats[statVarTable[savedDifficulty].."BestTime"]
 					if bestTime and bestTime > 0 then
-						local speedTimer = mod:NewTimer(bestTime, L.SPEED_KILL_TIMER_TEXT,
-							"Interface\\Icons\\SPELL_HOLY_BORROWEDTIME", nil
-							, false)
+						local speedTimer = mod:NewTimer(bestTime, L.SPEED_KILL_TIMER_TEXT, "Interface\\Icons\\SPELL_HOLY_BORROWEDTIME", nil, false)
 						speedTimer:Start()
 					end
 				end
@@ -5554,11 +4576,8 @@ do
 						for i = 1, #mod.findFastestComputer do
 							local option = mod.findFastestComputer[i]
 							if mod.Options[option] then
-								DBM:Debug(
-									("DBMv4-IS sending %s %s %s"):format(UnitGUID("player"), tostring(self.Revision),
-										option), 3)
-								sendSync("DBMv4-IS",
-									UnitGUID("player") .. "\t" .. tostring(self.Revision) .. "\t" .. option)
+								DBM:Debug(("DBMv4-IS sending %s %s %s"):format(UnitGUID("player"), tostring(self.Revision), option), 3)
+								sendSync("DBMv4-IS", UnitGUID("player").."\t"..tostring(self.Revision).."\t"..option)
 							end
 						end
 					elseif not IsInGroup() then
@@ -5573,27 +4592,20 @@ do
 				--call OnCombatStart
 				if mod.OnCombatStart then
 					local startEvent = syncedEvent or event
-					mod:OnCombatStart(delay or 0,
-						startEvent == "PLAYER_REGEN_DISABLED_AND_MESSAGE" or startEvent == "SPELL_CAST_SUCCESS" or
-						startEvent == "MONSTER_MESSAGE", startEvent == "ENCOUNTER_START")
+					mod:OnCombatStart(delay or 0, startEvent == "PLAYER_REGEN_DISABLED_AND_MESSAGE" or startEvent == "SPELL_CAST_SUCCESS" or startEvent == "MONSTER_MESSAGE", startEvent == "ENCOUNTER_START")
 				end
 				--send "C" sync
 				event = event or ""
 				if not synced then
-					sendSync("DBMv4-Pull",
-						(delay or 0) ..
-						"\t" ..
-						modId ..
-						"\t" ..
-						(mod.revision or 0) .. "\t" ..
-						startHp .. "\t" .. tostring(self.Revision) .. "\t" .. (mod.hotfixNoticeRev or 0) .. "\t" .. event)
+					sendSync("DBMv4-Pull", (delay or 0).."\t"..modId.."\t"..(mod.revision or 0).."\t"..startHp.."\t"..tostring(self.Revision).."\t"..(mod.hotfixNoticeRev or 0).."\t"..event)
 				end
 				if UnitIsPartyLeader("player") then
-					if self.Options.DisableGuildStatus then
-						sendSync("DBMv4-DGP")
-					end
-					if self.Options.DisableStatusWhisper then
-						sendSync("DBMv4-DSW")
+					--Global disables require normal, heroic, mythic raid on retail, or 10 man normal, 25 man normal, 40 man normal, 10 man heroic, or 25 man heroic on classic
+					if LastInstanceType == "raid" and difficultyIndex >= 1 and difficultyIndex <= 4 then
+						local statusWhisper, guildStatus, raidIcons, chatBubbles = self.Options.DisableStatusWhisper and 1 or 0, self.Options.DisableGuildStatus and 1 or 0, self.Options.DisableRaidIcons and 1 or 0, self.Options.DisableChatBubbles and 1 or 0
+						if statusWhisper ~= 0 or guildStatus ~= 0 or raidIcons ~= 0 or chatBubbles ~= 0 then
+							sendSync("DBMv4-RLO", "1\t"..statusWhisper.."\t"..guildStatus.."\t"..raidIcons.."\t"..chatBubbles)
+						end
 					end
 				end
 				--show bigbrother check
@@ -5606,13 +4618,12 @@ do
 				end
 				--show engage message
 				if self.Options.ShowEngageMessage and not mod.noStatistics then
-					if mod.ignoreBestkill and (savedDifficulty == "worldboss") then --Should only be true on in progress field bosses, not in progress raid bosses we did timer recovery on.
-						self:AddMsg(L.COMBAT_STARTED_IN_PROGRESS:format(difficultyText .. name))
+					if mod.ignoreBestkill and (savedDifficulty == "worldboss") then--Should only be true on in progress field bosses, not in progress raid bosses we did timer recovery on.
+						self:AddMsg(L.COMBAT_STARTED_IN_PROGRESS:format(difficultyText..name))
 					else
-						self:AddMsg(L.COMBAT_STARTED:format(difficultyText .. name))
-						local check = not statusGuildDisabled and self:InGuildParty() and
-							DBM:GetNumGuildPlayersInZone() >= 10
-						if check and not self.Options.DisableGuildStatus then --Only send relevant content
+						self:AddMsg(L.COMBAT_STARTED:format(difficultyText..name))
+						local check = not private.statusGuildDisabled and self:InGuildParty() and DBM:GetNumGuildPlayersInZone() >= 10
+						if check and not self.Options.DisableGuildStatus then--Only send relevant content
 							self:Unschedule(delayedGCSync, modId)
 							self:Schedule(1.5, delayedGCSync, modId, difficultyIndex, name)
 						end
@@ -5620,40 +4631,45 @@ do
 				end
 				--stop pull count
 				local dummyMod = self:GetModByName("PullTimerCountdownDummy")
-				if dummyMod then --stop pull timer
+				if dummyMod then--stop pull timer
 					dummyMod.text:Cancel()
 					dummyMod.timer:Stop()
-					if not self.Options.DontShowPTCountdownText then
-						for _, tttimer in pairs(TT.timerList) do
-							if tttimer.type == 3 and not tttimer.isFree then
-								TT:FreeTimerTrackerTimer(tttimer)
-								break
-							end
-						end
-					end
+					private.StopPullCountdown()
 					DBM:Unschedule(SendChatMessage) -- unschedule chat spam on pull
 				end
+				-- stop combat start timer and debug if refreshed early
+--				if DBM.Options.BadTimerAlert or DBM.Options.DebugMode and DBM.Options.DebugLevel > 1 then
+					local bar = DBT:GetBar(L.GENERIC_TIMER_COMBAT)
+					if bar then
+						if bar.timer > 0 then -- Catch all early refreshes, since pull timers are generally fixed and can be precise
+							local remaining = ("%.2f"):format(bar.timer)
+							local ttext = bar.id
+							if DBM.Options.BadTimerAlert and bar.timer > 1 then--If greater than 1 seconds off, report this out of debug mode to all users
+								DBM:AddMsg("Timer "..ttext.." refreshed before expired. Remaining time is : "..remaining..". Please report this bug")
+								fireEvent("DBM_Debug", "Timer "..ttext.." refreshed before expired. Remaining time is : "..remaining..". Please report this bug", 2)
+							else
+								DBM:Debug("Timer "..ttext.." refreshed before expired. Remaining time is : "..remaining, 2)
+							end
+						end
+						DBT:CancelBar(L.GENERIC_TIMER_COMBAT)
+					end
+--				end
 				local bigWigs = _G["BigWigs"]
-				if bigWigs and bigWigs.db.profile.raidicon and not self.Options.DontSetIcons and self:GetRaidRank() > 0 then --Both DBM and bigwigs have raid icon marking turned on.
-					self:AddMsg(L.BIGWIGS_ICON_CONFLICT)                                                         --Warn that one of them should be turned off to prevent conflict (which they turn off is obviously up to raid leaders preference, dbm accepts either or turned off to stop this alert)
+				if bigWigs and bigWigs.db.profile.raidicon and not self.Options.DontSetIcons and self:GetRaidRank() > 0 then--Both DBM and bigwigs have raid icon marking turned on.
+					self:AddMsg(L.BIGWIGS_ICON_CONFLICT)--Warn that one of them should be turned off to prevent conflict (which they turn off is obviously up to raid leaders preference, dbm accepts either or turned off to stop this alert)
 				end
-				if self.Options.EventSoundEngage2 and self.Options.EventSoundEngage2 ~= "" and
-					self.Options.EventSoundEngage2 ~= "None" then
-					self:PlaySoundFile(self.Options.EventSoundEngage2, nil, true)
+				local engageSound = self:GetMemeSound("Start") or self.Options.EventSoundEngage2
+				if engageSound and engageSound ~= "" and engageSound ~= "None" then
+					self:PlaySoundFile(engageSound, nil, true)
 				end
-				if self.Options.Memes then
-					self:PlaySoundFile(memFileStart:format(soundStart[math.random(#soundStart)]))
-				end
-				if self.Options.EventSoundMusic and self.Options.EventSoundMusic ~= "None" and self.Options.EventSoundMusic ~= "" and
-					not (self.Options.EventMusicMythicFilter and (savedDifficulty == "mythic" or savedDifficulty == "challenge")) and
-					not mod.noStatistics then -- // TODO Выпилить на будущее
+				if self.Options.EventSoundMusic and self.Options.EventSoundMusic ~= "None" and self.Options.EventSoundMusic ~= "" and not (self.Options.EventMusicMythicFilter and (savedDifficulty == "mythic" or savedDifficulty == "challenge")) and not mod.noStatistics then
 					fireEvent("DBM_MusicStart", "BossEncounter")
 					if not self.Options.RestoreSettingMusic then
 						self.Options.RestoreSettingMusic = tonumber(GetCVar("Sound_EnableMusic")) or 1
 						if self.Options.RestoreSettingMusic == 0 then
 							SetCVar("Sound_EnableMusic", 1)
 						else
-							self.Options.RestoreSettingMusic = nil --Don't actually need it
+							self.Options.RestoreSettingMusic = nil--Don't actually need it
 						end
 					end
 					local path = "MISSING"
@@ -5669,23 +4685,25 @@ do
 					if path ~= "MISSING" then
 						PlayMusic(path)
 						self.Options.musicPlaying = true
-						self:Debug("Starting combat music with file: " .. path)
+						self:Debug("Starting combat music with file: "..path)
 					end
 				end
 			else
-				self:AddMsg(L.COMBAT_STATE_RECOVERED:format(difficultyText .. name, strFromTime(delay)))
+				self:AddMsg(L.COMBAT_STATE_RECOVERED:format(difficultyText..name, strFromTime(delay)))
 				if mod.OnTimerRecovery then
 					mod:OnTimerRecovery()
 				end
 			end
 			if savedDifficulty == "worldboss" and mod.WBEsync then
-				if lastBossEngage[modId .. playerRealm] and (GetTime() - lastBossEngage[modId .. playerRealm] < 30) then return end --Someone else synced in last 10 seconds so don't send out another sync to avoid needless sync spam.
-				lastBossEngage[modId .. playerRealm] = GetTime()                                                        --Update last engage time, that way we ignore our own sync
-				SendWorldSync(self, "WBE", modId .. "\t" .. playerRealm .. "\t" .. startHp .. "\t8\t" .. name)
+				if lastBossEngage[modId..playerRealm] and (GetTime() - lastBossEngage[modId..playerRealm] < 30) then return end--Someone else synced in last 10 seconds so don't send out another sync to avoid needless sync spam.
+				lastBossEngage[modId..playerRealm] = GetTime()--Update last engage time, that way we ignore our own sync
+				SendWorldSync(self, "WBE", modId.."\t"..playerRealm.."\t"..startHp.."\t8\t"..name)
 			end
-		end
-		if DBM.Options.FixCLEUOnCombatStart then
-			self:Schedule(0.5, CombatLogClearEntries) -- schedule prevents client crash with DBM:StartCombat function (tested on Leotheras)
+			-- Debug loaded mod profile and options
+			self:Debug("Loaded Mod profile: " .. DBM:CurrentModProfile(), 3)
+			for i, v in pairs(mod.Options) do
+				self:Debug(("Mod Option %s returns %s"):format(i, tostring(v)), 3)
+			end
 		end
 	end
 
@@ -5697,46 +4715,36 @@ do
 		end
 		if not health or health < 2 then return end -- no worthy of combat start if health is below 2%
 		if dbmIsEnabled and InCombatLockdown() then
-			if cId ~= 0 and not bossHealth[cId] and bossIds[cId] and UnitAffectingCombat(uId) and
-				not (UnitPlayerOrPetInRaid(uId) or UnitPlayerOrPetInParty(uId)) and healthCombatInitialized then -- StartCombat by UNIT_HEALTH.
+			if cId ~= 0 and not bossHealth[cId] and bossIds[cId] and UnitAffectingCombat(uId) and not (UnitPlayerOrPetInRaid(uId) or UnitPlayerOrPetInParty(uId)) and healthCombatInitialized then -- StartCombat by UNIT_HEALTH.
 				local combat = combatInfo[LastInstanceMapID] or combatInfo[LastInstanceZoneName]
 				if combat then
 					for _, v in ipairs(combat) do
-						if v.mod.Options.Enabled and not v.mod.disableHealthCombat
-							and v.type:find("combat") and (v.multiMobPullDetection and checkEntry(v.multiMobPullDetection, cId)
-								or v.mob == cId) and not (#inCombat > 0 and v.noMultiBoss) then
+						if v.mod.Options.Enabled and not v.mod.disableHealthCombat and v.type:find("combat") and (v.multiMobPullDetection and checkEntry(v.multiMobPullDetection, cId) or v.mob == cId) and not (#inCombat > 0 and v.noMultiBoss) then
 							if v.mod.noFriendlyEngagement and UnitIsFriend("player", uId) then return end
-							-- Delay set, > 97% = 0.5 (consider as normal pulling), max dealy limited to 20s.
-							self:StartCombat(v.mod, health > 97 and 0.5 or mmin(GetTime() - lastCombatStarted, 20),
-								"UNIT_HEALTH", nil, health)
+							-- No sense in assuming delay based on boss health! Realistically, delay is 0 since it fires as soon as boss drops HP. This ensures a more accurate StartCombat. (Previous logic from retail: Delay set, > 97% = 0.5 (consider as normal pulling), max delay limited to 20s.)
+							self:StartCombat(v.mod, 0--[[health > 97 and 0.5 or mmin(GetTime() - lastCombatStarted, 20)]], "UNIT_HEALTH", nil, health)
 						end
 					end
 				end
 			end
-			if self.Options.AFKHealthWarning and UnitIsUnit(uId, "player") and (health < 85) and not DBM:IsEncounterInProgress()
-				and UnitIsAFK("player") and self:AntiSpam(5, "AFK") then --You are afk and losing health, some griever is trying to kill you while you are afk/tabbed out.
-				self:PlaySound(8585)                         --So fire an alert sound to save yourself from this person's behavior.
+			if self.Options.AFKHealthWarning and UnitIsUnit(uId, "player") and (health < 85) and not DBM:IsEncounterInProgress() and UnitIsAFK("player") and self:AntiSpam(5, "AFK") then--You are afk and losing health, some griever is trying to kill you while you are afk/tabbed out.
+				self:PlaySound(8585)--So fire an alert sound to save yourself from this person's behavior.
 				self:AddMsg(L.AFK_WARNING:format(health))
 			end
 		end
 	end
 
-	function DBM:EndCombat(mod, wipe, srmIncluded)
+	function DBM:EndCombat(mod, wipe, srmIncluded, event)
 		if removeEntry(inCombat, mod) then
-			if wipe then
-				self:Debug("EndCombat called via wipe for mod: " .. mod.id)
-			else
-				self:Debug("EndCombat called for mod: " .. mod.id)
-			end
 			self.currentModId = nil
 			if mod.inCombatOnlyEvents and mod.inCombatOnlyEventsRegistered then
-				if srmIncluded then                            -- unregister all events including SPELL_AURA_REMOVED events
+				if srmIncluded then-- unregister all events including SPELL_AURA_REMOVED events
 					mod:UnregisterInCombatEvents(false, true)
-				else                                           -- unregister all events except for SPELL_AURA_REMOVED events (might still be needed to remove icons etc...)
+				else-- unregister all events except for SPELL_AURA_REMOVED events (might still be needed to remove icons etc...)
 					mod:UnregisterInCombatEvents()
 					self:Schedule(2, mod.UnregisterInCombatEvents, mod, true) -- 2 seconds should be enough for all auras to fade
 				end
-				self:Schedule(3, mod.Stop, mod)                -- Remove accident started timers.
+				self:Schedule(3, mod.Stop, mod) -- Remove accident started timers.
 				mod.inCombatOnlyEventsRegistered = nil
 				if mod.OnCombatEnd then
 					self:Schedule(3, mod.OnCombatEnd, mod, wipe, true) -- Remove accidentally shown frames
@@ -5746,6 +4754,9 @@ do
 				mod:UnregisterOnUpdateHandler()
 			end
 			mod:Stop()
+			if event then
+				self:Debug("EndCombat called by : "..event.." for mod: " ..mod.id..". LastInstanceMapID is "..LastInstanceMapID)
+			end
 			if private.enableIcons and not self.Options.DontSetIcons and not self.Options.DontRestoreIcons then
 				-- restore saved previous icon
 				for uId, icon in pairs(mod.iconRestore) do
@@ -5755,21 +4766,16 @@ do
 			end
 			mod.inCombat = false
 			encounterInProgress = false
-			mod.blockSyncs = true
 			if mod.combatInfo.killMobs then
 				for i, _ in pairs(mod.combatInfo.killMobs) do
 					mod.combatInfo.killMobs[i] = true
 				end
 			end
-			if not savedDifficulty or not difficultyText or not difficultyIndex then --prevent error if savedDifficulty or difficultyText is nil
+			if not savedDifficulty or not difficultyText or not difficultyIndex then--prevent error if savedDifficulty or difficultyText is nil
 				savedDifficulty, difficultyText, difficultyIndex, LastGroupSize = DBM:GetCurrentInstanceDifficulty()
 			end
-			if encounterDifficulty and encounterDifficultyText and encounterDifficultyIndex and
-				(
-					encounterDifficulty ~= savedDifficulty or encounterDifficultyText ~= difficultyText or
-					encounterDifficultyIndex ~= difficultyIndex) then
-				savedDifficulty, difficultyText, difficultyIndex = encounterDifficulty, encounterDifficultyText,
-					encounterDifficultyIndex
+			if encounterDifficulty and encounterDifficultyText and encounterDifficultyIndex and (encounterDifficulty ~= savedDifficulty or encounterDifficultyText ~= difficultyText or encounterDifficultyIndex ~= difficultyIndex) then
+				savedDifficulty, difficultyText, difficultyIndex = encounterDifficulty, encounterDifficultyText, encounterDifficultyIndex
 			end
 			local name = mod.combatInfo.name
 			local modId = mod.id
@@ -5778,39 +4784,37 @@ do
 				--Fix for "attempt to perform arithmetic on field 'pull' (a nil value)" (which was actually caused by stats being nil, so we never did getTime on pull, fixing one SHOULD fix the other)
 				local thisTime = GetTime() - mod.combatInfo.pull
 				local hp = mod.highesthealth and mod:GetHighestBossHealth() or mod:GetLowestBossHealth()
-				local wipeHP = mod.CustomHealthUpdate and mod:CustomHealthUpdate() or hp and ("%d%%"):format(hp) or
-					CL.UNKNOWN
+				local wipeHP = mod.CustomHealthUpdate and mod:CustomHealthUpdate() or hp and ("%d%%"):format(hp) or CL.UNKNOWN
 				if mod.vb.phase then
-					wipeHP = wipeHP .. " (" .. L.SCENARIO_STAGE:format(mod.vb.phase) .. ")"
+					wipeHP = wipeHP.." ("..L.SCENARIO_STAGE:format(mod.vb.phase)..")"
 				end
 				if mod.numBoss and mod.vb.bossLeft and mod.numBoss > 1 then
 					local bossesKilled = mod.numBoss - mod.vb.bossLeft
-					wipeHP = wipeHP .. " (" .. BOSSES_KILLED:format(bossesKilled, mod.numBoss) .. ")"
+					wipeHP = wipeHP.." ("..BOSSES_KILLED:format(bossesKilled, mod.numBoss)..")"
 				end
-				local totalPulls = mod.stats[statVarTable[savedDifficulty] .. "Pulls"]
-				local totalKills = mod.stats[statVarTable[savedDifficulty] .. "Kills"]
-				if self.Options.Memes then --Waini
-					self:PlaySoundFile(memFileDefeat:format(soundDefeat[math.random(#soundDefeat)]))
-					--DBM:Debug(soundDefeat, 3)
+				local totalPulls = mod.stats[statVarTable[savedDifficulty].."Pulls"]
+				local totalKills = mod.stats[statVarTable[savedDifficulty].."Kills"]
+				local defeatSound = self:GetMemeSound("Defeat")
+				if defeatSound then
+					self:PlaySoundFile(defeatSound, nil, true)
 				end
 				if thisTime < 30 then -- Normally, one attempt will last at least 30 sec.
 					totalPulls = totalPulls - 1
-					mod.stats[statVarTable[savedDifficulty] .. "Pulls"] = totalPulls
+					mod.stats[statVarTable[savedDifficulty].."Pulls"] = totalPulls
 					if self.Options.ShowDefeatMessage then
-						self:AddMsg(L.COMBAT_ENDED_AT:format(difficultyText .. name, wipeHP, strFromTime(thisTime)))
+						self:AddMsg(L.COMBAT_ENDED_AT:format(difficultyText..name, wipeHP, strFromTime(thisTime)))
 						--No reason to GCE it here, so omited on purpose.
-					end
+						end
 				else
 					if self.Options.ShowDefeatMessage then
-						self:AddMsg(L.COMBAT_ENDED_AT_LONG:format(difficultyText .. name, wipeHP, strFromTime(thisTime),
-							totalPulls - (totalKills or 1)))
+						self:AddMsg(L.COMBAT_ENDED_AT_LONG:format(difficultyText..name, wipeHP, strFromTime(thisTime), totalPulls - totalKills))
 						local check = self:InGuildParty() and DBM:GetNumGuildPlayersInZone() >= 10
 						if check and not self.Options.DisableGuildStatus then
 							self:Unschedule(delayedGCSync, modId)
 							self:Schedule(1.5, delayedGCSync, modId, difficultyIndex, name, strFromTime(thisTime), wipeHP)
 						end
 					end
-					if self.Options.EventSoundWipe and self.Options.EventSoundWipe ~= "None" and self.Options.EventSoundWipe ~= "" and not self.Options.Memes then
+					if not defeatSound and self.Options.EventSoundWipe and self.Options.EventSoundWipe ~= "None" and self.Options.EventSoundWipe ~= "" then
 						if self.Options.EventSoundWipe == "Random" then
 							local defeatSounds = DBM:GetDefeatSounds()
 							if #defeatSounds >= 3 then
@@ -5830,13 +4834,9 @@ do
 				local msg
 				for k, _ in pairs(autoRespondSpam) do
 					if self.Options.WhisperStats then
-						msg = msg or
-							chatPrefixShort ..
-							L.WHISPER_COMBAT_END_WIPE_STATS_AT:format(playerName, difficultyText .. (name or ""), wipeHP,
-								totalPulls - totalKills)
+						msg = msg or chatPrefixShort..L.WHISPER_COMBAT_END_WIPE_STATS_AT:format(playerName, difficultyText..(name or ""), wipeHP, totalPulls - totalKills)
 					else
-						msg = msg or chatPrefixShort ..
-							L.WHISPER_COMBAT_END_WIPE_AT:format(playerName, difficultyText .. (name or ""), wipeHP)
+						msg = msg or chatPrefixShort..L.WHISPER_COMBAT_END_WIPE_AT:format(playerName, difficultyText..(name or ""), wipeHP)
 					end
 					sendWhisper(k, msg)
 				end
@@ -5845,48 +4845,37 @@ do
 			elseif not wipe and mod.stats and not mod.noStatistics then
 				mod.lastKillTime = GetTime()
 				local thisTime = GetTime() - (mod.combatInfo.pull or 0)
-				local lastTime = mod.stats[statVarTable[savedDifficulty] .. "LastTime"]
-				local bestTime = mod.stats[statVarTable[savedDifficulty] .. "BestTime"]
-				if not mod.stats[statVarTable[savedDifficulty] .. "Kills"] or mod.stats[statVarTable[savedDifficulty] .. "Kills"] < 0 then
-					mod.stats[statVarTable[savedDifficulty] .. "Kills"] = 0
-				end
+				local lastTime = mod.stats[statVarTable[savedDifficulty].."LastTime"]
+				local bestTime = mod.stats[statVarTable[savedDifficulty].."BestTime"]
+				if not mod.stats[statVarTable[savedDifficulty].."Kills"] or mod.stats[statVarTable[savedDifficulty].."Kills"] < 0 then mod.stats[statVarTable[savedDifficulty].."Kills"] = 0 end
 				--Fix logical error i've seen where for some reason we have more kills then pulls for boss as seen by - stats for wipe messages.
-				mod.stats[statVarTable[savedDifficulty] .. "Kills"] = mod.stats
-					[statVarTable[savedDifficulty] .. "Kills"] + 1
-				if mod.stats[statVarTable[savedDifficulty] .. "Kills"] > mod.stats[statVarTable[savedDifficulty] .. "Pulls"] then
-					mod
-					.stats[statVarTable[savedDifficulty] .. "Kills"] = mod.stats
-						[statVarTable[savedDifficulty] .. "Pulls"]
-				end
+				mod.stats[statVarTable[savedDifficulty].."Kills"] = mod.stats[statVarTable[savedDifficulty].."Kills"] + 1
+				if mod.stats[statVarTable[savedDifficulty].."Kills"] > mod.stats[statVarTable[savedDifficulty].."Pulls"] then mod.stats[statVarTable[savedDifficulty].."Kills"] = mod.stats[statVarTable[savedDifficulty].."Pulls"] end
 				if not mod.ignoreBestkill and mod.combatInfo.pull then
-					mod.stats[statVarTable[savedDifficulty] .. "LastTime"] = thisTime
+					mod.stats[statVarTable[savedDifficulty].."LastTime"] = thisTime
 					--Just to prevent pre mature end combat calls from broken mods from saving bad time stats.
 					if bestTime and bestTime > 0 and bestTime < 1.5 then
-						mod.stats[statVarTable[savedDifficulty] .. "BestTime"] = thisTime
+						mod.stats[statVarTable[savedDifficulty].."BestTime"] = thisTime
 					else
-						mod.stats[statVarTable[savedDifficulty] .. "BestTime"] = mmin(bestTime or mhuge, thisTime)
+						mod.stats[statVarTable[savedDifficulty].."BestTime"] = mmin(bestTime or mhuge, thisTime)
 					end
 				end
-				local totalKills = mod.stats[statVarTable[savedDifficulty] .. "Kills"]
+				local totalKills = mod.stats[statVarTable[savedDifficulty].."Kills"]
 				if self.Options.ShowDefeatMessage then
 					local msg
 					local thisTimeString = thisTime and strFromTime(thisTime)
-					if not mod.combatInfo.pull then --was a bad pull so we ignored thisTime, should never happen
-						msg = L.BOSS_DOWN:format(difficultyText .. name, CL.UNKNOWN)
-					elseif mod.ignoreBestkill then --Should never happen in a scenario so no need for scenario check.
-						msg = L.BOSS_DOWN_I:format(difficultyText .. name, totalKills)
+					if not mod.combatInfo.pull then--was a bad pull so we ignored thisTime, should never happen
+						msg = L.BOSS_DOWN:format(difficultyText..name, CL.UNKNOWN)
+					elseif mod.ignoreBestkill then--Should never happen in a scenario so no need for scenario check.
+						msg = L.BOSS_DOWN_I:format(difficultyText..name, totalKills)
 					elseif not lastTime then
-						msg = L.BOSS_DOWN:format(difficultyText .. name, thisTimeString)
+						msg = L.BOSS_DOWN:format(difficultyText..name, thisTimeString)
 					elseif thisTime < (bestTime or mhuge) then
-						msg = L.BOSS_DOWN_NR:format(difficultyText .. name, thisTimeString, strFromTime(bestTime),
-							totalKills)
+						msg = L.BOSS_DOWN_NR:format(difficultyText..name, thisTimeString, strFromTime(bestTime), totalKills)
 					else
-						msg = L.BOSS_DOWN_L:format(difficultyText .. name, thisTimeString, strFromTime(lastTime),
-							strFromTime(bestTime),
-							totalKills)
+						msg = L.BOSS_DOWN_L:format(difficultyText..name, thisTimeString, strFromTime(lastTime), strFromTime(bestTime), totalKills)
 					end
-					local check = not statusGuildDisabled and self:InGuildParty() and
-						DBM:GetNumGuildPlayersInZone() >= 10
+					local check = not private.statusGuildDisabled and self:InGuildParty() and DBM:GetNumGuildPlayersInZone() >= 10
 					if thisTimeString and check and not self.Options.DisableGuildStatus and updateNotificationDisplayed == 0 then
 						self:Unschedule(delayedGCSync, modId)
 						self:Schedule(1.5, delayedGCSync, modId, encounterDifficultyIndex, name, thisTimeString)
@@ -5896,33 +4885,30 @@ do
 				local msg
 				for k, _ in pairs(autoRespondSpam) do
 					if self.Options.WhisperStats then
-						msg = msg or
-							chatPrefixShort ..
-							L.WHISPER_COMBAT_END_KILL_STATS:format(playerName, difficultyText .. (name or ""), totalKills)
+						msg = msg or chatPrefixShort..L.WHISPER_COMBAT_END_KILL_STATS:format(playerName, difficultyText..(name or ""), totalKills)
 					else
-						msg = msg or
-							chatPrefixShort ..
-							L.WHISPER_COMBAT_END_KILL:format(playerName, difficultyText .. (name or ""))
+						msg = msg or chatPrefixShort..L.WHISPER_COMBAT_END_KILL:format(playerName, difficultyText..(name or ""))
 					end
 					sendWhisper(k, msg)
 				end
 				if self.Options.ReportRecount and self:GetRaidRank() > 0 and Recount then
-					Recount:ReportData(25, (GetNumRaidMembers() > 0 and "raid") or "party")
+					Recount:ReportData(25,(GetNumRaidMembers() > 0 and "raid") or "party")
 				end
 				if self.Options.ReportSkada and self:GetRaidRank() > 0 and Skada and Skada.revisited then
-					self:Schedule(1, function() -- delayed by one second to prevent CombatLogClearEntries wow crash
+					self:Schedule(1, function()
 						Skada:Report("RAID", "preset", nil, nil, 25)
 					end)
 				end
 				fireEvent("kill", mod) -- Backwards compatibility
 				fireEvent("DBM_Kill", mod)
 				if savedDifficulty == "worldboss" and mod.WBEsync then
-					if lastBossDefeat[modId .. playerRealm] and (GetTime() - lastBossDefeat[modId .. playerRealm] < 30) then return end --Someone else synced in last 10 seconds so don't send out another sync to avoid needless sync spam.
-					lastBossDefeat[modId .. playerRealm] = GetTime()                                                     --Update last defeat time before we send it, so we don't handle our own sync
-					SendWorldSync(self, "WBD", modId .. "\t" .. playerRealm .. "\t8\t" .. name)
+					local key = modId..playerRealm
+					if not lastBossDefeat[key] or GetTime() - lastBossDefeat[key] >= 30 then
+						lastBossDefeat[key] = GetTime()
+						SendWorldSync(self, "WBD", modId.."\t"..playerRealm.."\t8\t"..name)
+					end
 				end
-				if self.Options.EventSoundVictory2 and self.Options.EventSoundVictory2 ~= "None" and
-					self.Options.EventSoundVictory2 ~= "" then
+				if self.Options.EventSoundVictory2 and self.Options.EventSoundVictory2 ~= "None" and self.Options.EventSoundVictory2 ~= "" then
 					if self.Options.EventSoundVictory2 == "Random" then
 						local victorySounds = DBM:GetVictorySounds()
 						if #victorySounds >= 3 then
@@ -5936,26 +4922,16 @@ do
 			if mod.OnCombatEnd then mod:OnCombatEnd(wipe) end
 			if mod.OnLeavingCombat then delayedFunction = mod.OnLeavingCombat end
 			self.BossHealth:Hide()
-			if #inCombat == 0 then --prevent error if you pulled multiple boss. (Earth, Wind and Fire)
-				statusWhisperDisabled = false
-				statusGuildDisabled = false
+			if #inCombat == 0 then--prevent error if you pulled multiple boss. (Earth, Wind and Fire)
+				self.Nameplate:Clear()
+				private.statusGuildDisabled, private.statusWhisperDisabled, private.raidIconsDisabled, private.chatBubblesDisabled = false, false, false, false
 				if self.Options.RecordOnlyBosses then
-					self:Schedule(10, self.StopLogging, self) --small delay to catch kill/died combatlog events
+					self:Schedule(10, self.StopLogging, self)--small delay to catch kill/died combatlog events
 				end
 				self:HideBlizzardEvents(0)
 				self:Unschedule(checkBossHealth)
 				self:Unschedule(checkCustomBossHealth)
 				self.Arrow:Hide(true)
-				-- doesn't need InCombatLockdown() check since it's not a protected function
-				-- if watchFrameRestore then
-				-- 	-- WatchFrame_Expand(WatchFrame)
-				-- 	WatchFrame:Show()
-				-- 	watchFrameRestore = false
-				-- end
-				tooltipsHidden = false
-				if self.Options.DisableSFX then
-					SetCVar("Sound_EnableSFX", 1)
-				end
 				--cache table
 				twipe(autoRespondSpam)
 				twipe(bossHealth)
@@ -5967,7 +4943,7 @@ do
 				bossuIdFound = false
 				encounterDifficulty, encounterDifficultyText, encounterDifficultyIndex = nil, nil, nil
 
-				self:CreatePizzaTimer(time, "", nil, nil, nil, true) --Auto Terminate infinite loop timers on combat end
+				self:CreatePizzaTimer(time, "", nil, nil, nil, true)--Auto Terminate infinite loop timers on combat end
 				self:TransitionToDungeonBGM(false, true)
 				self:Schedule(22, self.TransitionToDungeonBGM, self)
 				--module cleanup
@@ -5978,6 +4954,18 @@ do
 end
 
 function DBM:OnMobKill(cId, synced)
+	if cId ~= 0 and bossIds[cId] then
+		local combat = combatInfo[LastInstanceMapID] or combatInfo[LastInstanceZoneName]
+		if dbmIsEnabled and combat then
+			for _, v in ipairs(combat) do
+				if v.mod.Options.Enabled and v.type:find("combat") and (v.multiMobPullDetection and checkEntry(v.multiMobPullDetection, cId) or v.mob == cId) and not (#inCombat > 0 and v.noMultiBoss) then
+					local uId = DBM:GetUnitIdFromCID(cId) or "target"
+					if v.mod.noFriendlyEngagement and UnitIsFriend("player", uId) then return end
+					self:StartCombat(v.mod, 0, "UNIT_DIED") -- StartCombat on instant kills, for proper Encounter Start/End detection
+				end
+			end
+		end
+	end
 	for i = #inCombat, 1, -1 do
 		local v = inCombat[i]
 		if not v.combatInfo then
@@ -5991,7 +4979,7 @@ function DBM:OnMobKill(cId, synced)
 			v.combatInfo.killMobs[cId] = false
 			if v.numBoss then
 				v.vb.bossLeft = (v.vb.bossLeft or v.numBoss) - 1
-				self:Debug("Boss left - " .. v.vb.bossLeft .. "/" .. v.numBoss, 2)
+				self:Debug("Boss left - "..v.vb.bossLeft.."/"..v.numBoss, 2)
 			end
 			local allMobsDown = true
 			for _, k in pairs(v.combatInfo.killMobs) do
@@ -6001,13 +4989,13 @@ function DBM:OnMobKill(cId, synced)
 				end
 			end
 			if allMobsDown then
-				self:EndCombat(v)
+				self:EndCombat(v, nil, nil, "All Mobs Down")
 			end
 		elseif cId == v.combatInfo.mob and not v.combatInfo.killMobs and not v.combatInfo.multiMobPullDetection then
 			if not synced then
 				sendSync("DBMv4-Kill", cId)
 			end
-			self:EndCombat(v)
+			self:EndCombat(v, nil, nil, "Main CID Down")
 		end
 	end
 end
@@ -6016,72 +5004,28 @@ do
 	local autoLog = false
 	local autoTLog = false
 
-	local function isLogableContent(self)
-		--1: Check for any broad global filters like LFG/LFR filter
-		--2: Check for what content specifically selected for logging
-		--3: Boss Only filter is handled somewhere else (where StartLogging is called)
-
-		if self.Options.DoNotLogLFG and IsPartyLFG() then
-			return false
+	local function shouldLogInstance(self)
+		local options = self.Options
+		if options.DoNotLogLFG and IsPartyLFG() then return false end
+		local data = instanceDifficultyBylevel[LastInstanceMapID]
+		if LastInstanceType == "raid" then
+			if data and data[2] == 3 and data[1] < playerLevel then return options.LogTrivialRaids end
+			return options.LogCurrentRaids
 		end
-
-		--First checks are manual index checks versus table because even old content can be scaled up using M+ or TW scaling tech
-		--Current player level Mythic+
-		if self.Options.LogCurrentMPlus and (difficultyIndex or 0) == 8 then
-			return true
-		end
-		--Timewalking Raid
-		if not instanceDifficultyBylevel[LastInstanceMapID] then return false end
-
-		if self.Options.LogTWRaids and savedDifficulty == "timewalker" and
-			(instanceDifficultyBylevel[LastInstanceMapID][2] == 3) then
-			return true
-		end
-		--Timewalking Dungeon
-		if self.Options.LogTWDungeons and savedDifficulty == "timewalker" and
-			(instanceDifficultyBylevel[LastInstanceMapID][2] == 2) then
-			return true
-		end
-
-		--Now we do checks relying on pre coded trivial check table
-		if self.Options.LogCurrentMythicRaids and instanceDifficultyBylevel[LastInstanceMapID] and
-			(instanceDifficultyBylevel[LastInstanceMapID][1] >= playerLevel) and
-			(instanceDifficultyBylevel[LastInstanceMapID][2] == 3) and savedDifficulty == "mythic" then
-			return true
-		end
-		--Current player level non mythic raid
-		if self.Options.LogCurrentRaids and instanceDifficultyBylevel[LastInstanceMapID] and
-			(instanceDifficultyBylevel[LastInstanceMapID][1] >= playerLevel) and
-			(instanceDifficultyBylevel[LastInstanceMapID][2] == 3) and savedDifficulty ~= "mythic" then
-			return true
-		end
-		--Trivial raid (ie one below players level)
-		if self.Options.LogTrivialRaids and (instanceDifficultyBylevel[LastInstanceMapID][1] < playerLevel) and
-			(instanceDifficultyBylevel[LastInstanceMapID][2] == 3) then
-			return true
-		end
-		--Current level mythic dungeon
-		if self.Options.LogCurrentMythicZero and (instanceDifficultyBylevel[LastInstanceMapID][1] >= playerLevel) and
-			(instanceDifficultyBylevel[LastInstanceMapID][2] == 3) and savedDifficulty == "mythic" then
-			return true
-		end
-		--Current level heroic dungeon
-		if self.Options.LogCurrentHeroic and (instanceDifficultyBylevel[LastInstanceMapID][1] >= playerLevel) and
-			(instanceDifficultyBylevel[LastInstanceMapID][2] == 2) and
-			(savedDifficulty == "heroic5" or savedDifficulty == "heroic10" or savedDifficulty == "heroic25") then
-			return true
-		end
-
-		return false
+		if LastInstanceType ~= "party" then return false end
+		if savedDifficulty == "mythic" then return options.LogCurrentMythicZero end
+		if data and data[2] == 2 and data[1] < playerLevel then return options.LogTrivialDungeons end
+		if savedDifficulty == "heroic5" then return options.LogCurrentHeroic end
+		return savedDifficulty == "normal5" and options.LogCurrentNormal
 	end
 
 	function DBM:StartLogging(timer, checkFunc, force)
 		self:Unschedule(DBM.StopLogging)
-		if not force and not isLogableContent(self) then return end
+		if not force and not shouldLogInstance(self) then return end
 		if self.Options.AutologBosses then
 			if not LoggingCombat() then
 				autoLog = true
-				self:AddMsg("|cffffff00" .. COMBATLOGENABLED .. "|r")
+				self:AddMsg("|cffffff00"..COMBATLOGENABLED.."|r")
 				LoggingCombat(true)
 			end
 		end
@@ -6089,62 +5033,70 @@ do
 		if self.Options.AdvancedAutologBosses and transcriptor then
 			if not transcriptor:IsLogging() then
 				autoTLog = true
-				self:AddMsg("|cffffff00" .. L.TRANSCRIPTOR_LOG_START .. "|r")
+				self:AddMsg("|cffffff00"..L.TRANSCRIPTOR_LOG_START.."|r")
 				transcriptor:StartLog(1)
 			end
 		end
 		if checkFunc and (autoLog or autoTLog) then
 			self:Unschedule(checkFunc)
-			self:Schedule(timer + 10, checkFunc) --But if pull was canceled and we don't have a boss engaged within 10 seconds of pull timer ending, abort log
+			self:Schedule(timer+10, checkFunc)--But if pull was canceled and we don't have a boss engaged within 10 seconds of pull timer ending, abort log
 		end
 	end
 
 	function DBM:StopLogging()
 		if self.Options.AutologBosses and LoggingCombat() and autoLog then
 			autoLog = false
-			self:AddMsg("|cffffff00" .. COMBATLOGDISABLED .. "|r")
+			self:AddMsg("|cffffff00"..COMBATLOGDISABLED.."|r")
 			LoggingCombat(false)
 		end
 		local transcriptor = _G["Transcriptor"]
 		if self.Options.AdvancedAutologBosses and transcriptor and autoTLog then
 			if transcriptor:IsLogging() then
 				autoTLog = false
-				self:AddMsg("|cffffff00" .. L.TRANSCRIPTOR_LOG_END .. "|r")
+				self:AddMsg("|cffffff00"..L.TRANSCRIPTOR_LOG_END.."|r")
 				transcriptor:StopLog(1)
+			end
+		end
+	end
+
+	function DBM:AddSpecialEventToTranscriptorLog(name) -- custom implementation, to further improve Transcriptor timer diffs with scheduled functions from DBM
+		local transcriptor = _G["Transcriptor"]
+		if not transcriptor then return end
+
+		if transcriptor:IsLogging() then -- checking for running log (might be unnecessary, but doesnt hurt)
+			if not transcriptor.InsertSpecialEvent then -- checking for existence of function, to prevent nil from outdated Transcriptor versions
+				DBM:AddMsg("Transcriptor addon is outdated. Download the latest version from the following link: https://github.com/Zidras/Transcriptor-WOTLK")
+				return
+			end
+			if name and type(name) == "string" then
+				self:Debug("Added Special Event to Transcriptor Log: "..name)
+				transcriptor.InsertSpecialEvent(name)
+			else
+				error("DBM:AddEventToTranscriptorLog(name) must receive a string.")
 			end
 		end
 	end
 end
 
 do
-	-- From Kader's Compat lib
-	local LGTRoleTable = { melee = "DAMAGER", caster = "DAMAGER", healer = "HEALER", tank = "TANK" }
+	local LGTRoleTable = {melee = "DAMAGER", caster = "DAMAGER", healer = "HEALER", tank = "TANK"}
+	local roleIconTable = {["DAMAGER"] = CL.DAMAGE_ICON, ["HEALER"] = CL.HEALER_ICON, ["TANK"] = CL.TANK_ICON, ["NONE"] = "|TInterface\\Icons\\INV_Misc_QuestionMark:16:16:0:0:64:64:5:59:5:59|t"}
 	local specsTable = {
-		["MAGE"] = { 62, 63, 64 },
-		["PRIEST"] = { 256, 257, 258 },
-		["ROGUE"] = { 259, 260, 261 },
-		["WARLOCK"] = { 265, 266, 267 },
-		["WARRIOR"] = { 71, 72, 73 },
-		["PALADIN"] = { 65, 66, 70 },
-		["DEATHKNIGHT"] = { 250, 251, 252 },
-		["DRUID"] = { 102, 103, 104, 105 },
-		["HUNTER"] = { 253, 254, 255 },
-		["SHAMAN"] = { 262, 263, 264 }
+		["MAGE"] = {62, 63, 64},
+		["PRIEST"] = {256, 257, 258},
+		["ROGUE"] = {259, 260, 261},
+		["WARLOCK"] = {265, 266, 267},
+		["WARRIOR"] = {71, 72, 73},
+		["PALADIN"] = {65, 66, 70},
+		["DEATHKNIGHT"] = {250, 251, 252},
+		["DRUID"] = {102, 103, 104, 105},
+		["HUNTER"] = {253, 254, 255},
+		["SHAMAN"] = {262, 263, 264}
 	}
 
-	local function GetSpecialization(isInspect, isPet, specGroup)
-		local currentSpecGroup = GetActiveTalentGroup(isInspect, isPet) or (specGroup or 1)
-		local points, specname, specid = 0, nil, nil
-
-		for i = 1, MAX_TALENT_TABS do
-			local name, _, pointsSpent = GetTalentTabInfo(i, isInspect, isPet, currentSpecGroup)
-			if points <= pointsSpent then
-				points = pointsSpent
-				specname = name
-				specid = i
-			end
-		end
-		return specid, specname, points
+	function DBM:GetProfileTalentTab()
+		local tab = C_Talent.GetCurrentSpecTabIndex()
+		return tab and tab > 0 and tab or 1
 	end
 
 	local function UnitHasTalent(unit, spell, talentGroup)
@@ -6153,44 +5105,39 @@ do
 	end
 
 	local function GetInspectSpecialization(unit, class)
-		local spec -- start with nil
-
-		if UnitExists(unit) then
-			class = class or select(2, UnitClass(unit))
-			if class and specsTable[class] then
-				local talentGroup = LGT:GetActiveTalentGroup(unit)
-				local maxPoints, index = 0, 0
-
-				for i = 1, MAX_TALENT_TABS do
-					local _, _, pointsSpent = LGT:GetTalentTabInfo(unit, i, talentGroup)
-					if pointsSpent ~= nil then
-						if maxPoints < pointsSpent then
-							maxPoints = pointsSpent
-							if class == "DRUID" and i >= 2 then
-								if i == 3 then
-									index = 4
-								elseif i == 2 then
-									local points = UnitHasTalent(unit, 57881)
-									index = (points and points > 0) and 3 or 2
-								end
-							else
-								index = i
-							end
-						end
-					end
+		if not UnitExists(unit) then return end
+		class = class or select(2, UnitClass(unit))
+		if not specsTable[class] then return end
+		local index = 0
+		if UnitIsUnit(unit, "player") then
+			index = C_Talent.GetCurrentSpecTabIndex() or 0
+		else
+			local talentGroup = LGT:GetActiveTalentGroup(unit)
+			local maxPoints = 0
+			for i = 1, MAX_TALENT_TABS do
+				local _, _, points = LGT:GetTalentTabInfo(unit, i, talentGroup)
+				if points and points > maxPoints then
+					maxPoints, index = points, i
 				end
-				spec = specsTable[class][index]
 			end
 		end
-
-		return spec
+		if class == "DRUID" then
+			if index == 3 then
+				index = 4
+			elseif index == 2 then
+				local points = UnitHasTalent(unit, 57881)
+				if points and points > 0 then index = 3 end
+			end
+		end
+		return specsTable[class][index]
 	end
 
 	local function GetSpecializationRole(unit, class)
-		unit = unit or "player" -- always fallback to player
+		unit = unit or "player"
+		if not UnitExists(unit) then return "NONE" end
 
 		-- For LFG using "UnitGroupRolesAssigned" is enough.
-		local isTank, isHealer, isDamager = UnitGroupRolesAssigned(unit)
+		local isTank, isHealer, isDamager = private.GetUnitRoles(unit)
 		if isTank then
 			return "TANK"
 		elseif isHealer then
@@ -6207,17 +5154,6 @@ do
 		return LGTRoleTable[LGT:GetUnitRole(unit)] or "NONE"
 	end
 
-	local function GetSpecializationInfo(specIndex, isInspect, isPet, specGroup)
-		local name, icon, _, background = GetTalentTabInfo(specIndex, isInspect, isPet, specGroup)
-		local id, role
-		if isInspect and UnitExists("target") then
-			id, role = GetInspectSpecialization("target"), GetSpecializationRole("target")
-		else
-			id, role = GetInspectSpecialization("player"), GetSpecializationRole("player")
-		end
-		return id, name, "NaN", icon, background, role
-	end
-
 	local function update(_, _, unit)
 		local specID, name = GetInspectSpecialization(unit), UnitName(unit)
 		-- if raid table doesn't findd the player, force an update
@@ -6229,7 +5165,6 @@ do
 			raid[name].specID = specID
 		end
 	end
-
 	LGT.RegisterCallback(DBM, "LibGroupTalents_Update", update)
 
 	--In event api fails to pull any data at all, just assign classes to their initial template roles from exiles reach
@@ -6247,73 +5182,24 @@ do
 	}
 
 	function DBM:SetCurrentSpecInfo()
-		currentSpecGroup = GetSpecialization() or 1
-		if GetSpecializationInfo(currentSpecGroup) then
-			currentSpecID, currentSpecName = GetSpecializationInfo(currentSpecGroup) --give temp first spec id for non-specialization char. no one should use dbm with no specialization, below level 10, should not need dbm.
-			currentSpecID = tonumber(currentSpecID)
-		else
-			currentSpecID, currentSpecName = fallbackClassToRole[playerClass], playerClass
-		end
+		currentSpecGroup = self:GetProfileTalentTab()
+		local spec = GetInspectSpecialization("player")
+		currentSpecID = spec or fallbackClassToRole[playerClass]
+		currentSpecName = spec and GetTalentTabInfo(currentSpecGroup) or playerClass
+	end
+
+	function DBM:GetUnitRole(uId, class)
+		return GetSpecializationRole(uId, class)
+	end
+
+	function DBM:GetUnitRoleIcon(uId, class)
+		local role = GetSpecializationRole(uId, class)
+		return roleIconTable[role]
 	end
 end
 
 function DBM:GetCurrentInstanceDifficulty()
-	local _, instanceType, difficulty, difficultyName, maxPlayers, dynamicDifficulty, isDynamicInstance = GetInstanceInfo()
-	difficultyName = difficultyName or L.UNKNOWN or CL.UNKNOWN
-	if instanceType == "none" then
-		self:Debug(difficultyName)
-		return difficulty == 1 and "worldboss", L.RAID_INFO_WORLD_BOSS .. " - ", difficulty, maxPlayers
-	elseif instanceType == "raid" then
-		self:Debug(difficultyName)
-		if isDynamicInstance then -- Dynamic raids (ICC, RS)
-			if difficulty == 1 then -- 10 players
-				return dynamicDifficulty == 0 and "normal10" or dynamicDifficulty == 1 and "heroic10" or "unknown",
-					difficultyName .. " - ", difficulty, maxPlayers
-			elseif difficulty == 2 then -- 25 players
-				return dynamicDifficulty == 0 and "normal25" or dynamicDifficulty == 1 and "heroic25" or "unknown",
-					difficultyName .. " - ", difficulty, maxPlayers -- //TODO Ключи сложность
-				-- On Warmane, it was confirmed by Midna that difficulty returning only 1 or 2 is their intended behaviour: https://www.warmane.com/bugtracker/report/91065
-				-- code below (difficulty 3 and 4 in dynamic instances) prevents GetCurrentInstanceDifficulty() from breaking on servers that correctly assign difficulty 1-4 in dynamic instances.
-			elseif difficulty == 3 then -- 10 heroic, dynamic
-				return "heroic10", difficultyName .. " - ", difficulty, maxPlayers
-			elseif difficulty == 4 then -- 25 heroic, dynamic
-				return "heroic25", difficultyName .. " - ", difficulty, maxPlayers
-			end
-		else -- Non-dynamic raids
-			if difficulty == 1 then
-				-- check for Timewalking instance (workaround using GetRaidDifficulty since on Warmane all the usual APIs fail and return "normal" difficulty)
-				-- local raidDifficulty = GetRaidDifficulty()
-				-- if raidDifficulty ~= difficulty and (raidDifficulty == 2 or raidDifficulty == 4) then -- extra checks due to lack of tests and no access to a timewalking server
-				-- return "timewalker", difficultyName .. " - ", raidDifficulty, maxPlayers
-				-- else
-				return "normal10", difficultyName .. " - ", difficulty, maxPlayers
-				-- end
-			elseif difficulty == 2 then
-				return "normal25", difficultyName .. " - ", difficulty, maxPlayers
-			elseif difficulty == 3 then
-				return "heroic10", difficultyName .. " - ", difficulty, maxPlayers
-			elseif difficulty == 4 then
-				return "heroic25", difficultyName .. " - ", difficulty, maxPlayers
-			end
-		end
-	elseif instanceType == "party" then -- 5 man Dungeons
-		if difficulty == 3 then
-			return "mythic", difficultyName .. " - ", difficulty, maxPlayers
-		elseif difficulty == 1 then
-			return "normal5", difficultyName .. " - ", difficulty, maxPlayers
-		elseif difficulty == 2 then
-			-- check for Mythic instance (workaround using GetDungeonDifficulty since on Warmane all the usual APIs fail and return "heroic" difficulty)
-			local dungeonDifficulty = GetDungeonDifficulty()
-			if dungeonDifficulty == 3 then
-				return "mythic", difficultyName .. " - ", dungeonDifficulty, maxPlayers
-			else
-				return "heroic5", difficultyName .. " - ", difficulty, maxPlayers
-			end
-		end
-	end
-	-- Safety net: never return nil fields; several callers concatenate difficulty text and stat keys.
-	local safeDifficultyName = difficultyName or L.UNKNOWN
-	return "unknown", safeDifficultyName .. " - ", difficulty or 0, maxPlayers or 0
+	return private.InstanceDifficulty(GetInstanceInfo())
 end
 
 function DBM:GetCurrentArea()
@@ -6342,26 +5228,18 @@ function DBM:GetStage(modId)
 			return mod.vb.phase or 0, mod.vb.stageTotality or 0
 		end
 	else
-		if #inCombat > 0 then --At least one boss is engaged
-			local mod = inCombat[1] --Get first mod in table
+		if #inCombat > 0 then--At least one boss is engaged
+			local mod = inCombat[1]--Get first mod in table
 			if mod then
 				return mod.vb.phase or 0, mod.vb.stageTotality or 0
 			end
 		end
 	end
-	error("Cant have stage from " .. modId)
-	return 0
 end
 
 function DBM:HasMapRestrictions()
-	local mapName = GetMapInfo()
-	local level = GetCurrentMapDungeonLevel()
-	if level == 0 then level = 1 end
-	local playerX, playerY = GetPlayerMapPosition("player")
-	if (playerX == 0 or playerY == 0) or (self.MapSizes[mapName] and not self.MapSizes[mapName][level]) then
-		return true
-	end
-	return false
+	local x, y = GetPlayerMapPosition("player")
+	return not x or not y or (x == 0 and y == 0) or not DBM:GetMapSize()
 end
 
 do
@@ -6381,7 +5259,7 @@ do
 
 	function DBM:ValidateSound(path, log, ignoreCustom)
 		-- Ignore built-in sounds
-		if string.find(path:lower(), ("^sound[\\/]+" or "^sounds[\\/]+")) then -- type(path) == "number" removed since it's not supported in WotLK
+		if string.find(path:lower(), "^sound[\\/]+") then -- type(path) == "number" removed since it's not supported in WotLK
 			return true
 		end
 		-- Validate LibSharedMedia
@@ -6392,14 +5270,9 @@ do
 			if log then
 				if ignoreCustom then
 					-- This uses debug print because it has potential to cause mid fight spam
-					self:Debug("PlaySoundFile failed do to missing media at " ..
-						path ..
-						". To fix this, re-add missing sound or change setting using this sound to a different sound.")
+					self:Debug("PlaySoundFile failed do to missing media at " .. path .. ". To fix this, re-add missing sound or change setting using this sound to a different sound.")
 				else
-					AddMsg(self,
-						"PlaySoundFile failed do to missing media at " ..
-						path ..
-						". To fix this, re-add missing sound or change setting using this sound to a different sound.")
+					AddMsg(self, "PlaySoundFile failed do to missing media at " .. path .. ". To fix this, re-add missing sound or change setting using this sound to a different sound.")
 				end
 			end
 			return false
@@ -6428,11 +5301,7 @@ do
 		if validateCache[path] and not validateCache[path].exists then
 			if log then
 				-- This uses actual user print because these events only occur at start or end of instance or fight.
-				AddMsg(self,
-					"PlaySoundFile failed due to missing media at " ..
-					path ..
-					". To fix this, re-add/enable " ..
-					validateCache[path].AddOn .. " or change setting using this sound to a different sound.")
+				AddMsg(self, "PlaySoundFile failed due to missing media at " .. path .. ". To fix this, re-add/enable " .. validateCache[path].AddOn .. " or change setting using this sound to a different sound.")
 			end
 			return false
 		end
@@ -6446,11 +5315,10 @@ do
 		if validate and not self:ValidateSound(path, true, true) then
 			return
 		end
-		self:Debug("PlaySound playing with media " .. path, 3)
+		self:Debug("PlaySoundFile playing with media " .. path, 3)
 		PlaySoundFile(path)
 		fireEvent("DBM_PlaySound", path)
 	end
-
 	local ingameSoundPath = {
 		[850] = "Sound\\Interface\\uEscapeScreenOpen.wav",
 		[856] = "Sound\\Interface\\uChatScrollButton.wav",
@@ -6462,16 +5330,14 @@ do
 			return
 		end
 		local soundSetting = self.Options.UseSoundChannel
-		DBM:Debug("PlaySound playing with media " .. path, 4)
+		self:Debug("PlaySound playing with media " .. path, 3)
 		if ignoreSFX or soundSetting == "Master" then
 			if ingameSoundPath[path] then
 				PlaySoundFile(ingameSoundPath[path])
 			else
 				PlaySound(path)
 				if not GetCVarBool("Sound_EnableSFX") then
-					self:AddMsg(
-						"No sound because SFX is disabled and DBM ingameSoundPath table does not have a sound path for " ..
-						path .. ". Report the path (the numbers) to maintainer on Discord or Github.")
+					self:AddMsg("No sound because SFX is disabled and DBM ingameSoundPath table does not have a sound path for " .. path .. ". Report the path (the numbers) to maintainer on Discord or Github.")
 				end
 			end
 		else
@@ -6492,10 +5358,10 @@ end
 --Handle new spell name requesting with wrapper, to make api changes easier to handle
 function DBM:GetSpellInfo(spellId)
 	local name, rank, icon, cost, isFunnel, powerType, castingTime, minRange, maxRange = GetSpellInfo(spellId)
-	if not name then --Bad request all together
-		DBM:Debug("|cffff0000Invalid call to GetSpellInfo for spellID: |r" .. spellId)
+	if not name then--Bad request all together
+		DBM:Debug("|cffff0000Invalid call to GetSpellInfo for spellID: |r"..spellId)
 		return nil
-	else --Good request, return now
+	else--Good request, return now
 		return name, rank, icon, cost, isFunnel, powerType, castingTime, minRange, maxRange
 	end
 end
@@ -6503,15 +5369,10 @@ end
 function DBM:UnitAura(uId, spellInput, spellInput2, spellInput3, spellInput4)
 	if not uId then return end
 	for i = 1, 60 do
-		local spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId =
-			UnitAura(uId
-			, i)
+		local spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId = UnitAura(uId, i)
 		if not spellName then return end
-		if spellInput == spellName or spellInput == spellId or spellInput2 == spellName or spellInput2 == spellId or
-			spellInput3 == spellName or spellInput3 == spellId or spellInput4 == spellName or spellInput4 == spellId then
-			return spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable,
-				shouldConsolidate
-				, spellId
+		if spellInput == spellName or spellInput == spellId or spellInput2 == spellName or spellInput2 == spellId or spellInput3 == spellName or spellInput3 == spellId or spellInput4 == spellName or spellInput4 == spellId then
+			return spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId
 		end
 	end
 end
@@ -6519,15 +5380,10 @@ end
 function DBM:UnitDebuff(uId, spellInput, spellInput2, spellInput3, spellInput4)
 	if not uId then return end
 	for i = 1, 60 do
-		local spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId =
-			UnitDebuff(uId
-			, i)
+		local spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId = UnitDebuff(uId, i)
 		if not spellName then return end
-		if spellInput == spellName or spellInput == spellId or spellInput2 == spellName or spellInput2 == spellId or
-			spellInput3 == spellName or spellInput3 == spellId or spellInput4 == spellName or spellInput4 == spellId then
-			return spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable,
-				shouldConsolidate
-				, spellId
+		if spellInput == spellName or spellInput == spellId or spellInput2 == spellName or spellInput2 == spellId or spellInput3 == spellName or spellInput3 == spellId or spellInput4 == spellName or spellInput4 == spellId then
+			return spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId
 		end
 	end
 end
@@ -6535,15 +5391,10 @@ end
 function DBM:UnitBuff(uId, spellInput, spellInput2, spellInput3, spellInput4)
 	if not uId then return end
 	for i = 1, 60 do
-		local spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId =
-			UnitBuff(uId
-			, i)
+		local spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId = UnitBuff(uId, i)
 		if not spellName then return end
-		if spellInput == spellName or spellInput == spellId or spellInput2 == spellName or spellInput2 == spellId or
-			spellInput3 == spellName or spellInput3 == spellId or spellInput4 == spellName or spellInput4 == spellId then
-			return spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable,
-				shouldConsolidate
-				, spellId
+		if spellInput == spellName or spellInput == spellId or spellInput2 == spellName or spellInput2 == spellId or spellInput3 == spellName or spellInput3 == spellId or spellInput4 == spellName or spellInput4 == spellId then
+			return spellName, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId
 		end
 	end
 end
@@ -6551,10 +5402,10 @@ end
 --Handle new spell name requesting with wrapper, to make api changes easier to handle
 function DBM:GetSpellInfoNew(spellId)
 	local name, rank, icon, _, _, _, castingTime, minRange, maxRange = GetSpellInfo(spellId)
-	if not name then --Bad request all together
-		DBM:Debug("|cffff0000Invalid call to GetSpellInfo for spellID: |r" .. spellId)
+	if not name then--Bad request all together
+		DBM:Debug("|cffff0000Invalid call to GetSpellInfo for spellID: |r"..spellId)
 		return nil
-	else --Good request, return now
+	else--Good request, return now
 		return name, rank, icon, castingTime, minRange, maxRange, spellId
 	end
 end
@@ -6562,15 +5413,10 @@ end
 function DBM:UnitDebuffNew(uId, spellInput, spellInput2, spellInput3, spellInput4)
 	if not uId then return end
 	for i = 1, 60 do
-		local spellName, _, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId =
-			UnitDebuff(uId
-			, i)
+		local spellName, _, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId = UnitDebuff(uId, i)
 		if not spellName then return end
-		if spellInput == spellName or spellInput == spellId or spellInput2 == spellName or spellInput2 == spellId or
-			spellInput3 == spellName or spellInput3 == spellId or spellInput4 == spellName or spellInput4 == spellId then
-			return spellName, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable,
-				shouldConsolidate,
-				spellId
+		if spellInput == spellName or spellInput == spellId or spellInput2 == spellName or spellInput2 == spellId or spellInput3 == spellName or spellInput3 == spellId or spellInput4 == spellName or spellInput4 == spellId then
+			return spellName, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId
 		end
 	end
 end
@@ -6578,15 +5424,10 @@ end
 function DBM:UnitBuffNew(uId, spellInput, spellInput2, spellInput3, spellInput4)
 	if not uId then return end
 	for i = 1, 60 do
-		local spellName, _, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId =
-			UnitBuff(uId
-			, i)
+		local spellName, _, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId = UnitBuff(uId, i)
 		if not spellName then return end
-		if spellInput == spellName or spellInput == spellId or spellInput2 == spellName or spellInput2 == spellId or
-			spellInput3 == spellName or spellInput3 == spellId or spellInput4 == spellName or spellInput4 == spellId then
-			return spellName, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable,
-				shouldConsolidate,
-				spellId
+		if spellInput == spellName or spellInput == spellId or spellInput2 == spellName or spellInput2 == spellId or spellInput3 == spellName or spellInput3 == spellId or spellInput4 == spellName or spellInput4 == spellId then
+			return spellName, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId
 		end
 	end
 end
@@ -6597,27 +5438,12 @@ function DBM:UNIT_DIED(args)
 		self:OnMobKill(self:GetCIDFromGUID(GUID))
 	end
 	----GUIDIsPlayer
-	if self.Options.AFKHealthWarning and GUID == UnitGUID("player") and not DBM:IsEncounterInProgress() and
-		UnitIsAFK("player") and self:AntiSpam(5, "AFK") then --You are afk and losing health, some griever is trying to kill you while you are afk/tabbed out.
+	if self.Options.AFKHealthWarning and GUID == UnitGUID("player") and not DBM:IsEncounterInProgress() and UnitIsAFK("player") and self:AntiSpam(5, "AFK") then--You are afk and losing health, some griever is trying to kill you while you are afk/tabbed out.
 		self:FlashClientIcon()
-		self:PlaySound(8585)                           --So fire an alert sound to save yourself from this person's behavior.
+		self:PlaySound(8585)--So fire an alert sound to save yourself from this person's behavior.
 		self:AddMsg(L.AFK_WARNING:format(0))
 	end
 end
-
-function DBM:Capitalize(str)
-	local firstByte = str:byte(1, 1)
-	local numBytes = 1
-	if firstByte >= 0xF0 then  -- firstByte & 0b11110000
-		numBytes = 4
-	elseif firstByte >= 0xE0 then -- firstByte & 0b11100000
-		numBytes = 3
-	elseif firstByte >= 0xC0 then -- firstByte & 0b11000000
-		numBytes = 2
-	end
-	return str:sub(1, numBytes):upper() .. str:sub(numBytes + 1):lower()
-end
-
 DBM.UNIT_DESTROYED = DBM.UNIT_DIED
 
 ----------------------
@@ -6629,9 +5455,9 @@ do
 
 	local function canRecover(sender, mod)
 		local sent = requestedFrom[sender]
-		if not sent or GetTime() - sent >= 5 then return false end
+		if not dbmIsEnabled or not sent or GetTime() - sent >= 5 then return false end
 		if mod.id == "PvPGeneral" and UnitInBattleground("player") then return true end
-		return recoveredMod == mod and recoveredSender == sender and mod.inCombat
+		return sender == recoveredSender and mod == recoveredMod and mod.inCombat
 	end
 
 	local function sort(v1, v2)
@@ -6645,7 +5471,7 @@ do
 	end
 
 	function DBM:RequestTimers(requestNum)
-		if #inCombat > 0 and not UnitInBattleground("player") then return end
+		if not dbmIsEnabled or (#inCombat > 0 and not UnitInBattleground("player")) then return end
 		requestNum = requestNum or 1
 		local now = GetTime()
 		for name, sent in pairs(requestedFrom) do
@@ -6663,7 +5489,7 @@ do
 		for _, v in ipairs(sortMe) do
 			-- If selectedClient player's realm is not same with your's, timer recovery by selectedClient not works at all.
 			-- SendAddonMessage target channel is "WHISPER" and target player is other realm, no msg sends at all. At same realm, message sending works fine. (Maybe bliz bug or SendAddonMessage function restriction?)
-			if v.name ~= playerName and (tonumber(v.revision) or 0) >= 6010 and UnitIsConnected(v.id) and not UnitIsGhost(v.id) then
+			if v.name and v.name ~= playerName and v.id and UnitIsConnected(v.id) and UnitIsPlayer(v.id) and not UnitIsGhost(v.id) then
 				listNum = listNum + 1
 				if listNum == requestNum then
 					selectedClient = v
@@ -6672,14 +5498,14 @@ do
 			end
 		end
 		if not selectedClient then return end
-		self:Debug("Requesting timer recovery to " .. selectedClient.name)
+		self:Debug("Requesting timer recovery to "..selectedClient.name)
 		requestedFrom[selectedClient.name] = now
 		SendAddonMessage("DBMv4-RequestTimers", "", "WHISPER", selectedClient.name)
 	end
 
 	function DBM:ReceiveCombatInfo(sender, mod, time)
 		local sent = requestedFrom[sender]
-		if not DBM.Options.Enabled or not sent or GetTime() - sent >= 5 or #inCombat > 0 then return end
+		if not dbmIsEnabled or not sent or GetTime() - sent >= 5 or #inCombat > 0 then return end
 		if mod.zones and not mod.zones[LastInstanceMapID] and not mod.zones[LastInstanceZoneName] then return end
 		self:StartCombat(mod, time, "TIMER_RECOVERY")
 		if not mod.inCombat then return end
@@ -6687,34 +5513,38 @@ do
 		timerRequestInProgress = false
 		twipe(requestedFrom)
 		requestedFrom[sender] = sent
-		recoveredMod, recoveredSender = mod, sender
+		recoveredSender, recoveredMod = sender, mod
 	end
 
 	function DBM:ReceiveTimerInfo(sender, mod, timeLeft, totalTime, id, paused, ...)
 		if not canRecover(sender, mod) then return end
-		local lag = paused and 0 or select(3, GetNetStats()) / 1000
-		for _, v in ipairs(mod.timers) do
-			if v.id == id then
-				v:Update(totalTime - timeLeft + lag, totalTime, ...)
-				if paused then v:Pause(...) end
+		local lag = paused and 0 or (select(3, GetNetStats()) or 0) / 1000
+		if timeLeft <= lag or timeLeft > totalTime then return end
+		for _, timer in ipairs(mod.timers) do
+			if timer.id == id then
+				local duration = totalTime
+				if timer.hasVariance and timer.timer == totalTime then
+					duration = timer.timerStringWithVariance:gsub("^dv", "v")
+				end
+				timer:Update(totalTime - timeLeft + lag, duration, ...)
+				if paused then timer:Pause(...) end
 				return
 			end
 		end
 	end
 
 	function DBM:ReceiveVariableInfo(sender, mod, name, value)
-		if canRecover(sender, mod) then
-			if value == "true" then
-				mod.vb[name] = true
-			elseif value == "false" then
-				mod.vb[name] = false
-			else
-				mod.vb[name] = value
-				if name == "phase" and type(value) == "number" and value > 0 then
-					-- Recovery reports an existing stage, not a new transition.
-					fireEvent("DBM_SetStage", mod, mod.id, value, mod.vb.stageTotality or 0)
-				end
-			end
+		if not canRecover(sender, mod) then return end
+		if name == "phase" or name == "stageTotality" then
+			if type(value) ~= "number" or value < 0 then return end
+		elseif value == "true" then
+			value = true
+		elseif value == "false" then
+			value = false
+		end
+		mod.vb[name] = value
+		if name == "phase" and value > 0 then
+			fireEvent("DBM_SetStage", mod, mod.id, value, mod.vb.stageTotality or 0)
 		end
 	end
 end
@@ -6722,7 +5552,8 @@ end
 do
 	local spamProtection = {}
 	function DBM:SendTimers(target)
-		self:Debug("SendTimers requested by " .. target, 2)
+		if not dbmIsEnabled then return end
+		self:Debug("SendTimers requested by "..target, 2)
 		local spamForTarget = spamProtection[target] or 0
 		-- just try to clean up the table, that should keep the hash table at max. 4 entries or something :)
 		for k, v in pairs(spamProtection) do
@@ -6737,10 +5568,10 @@ do
 		if #inCombat < 1 then
 			--Break timer is up, so send that
 			--But only if we are not in combat with a boss
-			local breakBar = DBT:GetBar("%s\t" .. L.TIMER_BREAK) or DBT:GetBar(L.TIMER_BREAK)
+			local breakBar = DBT:GetBar("%s\t"..L.TIMER_BREAK) or DBT:GetBar(L.TIMER_BREAK)
 			if breakBar then
 				local remaining = breakBar.timer
-				self:Debug("Sending Break timer to " .. target, 2)
+				self:Debug("Sending Break timer to "..target, 2)
 				SendAddonMessage("DBMv4-BTR3", remaining, "WHISPER", target)
 				SendAddonMessage("DBMv4-Pizza", ("%s\t%s\t%s"):format(remaining, L.TIMER_BREAK, tostring(true)), "WHISPER", target) -- Backwards compatibility so old DBMs can receive break timers from this DBM
 			end
@@ -6755,9 +5586,9 @@ do
 		self:SendVariableInfo(mod, target)
 		self:SendTimerInfo(mod, target)
 	end
-
 	function DBM:SendPVPTimers(target)
-		self:Debug("SendPVPTimers requested by " .. target, 2)
+		if not dbmIsEnabled then return end
+		self:Debug("SendPVPTimers requested by "..target, 2)
 		local spamForTarget = spamProtection[target] or 0
 		local time = GetTime()
 		-- just try to clean up the table, that should keep the hash table at max. 4 entries or something :)
@@ -6778,11 +5609,12 @@ do
 end
 
 function DBM:SendCombatInfo(mod, target)
-	return SendAddonMessage("DBMv4-CombatInfo", ("%s\t%s"):format(mod.id, GetTime() - mod.combatInfo.pull), "WHISPER",
-		target)
+	if not dbmIsEnabled then return end
+	return SendAddonMessage("DBMv4-CombatInfo", ("%s\t%s"):format(mod.id, GetTime() - mod.combatInfo.pull), "WHISPER", target)
 end
 
 function DBM:SendTimerInfo(mod, target)
+	if not dbmIsEnabled then return end
 	for _, v in ipairs(mod.timers) do
 		--Pass on any timer that has no type, or has one that isn't an ai timer
 		if not v.type or v.type and v.type ~= "ai" then
@@ -6791,7 +5623,9 @@ function DBM:SendTimerInfo(mod, target)
 				if bar and bar.timer > 0 and bar.totalTime > 0 then
 					local extra = uId:sub(#v.id + 1)
 					local message = ("%s\t%s\t%s\t%s\t%s%s"):format(mod.id, bar.timer, bar.totalTime, v.id, bar.paused and "1" or "0", extra)
-					SendAddonMessage("DBMv4-TimerInfo", message, "WHISPER", target)
+					if #message <= 254 - #"DBMv4-TimerInfo" then
+						SendAddonMessage("DBMv4-TimerInfo", message, "WHISPER", target)
+					end
 				end
 			end
 		end
@@ -6799,13 +5633,16 @@ function DBM:SendTimerInfo(mod, target)
 end
 
 function DBM:SendVariableInfo(mod, target)
-	for vname, v in pairs(mod.vb) do
-		local kind = type(v)
-		if vname ~= "phase" and (kind == "boolean" or kind == "number" or kind == "string") then
-			SendAddonMessage("DBMv4-VarInfo", ("%s\t%s\t%s"):format(mod.id, vname, tostring(v)), "WHISPER", target)
+	if not dbmIsEnabled then return end
+	for name, value in pairs(mod.vb) do
+		local kind = type(value)
+		if name ~= "phase" and (kind == "boolean" or kind == "number" or kind == "string") then
+			local message = ("%s\t%s\t%s"):format(mod.id, name, tostring(value))
+			if #message <= 254 - #"DBMv4-VarInfo" and not tostring(value):find("\t", 1, true) then
+				SendAddonMessage("DBMv4-VarInfo", message, "WHISPER", target)
+			end
 		end
 	end
-	-- Send the stage after its counter so listeners see the recovered state.
 	if type(mod.vb.phase) == "number" then
 		SendAddonMessage("DBMv4-VarInfo", ("%s\tphase\t%s"):format(mod.id, mod.vb.phase), "WHISPER", target)
 	end
@@ -6813,24 +5650,14 @@ end
 
 do
 	function DBM:PLAYER_ENTERING_WORLD()
-		self:ScheduleZoneChecks()
+		self:ZONE_CHANGED_NEW_AREA()
 		if self.Options.ShowReminders then
 			self:Schedule(25, function() if self.Options.SilentMode then self:AddMsg(L.SILENT_REMINDER) end end)
-			self:Schedule(30,
-				function()
-					if not self.Options.SettingsMessageShown then
-						self.Options.SettingsMessageShown = true
-						self:AddMsg(L.HOW_TO_USE_MOD)
-					end
-				end)
-			--			self:Schedule(35, function() if self.Options.NewsMessageShown2 < 2 then self.Options.NewsMessageShown2 = 2 self:AddMsg(L.NEWS_UPDATE) end end)
-		end
-		--Check if any previous changed cvars were not restored and restore them
-		if self.Options.DisableSFX then
-			SetCVar("Sound_EnableSFX", 1)
-			self:Debug("Restoring Sound_EnableSFX CVAR")
+			self:Schedule(30, function() if not self.Options.SettingsMessageShown then self.Options.SettingsMessageShown = true self:AddMsg(L.HOW_TO_USE_MOD) end end)
+--			self:Schedule(35, function() if self.Options.NewsMessageShown2 < 2 then self.Options.NewsMessageShown2 = 2 self:AddMsg(L.NEWS_UPDATE) end end)
 		end
 		if #inCombat == 0 then
+			self:HideBlizzardEvents(0)
 			DBM:Schedule(0, self.RequestTimers, self, 1)
 		end
 		self:LFG_UPDATE()
@@ -6846,12 +5673,12 @@ do
 		local alive = 0
 		if IsInRaid() then
 			for i = 1, GetNumGroupMembers() do
-				alive = alive + ((UnitIsDeadOrGhost("raid" .. i) and 0) or 1)
+				alive = alive + ((UnitIsDeadOrGhost("raid"..i) and 0) or 1)
 			end
 		else
 			alive = (UnitIsDeadOrGhost("player") and 0) or 1
 			for i = 1, GetNumSubgroupMembers() do
-				alive = alive + ((UnitIsDeadOrGhost("party" .. i) and 0) or 1)
+				alive = alive + ((UnitIsDeadOrGhost("party"..i) and 0) or 1)
 			end
 		end
 		return alive
@@ -6864,30 +5691,29 @@ do
 			for i = 1, GetNumGroupMembers() do
 				local _, _, _, _, _, _, zone = GetRaidRosterInfo(i)
 				if zone == playerCurrentZone then
-					alive = alive + ((UnitIsDeadOrGhost("raid" .. i) and 0) or 1)
+					alive = alive + ((UnitIsDeadOrGhost("raid"..i) and 0) or 1)
 				end
 			end
 		else
 			alive = (UnitIsDeadOrGhost("player") and 0) or 1
 			for i = 1, GetNumSubgroupMembers() do
-				if UnitInRange("party" .. i) then -- this is VERY conservative to check for same zone. Might remove if too many false negatives
-					alive = alive + ((UnitIsDeadOrGhost("party" .. i) and 0) or 1)
+				if UnitInRange("party"..i) then -- this is VERY conservative to check for same zone. Might remove if too many false negatives
+					alive = alive + ((UnitIsDeadOrGhost("party"..i) and 0) or 1)
 				end
 			end
 		end
 		return alive
 	end
-
 	function DBM:NumRealAlivePlayers()
 		return getNumRealAlivePlayers()
 	end
 
 	-- sender is a presenceId for real id messages, a character name otherwise
-	local function onWhisper(msg, sender)
-		if statusWhisperDisabled then return end                      --RL has disabled status whispers for entire raid.
-		if not checkForSafeSender(sender, true, true, true) then return end --Automatically reject all whisper functions from non friends, non guildies, or people in group with us
+	local function onWhisper(msg, sender) -- msg, sender, isRealIdMessage
+		if private.statusWhisperDisabled then return end--RL has disabled status whispers for entire raid.
+		if not checkForSafeSender(sender, true, true, true) then return end--Automatically reject all whisper functions from non friends, non guildies, or people in group with us
 		if msg == "status" and #inCombat > 0 and DBM.Options.AutoRespond then
-			if not difficultyText then                                -- prevent error when timer recovery function worked and etc (StartCombat not called)
+			if not difficultyText then -- prevent error when timer recovery function worked and etc (StartCombat not called)
 				savedDifficulty, difficultyText, difficultyIndex, LastGroupSize = DBM:GetCurrentInstanceDifficulty()
 			end
 			local mod
@@ -6897,19 +5723,15 @@ do
 			mod = mod or inCombat[1]
 			if mod.noStatistics then return end
 			local hp = mod.highesthealth and mod:GetHighestBossHealth() or mod:GetLowestBossHealth()
-			local hpText = mod.CustomHealthUpdate and mod:CustomHealthUpdate() or hp and ("%d%%"):format(hp) or
-				CL.UNKNOWN
+			local hpText = mod.CustomHealthUpdate and mod:CustomHealthUpdate() or hp and ("%d%%"):format(hp) or CL.UNKNOWN
 			if mod.vb.phase then
-				hpText = hpText .. " (" .. L.SCENARIO_STAGE:format(mod.vb.phase) .. ")"
+				hpText = hpText.." ("..L.SCENARIO_STAGE:format(mod.vb.phase)..")"
 			end
 			if mod.numBoss and mod.vb.bossLeft and mod.numBoss > 1 then
 				local bossesKilled = mod.numBoss - mod.vb.bossLeft
-				hpText = hpText .. " (" .. BOSSES_KILLED:format(bossesKilled, mod.numBoss) .. ")"
+				hpText = hpText.." ("..BOSSES_KILLED:format(bossesKilled, mod.numBoss)..")"
 			end
-			sendWhisper(sender,
-				chatPrefixShort ..
-				L.STATUS_WHISPER:format(difficultyText .. (mod.combatInfo.name or ""), hpText, getNumAlivePlayers(),
-					mmax(GetNumRaidMembers(), GetNumPartyMembers() + 1)))
+			sendWhisper(sender, chatPrefixShort..L.STATUS_WHISPER:format(difficultyText..(mod.combatInfo.name or ""), hpText, getNumAlivePlayers(), mmax(GetNumRaidMembers(), GetNumPartyMembers() + 1)))
 		elseif #inCombat > 0 and DBM.Options.AutoRespond then
 			if not difficultyText then -- prevent error when timer recovery function worked and etc (StartCombat not called)
 				savedDifficulty, difficultyText, difficultyIndex, LastGroupSize = DBM:GetCurrentInstanceDifficulty()
@@ -6921,20 +5743,16 @@ do
 			mod = mod or inCombat[1]
 			if mod.noStatistics then return end
 			local hp = mod.highesthealth and mod:GetHighestBossHealth() or mod:GetLowestBossHealth()
-			local hpText = mod.CustomHealthUpdate and mod:CustomHealthUpdate() or hp and ("%d%%"):format(hp) or
-				CL.UNKNOWN
+			local hpText = mod.CustomHealthUpdate and mod:CustomHealthUpdate() or hp and ("%d%%"):format(hp) or CL.UNKNOWN
 			if mod.vb.phase then
-				hpText = hpText .. " (" .. L.SCENARIO_STAGE:format(mod.vb.phase) .. ")"
+				hpText = hpText.." ("..L.SCENARIO_STAGE:format(mod.vb.phase)..")"
 			end
 			if mod.numBoss and mod.vb.bossLeft and mod.numBoss > 1 then
 				local bossesKilled = mod.numBoss - mod.vb.bossLeft
-				hpText = hpText .. " (" .. BOSSES_KILLED:format(bossesKilled, mod.numBoss) .. ")"
+				hpText = hpText.." ("..BOSSES_KILLED:format(bossesKilled, mod.numBoss)..")"
 			end
 			if not autoRespondSpam[sender] then
-				sendWhisper(sender,
-					chatPrefixShort ..
-					L.AUTO_RESPOND_WHISPER:format(playerName, difficultyText .. (mod.combatInfo.name or ""), hpText,
-						getNumAlivePlayers(), mmax(GetNumRaidMembers(), GetNumPartyMembers() + 1)))
+				sendWhisper(sender, chatPrefixShort..L.AUTO_RESPOND_WHISPER:format(playerName, difficultyText..(mod.combatInfo.name or ""), hpText, getNumAlivePlayers(), mmax(GetNumRaidMembers(), GetNumPartyMembers() + 1)))
 				DBM:AddMsg(L.AUTO_RESPONDED)
 			end
 			autoRespondSpam[sender] = true
@@ -6962,27 +5780,57 @@ do
 			unregisteredEvents[eventName] = true
 		end
 	end
-
 	local function EnableEvent(frameName, eventName)
 		if unregisteredEvents[eventName] then
 			frameName:RegisterEvent(eventName)
 			unregisteredEvents[eventName] = nil
 		end
 	end
-
+	local hideTooltips, tooltipHooked, soundOwner
 	function DBM:HideBlizzardEvents(toggle, custom)
 		if toggle == 1 then
-			if (self.Options.HideBossEmoteFrame2 or custom) then
+			if self.Options.HideBossEmoteFrame2 or custom then
 				DisableEvent(RaidBossEmoteFrame, "CHAT_MSG_RAID_BOSS_EMOTE")
 				DisableEvent(RaidBossEmoteFrame, "CHAT_MSG_RAID_BOSS_WHISPER")
-				-- SOUNDKIT.UI_RAID_BOSS_WHISPER_WARNING = 999999 --Commented out and not backported since I don't want to touch blizzard function to edit out the PlaySound("RaidBossEmoteWarning"). Since blizzard can still play the sound via RaidBossEmoteFrame_OnEvent (line 137) via encounter scripts in certain cases despite the frame having no registered events
+			end
+			if custom then return end
+			if self.Options.HideTooltips then
+				if not tooltipHooked then
+					GameTooltip:HookScript("OnShow", function(tooltip)
+						if hideTooltips then tooltip:Hide() end
+					end)
+					tooltipHooked = true
+				end
+				hideTooltips = true
+			end
+			if self.Options.DisableSFX and not soundOwner and GetCVar("Sound_EnableSFX") == "1" then
+				soundOwner = self.Options
+				soundOwner.restoreEncounterSFX = true
+				SetCVar("Sound_EnableSFX", 0)
+			end
+			if self.Options.HideObjectivesFrame and GetNumTrackedAchievements() == 0
+				and ObjectiveTrackerFrame:IsVisible() and not ObjectiveTrackerFrame:IsCollapsed()
+				and not (InCombatLockdown() and ObjectiveTrackerFrame:IsProtected()) then
+				ObjectiveTrackerFrame:SetCollapsed(true)
+				watchFrameRestore = true
 			end
 		elseif toggle == 0 then
-			if (self.Options.HideBossEmoteFrame2 or custom) then
-				EnableEvent(RaidBossEmoteFrame, "CHAT_MSG_RAID_BOSS_EMOTE")
-				EnableEvent(RaidBossEmoteFrame, "CHAT_MSG_RAID_BOSS_WHISPER")
-				-- SOUNDKIT.UI_RAID_BOSS_WHISPER_WARNING = 37666 --restore it
+			EnableEvent(RaidBossEmoteFrame, "CHAT_MSG_RAID_BOSS_EMOTE")
+			EnableEvent(RaidBossEmoteFrame, "CHAT_MSG_RAID_BOSS_WHISPER")
+			if custom then return end
+			hideTooltips = false
+			if watchFrameRestore then
+				if ObjectiveTrackerFrame:IsCollapsed() and not ObjectiveTrackerFrame.isForceCollapsed then
+					ObjectiveTrackerFrame:SetCollapsed(false)
+				end
+				watchFrameRestore = false
 			end
+			local owner = soundOwner or self.Options
+			if owner and owner.restoreEncounterSFX then
+				if GetCVar("Sound_EnableSFX") == "0" then SetCVar("Sound_EnableSFX", 1) end
+				owner.restoreEncounterSFX = nil
+			end
+			soundOwner = nil
 		end
 	end
 end
@@ -6991,37 +5839,16 @@ end
 --  Chat Filter  --
 -------------------
 do
-	local function filterOutgoing(self, event, ...)
-		local msg = ...
-		if not msg and self then -- compatibility mode!
-			-- we also check if self exists to prevent a possible freeze if the function is called without arguments at all
-			-- as this would be even worse than the issue with missing whisper messages ;)
-			return filterOutgoing(nil, nil, self, event)
-		end
-		return msg:sub(1, chatPrefix:len()) == chatPrefix or msg:sub(1, chatPrefixShort:len()) == chatPrefixShort, ...
+	local function filterOutgoing(_, _, msg)
+		return dbmIsEnabled and type(msg) == "string" and (msg:sub(1, #chatPrefix) == chatPrefix or msg:sub(1, #chatPrefixShort) == chatPrefixShort)
 	end
 
-	local function filterIncoming(self, event, ...)
-		local msg = ...
-		if not msg and self then -- compatibility mode!
-			return filterIncoming(nil, nil, self, event)
-		end
-		if DBM.Options.SpamBlockBossWhispers then
-			return #inCombat > 0 and
-				(
-					msg == "status" or msg:sub(1, chatPrefix:len()) == chatPrefix or msg:sub(1, chatPrefixShort:len()) == chatPrefixShort
-				), ...
-		else
-			return msg == "status" and #inCombat > 0, ...
-		end
+	local function filterIncoming(_, _, msg)
+		return dbmIsEnabled and #inCombat > 0 and (msg == "status" or (DBM.Options.SpamBlockBossWhispers and filterOutgoing(nil, nil, msg)))
 	end
 
-	local function filterRaidWarning(self, event, ...)
-		local msg = ...
-		if not msg and self then -- compatibility mode!
-			return filterRaidWarning(nil, nil, self, event)
-		end
-		return DBM.Options.SpamBlockRaidWarning and type(msg) == "string" and (not not msg:match("^%s*%*%*%*")), ...
+	local function filterRaidWarning(_, _, msg)
+		return dbmIsEnabled and DBM.Options.SpamBlockRaidWarning and type(msg) == "string" and msg:match("^%s*%*%*%*") ~= nil
 	end
 
 	ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER_INFORM", filterOutgoing)
@@ -7034,22 +5861,14 @@ do
 end
 
 
-do
-	local old = RaidWarningFrame:GetScript("OnEvent")
-	RaidWarningFrame:SetScript("OnEvent", function(self, event, msg, ...)
-		if DBM.Options.SpamBlockRaidWarning and msg:find("%*%*%* .* %*%*%*") then
-			return
-		end
-		return old(self, event, msg, ...)
-	end)
-end
-
 --------------------------
 --  Enable/Disable DBM  --
 --------------------------
 do
 	local forceDisabled = false
 	function DBM:Disable(forceDisable)
+		self:HideBlizzardEvents(0)
+		private.StopPullCountdown()
 		DBMScheduler:Unschedule()
 		dbmIsEnabled = false
 		forceDisabled = forceDisable
@@ -7064,6 +5883,14 @@ do
 	function DBM:IsEnabled()
 		return dbmIsEnabled
 	end
+
+	function DBM:ForceDisableSpam()
+		if dbmToc < wowTOC then
+			DBM:AddMsg(L.UPDATEREMINDER_MAJORPATCH)
+		else
+			DBM:AddMsg(L.UPDATEREMINDER_DISABLE)
+		end
+	end
 end
 
 -----------------------
@@ -7076,13 +5903,11 @@ function DBM:AddMsg(text, prefix)
 		frame = DEFAULT_CHAT_FRAME
 	end
 	if prefix ~= false then
-		frame:AddMessage(("|cffff7d0a<|r|cffffd200%s|r|cffff7d0a>|r %s"):format(tostring(tag), tostring(text)), 0.41, 0.8,
-			0.94)
+		frame:AddMessage(("|cffff7d0a<|r|cffffd200%s|r|cffff7d0a>|r %s"):format(tostring(tag), tostring(text)), 0.41, 0.8, 0.94)
 	else
 		frame:AddMessage(text, 0.41, 0.8, 0.94)
 	end
 end
-
 AddMsg = DBM.AddMsg
 
 do
@@ -7093,45 +5918,38 @@ do
 	function DBM:DemoMode()
 		if not testMod then
 			testMod = self:NewMod("TestMod")
-			self:GetModLocalization("TestMod"):SetGeneralLocalization { name = "Test Mod" }
+			self:GetModLocalization("TestMod"):SetGeneralLocalization{ name = "Test Mod" }
 			testWarning1 = testMod:NewAnnounce("%s", 1, "Interface\\Icons\\Spell_Nature_WispSplode")
 			testWarning2 = testMod:NewAnnounce("%s", 2, "Interface\\Icons\\Spell_Shadow_Shadesofdarkness")
 			testWarning3 = testMod:NewAnnounce("%s", 3, "Interface\\Icons\\Spell_Fire_SelfDestruct")
 			testTimer1 = testMod:NewTimer(20, "%s", "Interface\\Icons\\Spell_Nature_WispSplode", nil, nil)
 			testTimer2 = testMod:NewTimer(20, "%s ", "Interface\\Icons\\INV_Misc_Head_Orc_01", nil, nil, 1)
-			testTimer3 = testMod:NewTimer(20, "%s  ", "Interface\\Icons\\Spell_Shadow_Shadesofdarkness", nil, nil, 3,
-				L.MAGIC_ICON
-				, nil, 1, 4) --inlineIcon, keep, countdown, countdownMax
-			testTimer4 = testMod:NewTimer(20, "%s   ", "Interface\\Icons\\Spell_Nature_WispSplode", nil, nil, 4,
-				L.INTERRUPT_ICON)
-			testTimer5 = testMod:NewTimer(20, "%s    ", "Interface\\Icons\\Spell_Fire_SelfDestruct", nil, nil, 2,
-				L.HEALER_ICON,
-				nil, 3, 4) --inlineIcon, keep, countdown, countdownMax
-			testTimer6 = testMod:NewTimer(20, "%s     ", "Interface\\Icons\\Spell_Nature_WispSplode", nil, nil, 5,
-				L.TANK_ICON,
-				nil, 2, 4) --inlineIcon, keep, countdown, countdownMax
+			testTimer3 = testMod:NewTimer(20, "%s  ", "Interface\\Icons\\Spell_Shadow_Shadesofdarkness", nil, nil, 3, CL.MAGIC_ICON, nil, 1, 4)--inlineIcon, keep, countdown, countdownMax
+			testTimer4 = testMod:NewTimer(20, "%s   ", "Interface\\Icons\\Spell_Nature_WispSplode", nil, nil, 4, CL.INTERRUPT_ICON)
+			testTimer5 = testMod:NewTimer(20, "%s    ", "Interface\\Icons\\Spell_Fire_SelfDestruct", nil, nil, 2, CL.HEALER_ICON, nil, 3, 4)--inlineIcon, keep, countdown, countdownMax
+			testTimer6 = testMod:NewTimer(20, "%s     ", "Interface\\Icons\\Spell_Nature_WispSplode", nil, nil, 5, CL.TANK_ICON, nil, 2, 4)--inlineIcon, keep, countdown, countdownMax
 			testTimer7 = testMod:NewTimer(20, "%s      ", "Interface\\Icons\\Spell_Nature_WispSplode", nil, nil, 6)
 			testTimer8 = testMod:NewTimer(20, "%s       ", "Interface\\Icons\\Spell_Nature_WispSplode", nil, nil, 7)
 			testSpecialWarning1 = testMod:NewSpecialWarning("%s", nil, nil, nil, 1, 2)
 			testSpecialWarning2 = testMod:NewSpecialWarning(" %s ", nil, nil, nil, 2, 2)
 			testSpecialWarning3 = testMod:NewSpecialWarning("  %s  ", nil, nil, nil, 3, 2) -- hack: non auto-generated special warnings need distinct names (we could go ahead and give them proper names with proper localization entries, but this is much easier)
 		end
-		testTimer1:Stop(L["Test Bar"])
-		testTimer2:Stop(L["Adds"])
-		testTimer3:Stop(L["Evil Debuff"])
-		testTimer4:Stop(L["Important Interrupt"])
-		testTimer5:Stop(L["Boom!"])
-		testTimer6:Stop(L["Handle your Role"])
-		testTimer7:Stop(L["Next Stage"])
-		testTimer8:Stop(L["Custom User Bar"])
-		testTimer1:Start(10, L["Test Bar"])
-		testTimer2:Start(30, L["Adds"])
-		testTimer3:Start(43, L["Evil Debuff"])
-		testTimer4:Start(20, L["Important Interrupt"])
-		testTimer5:Start(60, L["Boom!"])
-		testTimer6:Start(35, L["Handle your Role"])
-		testTimer7:Start(50, L["Next Stage"])
-		testTimer8:Start(55, L["Custom User Bar"])
+		testTimer1:Stop("Test Bar showing 5s Variance")
+		testTimer2:Stop("Adds")
+		testTimer3:Stop("Evil Debuff")
+		testTimer4:Stop("Important Interrupt")
+		testTimer5:Stop("Boom!")
+		testTimer6:Stop("Handle your Role")
+		testTimer7:Stop("Next Stage")
+		testTimer8:Stop("Custom User Bar")
+		testTimer1:Start("v5-10", "Test Bar showing 5s Variance")
+		testTimer2:Start("v25-30", "Adds")
+		testTimer3:Start(43, "Evil Debuff")
+		testTimer4:Start(20, "Important Interrupt")
+		testTimer5:Start(60, "Boom!")
+		testTimer6:Start("v32-35", "Handle your Role")
+		testTimer7:Start(50, "Next Stage")
+		testTimer8:Start(55, "Custom User Bar")
 		testWarning1:Cancel()
 		testWarning2:Cancel()
 		testWarning3:Cancel()
@@ -7141,51 +5959,45 @@ do
 		testSpecialWarning2:CancelVoice()
 		testSpecialWarning3:Cancel()
 		testSpecialWarning3:CancelVoice()
-		testWarning1:Show(L["Test-mode started..."])
-		testWarning1:Schedule(62, L["Test-mode finished!"])
-		testWarning3:Schedule(50, L["Boom in 10 sec!"])
-		testWarning3:Schedule(20, L["Pew Pew Laser Owl!"])
-		testWarning2:Schedule(38, L["Evil Spell in 5 sec!"])
-		testWarning2:Schedule(43, L["Evil Spell!"])
-		testWarning1:Schedule(10, L["Test bar expired!"])
-		testSpecialWarning1:Schedule(20, L["Pew Pew Laser Owl"])
+		testWarning1:Show("Test-mode started...")
+		testWarning1:Schedule(62, "Test-mode finished!")
+		testWarning3:Schedule(50, "Boom in 10 sec!")
+		testWarning3:Schedule(20, "Pew Pew Laser Owl!")
+		testWarning2:Schedule(38, "Evil Spell in 5 sec!")
+		testWarning2:Schedule(43, "Evil Spell!")
+		testWarning1:Schedule(10, "Test Bar expired!")
+		testSpecialWarning1:Schedule(20, "Pew Pew Laser Owl")
 		testSpecialWarning1:ScheduleVoice(20, "runaway")
-		testSpecialWarning2:Schedule(43, L["Fear!"])
+		testSpecialWarning2:Schedule(43, "Fear!")
 		testSpecialWarning2:ScheduleVoice(43, "fearsoon")
-		testSpecialWarning3:Schedule(60, L["Boom!"])
+		testSpecialWarning3:Schedule(60, "Boom!")
 		testSpecialWarning3:ScheduleVoice(60, "defensive")
 	end
 end
-if DBT then
-	DBT:SetAnnounceHook(function(bar)
-		local prefix
-		if bar.color and bar.color.r == 1 and bar.color.g == 0 and bar.color.b == 0 then
-			prefix = L.HORDE or FACTION_HORDE
-		elseif bar.color and bar.color.r == 0 and bar.color.g == 0 and bar.color.b == 1 then
-			prefix = L.ALLIANCE or FACTION_ALLIANCE
-		end
-		if prefix then
-			return ("%s: %s  %d:%02d"):format(prefix, _G[bar.frame:GetName() .. "BarName"]:GetText(),
-				floor(bar.timer / 60),
-				bar.timer % 60)
-		end
-	end)
-end
 
-if DBTST then
-	DBTST:SetAnnounceHook(function(bar)
-		local prefix
-		if bar.color and bar.color.r == 1 and bar.color.g == 0 and bar.color.b == 0 then
-			prefix = L.HORDE or FACTION_HORDE
-		elseif bar.color and bar.color.r == 0 and bar.color.g == 0 and bar.color.b == 1 then
-			prefix = L.ALLIANCE or FACTION_ALLIANCE
-		end
-		if prefix then
-			return ("%s: %s  %d:%02d"):format(prefix, _G[bar.frame:GetName() .. "BarName"]:GetText(),
-				floor(bar.timer / 60),
-				bar.timer % 60)
-		end
-	end)
+DBT:SetAnnounceHook(function(bar)
+	local prefix
+	if bar.color and bar.color.r == 1 and bar.color.g == 0 and bar.color.b == 0 then
+		prefix = L.HORDE or FACTION_HORDE
+	elseif bar.color and bar.color.r == 0 and bar.color.g == 0 and bar.color.b == 1 then
+		prefix = L.ALLIANCE or FACTION_ALLIANCE
+	end
+	if prefix then
+		return ("%s: %s  %d:%02d"):format(prefix, _G[bar.frame:GetName().."BarName"]:GetText(), floor(bar.timer / 60), bar.timer % 60)
+	end
+end)
+
+function DBM:Capitalize(str)
+	local firstByte = str:byte(1, 1)
+	local numBytes = 1
+	if firstByte >= 0xF0 then -- firstByte & 0b11110000
+		numBytes = 4
+	elseif firstByte >= 0xE0 then -- firstByte & 0b11100000
+		numBytes = 3
+	elseif firstByte >= 0xC0 then  -- firstByte & 0b11000000
+		numBytes = 2
+	end
+	return str:sub(1, numBytes):upper()..str:sub(numBytes + 1):lower()
 end
 
 -- An anti spam function to throttle spammy events (e.g. SPELL_AURA_APPLIED on all group members)
@@ -7207,11 +6019,11 @@ function DBM:InCombat()
 	return #inCombat > 0
 end
 
-local FlashWindow = FlashClientIcon
+local FlashWindow = FlashWindow
 function DBM:FlashClientIcon(checkAddon)
 	if not FlashWindow then return end -- Check for FlashClient exe patch
 	-- Check for addon via argument to prevent double API call from both DBM and FlashWindow since it would negate the icon flashing
-	-- if checkAddon and IsAddOnLoaded("FlashWindow") then return end
+	if checkAddon and IsAddOnLoaded("FlashWindow") then return end
 
 	if self:AntiSpam(5, "FLASH") then
 		FlashWindow()
@@ -7220,22 +6032,12 @@ end
 
 do
 	--Search Tags: iconto, toicon, raid icon, diamond, star, triangle
-	local iconStrings = {
-		[1] = RAID_TARGET_1,
-		[2] = RAID_TARGET_2,
-		[3] = RAID_TARGET_3,
-		[4] = RAID_TARGET_4,
-		[5] = RAID_TARGET_5,
-		[6] = RAID_TARGET_6,
-		[7] = RAID_TARGET_7,
-		[8] = RAID_TARGET_8,
-	}
+	local iconStrings = {[1] = RAID_TARGET_1, [2] = RAID_TARGET_2, [3] = RAID_TARGET_3, [4] = RAID_TARGET_4, [5] = RAID_TARGET_5, [6] = RAID_TARGET_6, [7] = RAID_TARGET_7, [8] = RAID_TARGET_8,}
 	function DBM:IconNumToString(number)
 		return iconStrings[number] or number
 	end
-
 	function DBM:IconNumToTexture(number)
-		return "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_" .. number .. ".blp:12:12|t" or number
+		return "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_"..number..".blp:12:12|t" or number
 	end
 end
 
@@ -7257,16 +6059,9 @@ function DBM:RegisterMapSize(zone, ...)
 	end
 	for i = 1, select("#", ...), 3 do
 		local level, width, height = select(i, ...)
-		DBM.MapSizes[zone][level] = { width, height }
+		DBM.MapSizes[zone][level] = {width, height}
 	end
 end
-
--- function DBM:GetMapSizes()
--- --	if not currentSizes then
--- 		DBM:UpdateMapSizes()
--- --	end
--- --	return currentSizes
--- end
 
 function DBM:GetMapSize()
 	local mapName = GetMapInfo()
@@ -7274,7 +6069,7 @@ function DBM:GetMapSize()
 	local usesTerrainMap = DungeonUsesTerrainMap()
 	level = usesTerrainMap and level - 1 or level
 	local dims = self.MapSizes[mapName] and self.MapSizes[mapName][level]
-	return dims[1], dims[2]
+	if dims then return dims[1], dims[2] end
 end
 
 --------------------
@@ -7285,16 +6080,11 @@ do
 	}
 	function DBM:PLAY_MOVIE(id)
 		if id and not neverFilter[id] then
-			self:Debug("PLAY_MOVIE fired for ID: " .. id, 2)
+			self:Debug("PLAY_MOVIE fired for ID: "..id, 2)
 			local isInstance = IsInInstance()
-			if not isInstance or self.Options.MovieFilter2 == "Never" or
-				self.Options.MovieFilter2 == "OnlyFight" and not DBM:IsEncounterInProgress() then
-				return
-			end
-			if self.Options.MovieFilter2 == "Block" or
-				(self.Options.MovieFilter2 == "AfterFirst" or self.Options.MovieFilter2 == "OnlyFight") and
-				self.Options.MoviesSeen[id] then
-				--				MovieFrame:Hide()--can only just hide movie frame safely now, which means can't stop audio anymore :\
+			if not isInstance or self.Options.MovieFilter2 == "Never" or self.Options.MovieFilter2 == "OnlyFight" and not DBM:IsEncounterInProgress() then return end
+			if self.Options.MovieFilter2 == "Block" or (self.Options.MovieFilter2 == "AfterFirst" or self.Options.MovieFilter2 == "OnlyFight") and self.Options.MoviesSeen[id] then
+				MovieFrame:Hide()--can only just hide movie frame safely now, which means can't stop audio anymore :\
 				GameMovieFinished()
 				self:AddMsg(L.MOVIE_SKIPPED)
 			else
@@ -7306,29 +6096,23 @@ do
 
 	function DBM:CINEMATIC_START()
 		self:Debug("CINEMATIC_START fired", 2)
-		--		self.HudMap:SupressCanvas()
+--		self.HudMap:SupressCanvas()
 		local isInstance = IsInInstance()
-		if not isInstance or self.Options.MovieFilter2 == "Never" or
-			DBM.Options.MovieFilter2 == "OnlyFight" and not DBM:IsEncounterInProgress() then
-			return
-		end
+		if not isInstance or self.Options.MovieFilter2 == "Never" or DBM.Options.MovieFilter2 == "OnlyFight" and not DBM:IsEncounterInProgress() then return end
 		local currentMapID = GetCurrentMapAreaID()
 		local currentSubZone = GetSubZoneText() or ""
-		if not currentMapID then return end --Protection from map failures in zones that have no maps yet
-		if self.Options.MovieFilter2 == "Block" or
-			(self.Options.MovieFilter2 == "AfterFirst" or self.Options.MovieFilter2 == "OnlyFight") and
-			self.Options.MoviesSeen[currentMapID .. currentSubZone] then
+		if not currentMapID then return end--Protection from map failures in zones that have no maps yet
+		if self.Options.MovieFilter2 == "Block" or (self.Options.MovieFilter2 == "AfterFirst" or self.Options.MovieFilter2 == "OnlyFight") and self.Options.MoviesSeen[currentMapID..currentSubZone] then
 			StopCinematic()
 			self:AddMsg(L.MOVIE_SKIPPED)
 		else
-			self.Options.MoviesSeen[currentMapID .. currentSubZone] = true
+			self.Options.MoviesSeen[currentMapID..currentSubZone] = true
 		end
 		self:TransitionToDungeonBGM(false, true)
 	end
-
 	function DBM:CINEMATIC_STOP()
 		self:Debug("CINEMATIC_STOP fired", 2)
-		--		self.HudMap:UnSupressCanvas()
+--		self.HudMap:UnSupressCanvas()
 	end
 end
 
@@ -7336,8 +6120,8 @@ end
 --  Boss Mod Constructor  --
 ----------------------------
 do
-	local modsById = setmetatable({}, { __mode = "v" })
-	local mt = { __index = bossModPrototype }
+	local modsById = setmetatable({}, {__mode = "v"})
+	local mt = {__index = bossModPrototype}
 
 	function DBM:NewMod(name, modId, modSubTab, instanceId)
 		name = tostring(name) -- the name should never be a number of something as it confuses sync handlers that just receive some string and try to get the mod from it
@@ -7354,9 +6138,7 @@ do
 				subTab = modSubTab,
 				optionCategories = {
 				},
-				categorySort = { "announce", "announceother", "announcepersonal", "announcerole", "specialannounce",
-					"timer", "sound",
-					"yell", "nameplate", "icon", "misc" },
+				categorySort = {"announce", "announceother", "announcepersonal", "announcerole", "specialannounce", "timer", "sound", "yell", "nameplate", "icon", "misc"},
 				id = name,
 				announces = {},
 				specwarns = {},
@@ -7476,31 +6258,21 @@ function bossModPrototype:UnregisterOnUpdateHandler()
 	twipe(private.updateFunctions)
 end
 
-function DBM:PlaySoundAtStage(mod)
-	if mod.Options.AnnounceVoicePhase then
-		if mod.vb.phase >= 1 then
-			if mod.vb.phase == 1 then
-				-- DBM:PlaySoundFile("Interface\\AddOns\\DBM-Core\\sounds\\Ozvu4ka\\1phaseTrall.mp3")
-			elseif mod.vb.phase == 2 then
-				DBM:PlaySoundFile("Interface\\AddOns\\DBM-Core\\sounds\\Ozvu4ka\\2phaseTrall.mp3")
-			elseif mod.vb.phase == 3 then
-				DBM:PlaySoundFile("Interface\\AddOns\\DBM-Core\\sounds\\Ozvu4ka\\3phaseTrall.mp3")
-			elseif mod.vb.phase == 4 then
-				DBM:PlaySoundFile("Interface\\AddOns\\DBM-Core\\sounds\\Ozvu4ka\\4phaseTrall.mp3")
-			elseif mod.vb.phase == 5 then
-				-- DBM:PlaySoundFile("Interface\\AddOns\\DBM-Core\\sounds\\Ozvu4ka\\5phaseTrall.mp3")
-			end
-		end
-	end
+function bossModPrototype:IsStage(stage)
+	return self.vb.phase ~= nil and self.vb.phase == stage
+end
+
+function bossModPrototype:NextStage()
+	self:SetStage(0)
 end
 
 function bossModPrototype:SetStage(stage)
-	if stage == 0 then --Increment request instead of hard value
-		if not self.vb.phase then
-			self.vb.phase = 0
-			return
-		end --Person DCed mid fight and somehow managed to perfectly time running SetStage with a value of 0 before getting variable recovery
+	if stage == 0 then--Increment request instead of hard value
+		if not self.vb.phase then return end--Person DCed mid fight and somehow managed to perfectly time running SetStage with a value of 0 before getting variable recovery
 		self.vb.phase = self.vb.phase + 1
+	elseif stage == 0.5 then--Half Increment request instead of hard value
+		if not self.vb.phase then return end
+		self.vb.phase = self.vb.phase + 0.5
 	else
 		self.vb.phase = stage
 	end
@@ -7509,46 +6281,34 @@ function bossModPrototype:SetStage(stage)
 		self.vb.stageTotality = 0
 	end
 	self.vb.stageTotality = self.vb.stageTotality + 1
-
-	if self.inCombat then                                                        --Safety, in event mod manages to run any phase change calls out of combat/during a wipe we'll just safely ignore it
-		fireEvent("DBM_SetStage", self, self.id, self.vb.phase, self.vb.stageTotality) --Mod, modId, Stage (if available), total number of times SetStage has been called since combat start
+	if self.inCombat then--Safety, in event mod manages to run any phase change calls out of combat/during a wipe we'll just safely ignore it
+		fireEvent("DBM_SetStage", self, self.id, self.vb.phase, self.vb.stageTotality)--Mod, modId, Stage (if available), total number of times SetStage has been called since combat start
 		DBM:Debug("DBM_SetStage: " .. self.vb.phase .. "/" .. self.vb.stageTotality)
-		DBM:PlaySoundAtStage(self)
 	end
 end
 
-function bossModPrototype:NextStage()
-	if not self.vb.phase then return end --Person DCed mid fight and somehow managed to perfectly time running SetStage with a value of 0 before getting variable recovery
-	self.vb.phase = self.vb.phase + 1
-	--Separate variable to use SetStage totality for very niche weak aura practices
-	if not self.vb.stageTotality then
-		self.vb.stageTotality = 0
-	end
-	self.vb.stageTotality = self.vb.phase
-	if self.inCombat then                                                        --Safety, in event mod manages to run any phase change calls out of combat/during a wipe we'll just safely ignore it
-		fireEvent("DBM_SetStage", self, self.id, self.vb.phase, self.vb.stageTotality) --Mod, modId, Stage (if available), total number of times SetStage has been called since combat start
-		DBM:Debug("DBM_SetStage: " .. self.vb.phase .. "/" .. self.vb.stageTotality)
-		DBM:PlaySoundAtStage(self)
-	end
-end
-
-function bossModPrototype:GetStage()
-	if not self.vb.phase then
-		-- error("DBM mod" .. self.id .. " dont have stage")
-		self.vb.phase = 0
-		return self.vb.phase
-	end
-	if self and self.inCombat then
-		return self.vb.phase or 0, self.vb.stageTotality or 0
-	end
-	return 0
-end
-
-function bossModPrototype:IsStage(stage)
-	if not self.vb.phase then
+--If args are passed, returns true or false
+--If no args given, just returns current stage and stage total
+--stage: stage value to checkf or true/false rules
+--checkType: 0 or nil for just current stage match, 1 for less than check, 2 for greater than check, 3 not equal check
+--useTotal: uses stage total instead of current
+function bossModPrototype:GetStage(stage, checkType, useTotal)
+	local currentStage, currentTotal = self.vb.phase or 0, self.vb.stageTotality or 0
+	if stage then
+		checkType = checkType or 0--Optional pass if just an exact match check
+		if (checkType == 0) and (useTotal and currentTotal or currentStage) == stage then
+			return true
+		elseif (checkType == 1) and (useTotal and currentTotal or currentStage) < stage then
+			return true
+		elseif (checkType == 2) and (useTotal and currentTotal or currentStage) > stage then
+			return true
+		elseif (checkType == 3) and (useTotal and currentTotal or currentStage) ~= stage then
+			return true
+		end
 		return false
+	else
+		return currentStage, currentTotal
 	end
-	return self.vb.phase == stage
 end
 
 --------------
@@ -7558,15 +6318,7 @@ function bossModPrototype:RegisterEventsInCombat(...)
 	if self.inCombatOnlyEvents then
 		geterrorhandler()("combat events already set")
 	end
-	self.inCombatOnlyEvents = { ... }
-	for k, v in pairs(self.inCombatOnlyEvents) do
-		if v:sub(0, 5) == "UNIT_" and v:sub(v:len() - 10) ~= "_UNFILTERED" and not v:find(" ") and v ~= "UNIT_DIED" and
-			v ~= "UNIT_DESTROYED" then
-			-- legacy event, oh noes
-			self.inCombatOnlyEvents[k] = v --[[ .. " boss1 boss2 boss3 boss4 boss5 target focus"]]
-			-- same as ShortTermEvents - don't preassign units if the event does not state them
-		end
-	end
+	self.inCombatOnlyEvents = {...}
 end
 
 -----------------------
@@ -7574,7 +6326,7 @@ end
 -----------------------
 
 function bossModPrototype:IsDifficulty(...)
-	local diff = DBM:GetCurrentInstanceDifficulty()
+	local diff = savedDifficulty or DBM:GetCurrentInstanceDifficulty()
 	for i = 1, select("#", ...) do
 		if diff == select(i, ...) then
 			return true
@@ -7597,14 +6349,14 @@ end
 --Dungeons: normal, heroic. Raids: LFR, normal
 function bossModPrototype:IsEasy()
 	local diff = savedDifficulty or DBM:GetCurrentInstanceDifficulty()
-	return diff == "normal" or diff == "heroic5" or diff == "normal5"
+	return self:IsNormal() or diff == "heroic5"
 end
 
--- --Dungeons: mythic, mythic+. Raids: heroic, mythic
--- function bossModPrototype:IsHard()
--- 	local diff = savedDifficulty or DBM:GetCurrentInstanceDifficulty()
--- 	return diff == "mythic" or diff == "heroic"
--- end
+--Dungeons: mythic, mythic+. Raids: heroic, mythic
+function bossModPrototype:IsHard()
+	local diff = savedDifficulty or DBM:GetCurrentInstanceDifficulty()
+	return diff == "mythic" or diff == "heroic10" or diff == "heroic25"
+end
 
 --Pretty much ANYTHING that has a normal mode
 function bossModPrototype:IsNormal()
@@ -7618,99 +6370,48 @@ function bossModPrototype:IsHeroic()
 	return diff == "heroic5" or diff == "heroic10" or diff == "heroic25"
 end
 
+--Pretty much ANYTHING that has mythic mode
 function bossModPrototype:IsMythic()
 	local diff = savedDifficulty or DBM:GetCurrentInstanceDifficulty()
 	return diff == "mythic"
 end
---Pretty much ANYTHING that has mythic mode
 
--- -- Timewalking
--- function bossModPrototype:IsTimewalking()
--- 	local diff = savedDifficulty or DBM:GetCurrentInstanceDifficulty()
--- 	return diff == "timewalker"
--- end
+function bossModPrototype:IsKeystone()
+	if not self:IsMythic() or not C_ChallengeMode.IsChallengeModeActive() then return false end
+	for _, id in pairs({GetWorldElapsedTimers()}) do
+		local exists, _, kind = GetWorldElapsedTime(id)
+		if exists == 1 and kind == LE_WORLD_ELAPSED_TIMER_TYPE_CHALLENGE_MODE then return true end
+	end
+	return false
+end
 
-function bossModPrototype:IsValidWarning(sourceGUID, customunitID, loose)          -- зидрас туда сюда
-	if loose and InCombatLockdown() and GetNumGroupMembers() < 2 then return true end --In a loose check, this basically just checks if we're in combat, important for solo runs of torghast to not gimp mod too much
+-- Timewalking
+function bossModPrototype:IsTimewalking()
+	local diff = savedDifficulty or DBM:GetCurrentInstanceDifficulty()
+	return diff == "timewalker"
+end
+
+function bossModPrototype:IsValidWarning(sourceGUID, customunitID, loose, allowFriendly)
+	if loose and InCombatLockdown() and not IsInGroup() then return true end
 	if customunitID then
-		if UnitExists(customunitID) and UnitGUID(customunitID) == sourceGUID and UnitAffectingCombat(customunitID) then return true end
+		if UnitExists(customunitID) and UnitGUID(customunitID) == sourceGUID and UnitAffectingCombat(customunitID) and (allowFriendly or not UnitIsFriend("player", customunitID)) then return true end
 	else
-		local unitId = DBM:GetEnemyUnitIdByGUID(sourceGUID)
-		if UnitExists(unitId) and UnitAffectingCombat(unitId) then
+		local unitId = DBM:GetUnitIdFromGUID(sourceGUID)
+		if unitId and UnitExists(unitId) and UnitAffectingCombat(unitId) and (allowFriendly or not UnitIsFriend("player", unitId)) then
 			return true
 		end
 	end
 	return false
 end
 
---force param is used when CheckInterruptFilter is actually being used for a simpe target/focus check and nothing more.
---checkCooldown should never be passed with skip or COUNT interrupt warnings. It should be passed with any other interrupt filter
-function bossModPrototype:CheckInterruptFilter(sourceGUID, force, checkCooldown, ignoreTandF)
-	if DBM.Options.FilterInterrupt2 == "None" and not force then return true end --user doesn't want to use interrupt filter, always return true
-	--Pummel, Mind Freeze, Counterspell, Kick, Feral Charge, Silence, Wind Shear
-	local InterruptAvailable = true
-	local requireCooldown = checkCooldown
-	if (DBM.Options.FilterInterrupt2 == "onlyTandF") or
-		self.isTrashMod and (DBM.Options.FilterInterrupt2 == "TandFandBossCooldown") then
-		requireCooldown = false
-	end
-	if requireCooldown and
-		(
-			UnitIsDeadOrGhost("player") or (GetSpellCooldown(6552)) ~= 0 or (GetSpellCooldown(47528)) ~= 0 or
-			(GetSpellCooldown(2139)) ~= 0 or (GetSpellCooldown(1766)) ~= 0 or (GetSpellCooldown(49377)) ~= 0 or
-			(GetSpellCooldown(15487)) ~= 0 or (GetSpellCooldown(57994)) ~= 0) then
-		InterruptAvailable = false --checkCooldown check requested and player has no spell that can interrupt available (or is dead)
-	end
-	local unitID = (UnitGUID("target") == sourceGUID) and "target" or (UnitGUID("focus") == sourceGUID) and "focus" or
-		nil
-	if InterruptAvailable and (ignoreTandF or unitID) then
-		--Check if it's casting something that's not interruptable at the moment
-		--retail: needed since many mobs can have interrupt immunity with same spellIds as other mobs that can be interrupted
-		if unitID then
-			if UnitCastingInfo(unitID) then
-				local _, _, _, _, _, _, _, _, notInterruptible = UnitCastingInfo(unitID)
-				if notInterruptible then return false end
-			elseif UnitChannelInfo(unitID) then
-				local _, _, _, _, _, _, _, _, notInterruptible = UnitChannelInfo(unitID)
-				if notInterruptible then return false end
-			end
-		end
-		return true
-	end
-	return false
-end
-
-do
-	local lastCheck, lastReturn = 0, true
-	function bossModPrototype:CheckDispelFilter()
-		if not DBM.Options.FilterDispel then return true end
-		--Druid: Abolish Poison (2893), Cure Poison (8946), Remove Curse (2782); Priest: Dispel Magic (527), Abolish Disease (552), Cure Disease (528), Mass Dispel (32375); Paladin: Cleanse (4987), Purify (1152); Shaman: Cleanse Spirit (51886), Cure Toxins (526); Mage: Remove Curse (475)
-		--start, duration, enable = GetSpellCooldown
-		--start & duration == 0 if spell not on cd
-		if UnitIsDeadOrGhost("player") then return false end --if dead, can't dispel
-		if GetTime() - lastCheck < 0.1 then            --Recently returned status, return same status to save cpu from aggressive api checks caused by CheckDispelFilter running on multiple raid members getting debuffed at once
-			return lastReturn
-		end
-		if (GetSpellCooldown(2893)) ~= 0 or (GetSpellCooldown(8946)) ~= 0 or (GetSpellCooldown(2782)) ~= 0 or
-			(GetSpellCooldown(527)) ~= 0 or (GetSpellCooldown(528)) ~= 0 or (GetSpellCooldown(552)) ~= 0 or
-			(GetSpellCooldown(32375)) ~= 0 or (GetSpellCooldown(4987)) ~= 0 or (GetSpellCooldown(1152)) ~= 0 or
-			(GetSpellCooldown(51886)) ~= 0 or (GetSpellCooldown(526)) ~= 0 or (GetSpellCooldown(475)) ~= 0 then
-			lastCheck = GetTime()
-			lastReturn = false
-			return false
-		end
-		lastCheck = GetTime()
-		lastReturn = true
-		return true
-	end
-end
-
 function bossModPrototype:IsEquipmentSetAvailable(setName)
 	setName = setName or 'pve'
 	local _, index = GetEquipmentSetInfoByName(setName)
 	if index then
+		DBM:Debug(setName.. " set found.", 2)
 		return true
 	end
+	DBM:Debug(setName.. " set NOT found.", 2)
 	return false
 end
 
@@ -7733,6 +6434,8 @@ bossModPrototype.HasMapRestrictions = DBM.HasMapRestrictions
 bossModPrototype.GetUnitCreatureId = DBM.GetUnitCreatureId
 bossModPrototype.GetCIDFromGUID = DBM.GetCIDFromGUID
 bossModPrototype.IsCreatureGUID = DBM.IsCreatureGUID
+bossModPrototype.GetUnitIdFromCID = DBM.GetUnitIdFromCID
+bossModPrototype.GetUnitIdFromGUID = DBM.GetUnitIdFromGUID
 bossModPrototype.GetUnitIDFromGUID = DBM.GetUnitIDFromGUID
 bossModPrototype.CheckNearby = DBM.CheckNearby
 bossModPrototype.IsTrivial = DBM.IsTrivial
@@ -7769,121 +6472,61 @@ do
 	end
 
 	function bossModPrototype:StopRepeatedScan(...)
-		return TargetScanning:StopRepeatedScan(...) --self/bossModPrototype missing not a bug, function doesn't need it
+		return TargetScanning:StopRepeatedScan(self, ...)
 	end
 end
 
 do
-	local bossCache = {}
-	local lastTank
+	local function findTank(mod, id, onlyBoss)
+		local _, fallback, boss = mod:GetBossTarget(id, onlyBoss)
+		if not boss then return end
+		for unit in DBM:GetGroupMembers() do
+			local tanking, status = UnitDetailedThreatSituation(unit, boss)
+			if tanking or status == 3 then return unit end
+		end
+		if fallback and UnitExists(fallback) then return fallback end
+	end
 
 	function bossModPrototype:GetCurrentTank(cidOrGuid)
-		if lastTank and GetTime() - (bossCache[cidOrGuid] or 0) < 2 then -- return last tank within 2 seconds of call
-			return lastTank
-		else
-			cidOrGuid = cidOrGuid or
-				self.creatureId --GetBossTarget supports GUID or CID and it will automatically return correct values with EITHER ONE
-			local uId
-			local _, fallbackuId, mobuId = self:GetBossTarget(cidOrGuid)
-			if mobuId then --Have a valid mob unit ID
-				--First, use trust threat more than fallbackuId and see what we pull from it first.
-				--This is because for GetCurrentTank we want to know who is tanking it, not who it's targeting.
-				local unitId = (IsInRaid() and "raid") or "party"
-				for i = 0, GetNumGroupMembers() do
-					local id = (i == 0 and "target") or unitId .. i
-					local tanking, status = UnitDetailedThreatSituation(id, mobuId) --Tanking may return 0 if npc is temporarily looking at an NPC (IE fracture) but status will still be 3 on true tank
-					if tanking or (status == 3) then uId = id end    --Found highest threat target, make them uId
-					if uId then break end
-				end
-				--Did not get anything useful from threat, so use who the boss was looking at, at time of cast (ie fallbackuId)
-				if fallbackuId and not uId then
-					uId = fallbackuId
-				end
-			end
-			if uId then --Now we have a valid uId
-				bossCache[cidOrGuid] = GetTime()
-				lastTank = UnitName(uId)
-				return UnitName(lastTank), uId
-			end
-			return false
-		end
+		local unit = findTank(self, cidOrGuid or self.creatureId)
+		if unit then return UnitName(unit), unit end
+		return false
 	end
-end
-
---Now this function works perfectly. But have some limitation due to DBM.RangeCheck:GetDistance() function.
---Unfortunely, DBM.RangeCheck:GetDistance() function cannot reflects altitude difference. This makes range unreliable.
---So, we need to cafefully check range in difference altitude (Especially, tower top and bottom)
-do
-	local rangeCache = {}
-	local rangeUpdated = {}
 
 	function bossModPrototype:CheckBossDistance(cidOrGuid, onlyBoss, itemId, distance, defaultReturn)
-		if not DBM.Options.DontShowFarWarnings then return true end --Global disable.
+		if not DBM.Options.DontShowFarWarnings then return true end--Global disable.
 		cidOrGuid = cidOrGuid or self.creatureId
-		local uId = DBM:GetUnitIDFromGUID(cidOrGuid, onlyBoss)
+		local uId
+		if type(cidOrGuid) == "number" then--CID passed
+			uId = DBM:GetUnitIdFromCID(cidOrGuid, onlyBoss)
+		else--GUID
+			uId = DBM:GetUnitIdFromGUID(cidOrGuid, onlyBoss)
+		end
 		if uId then
 			itemId = itemId or 32698
 			local inRange = IsItemInRange(itemId, uId)
-			if inRange then                                                     --IsItemInRange was a success
-				return inRange
-			else                                                                --IsItemInRange doesn't work on all bosses/npcs, but tank checks do
-				DBM:Debug("CheckBossDistance failed on IsItemInRange for: " .. cidOrGuid, 2)
-				return self:CheckTankDistance(cidOrGuid, distance, onlyBoss, defaultReturn) --Return tank distance check fallback
+			if inRange == 1 or inRange == 0 then
+				return inRange == 1
+			else
+				DBM:Debug("CheckBossDistance failed on IsItemInRange for: "..cidOrGuid, 2)
+				return self:CheckTankDistance(cidOrGuid, distance, onlyBoss, defaultReturn)--Return tank distance check fallback
 			end
 		end
-		DBM:Debug("CheckBossDistance failed on uId for: " .. cidOrGuid, 2)
-		return (defaultReturn == nil) or
-			defaultReturn --When we simply can't figure anything out, return true and allow warnings using this filter to fire
+		DBM:Debug("CheckBossDistance failed on uId for: "..tostring(cidOrGuid), 2)
+		return (defaultReturn == nil) or defaultReturn--When we simply can't figure anything out, return true and allow warnings using this filter to fire
 	end
 
 	function bossModPrototype:CheckTankDistance(cidOrGuid, distance, onlyBoss, defaultReturn)
-		if not DBM.Options.DontShowFarWarnings then return true end                  --Global disable.
-		distance = distance or 43
-		if rangeCache[cidOrGuid] and (GetTime() - (rangeUpdated[cidOrGuid] or 0)) < 2 then -- return same range within 2 sec call
-			return rangeCache[cidOrGuid] < distance
-		else
-			cidOrGuid = cidOrGuid or
-				self.creatureId --GetBossTarget supports GUID or CID and it will automatically return correct values with EITHER ONE
-			local uId
-			local _, fallbackuId, mobuId = self:GetBossTarget(cidOrGuid, onlyBoss)
-			if mobuId then --Have a valid mob unit ID
-				--First, use trust threat more than fallbackuId and see what we pull from it first.
-				--This is because for CheckTankDistance we want to know who is tanking it, not who it's targeting.
-				local unitId = (IsInRaid() and "raid") or "party"
-				for i = 0, GetNumGroupMembers() do
-					local id = (i == 0 and "target") or unitId .. i
-					local tanking, status = UnitDetailedThreatSituation(id, mobuId) --Tanking may return 0 if npc is temporarily looking at an NPC (IE fracture) but status will still be 3 on true tank
-					if tanking or (status == 3) then uId = id end    --Found highest threat target, make them uId
-					if uId then break end
-				end
-				--Did not get anything useful from threat, so use who the boss was looking at, at time of cast (ie fallbackuId)
-				if fallbackuId and not uId then
-					uId = fallbackuId
-				end
-			end
-			if uId then                               --Now we have a valid uId
-				if UnitIsUnit(uId, "player") then return true end --If "player" is target, avoid doing any complicated stuff
-				if not UnitIsPlayer(uId) then
-					local inRange2, checkedRange = UnitInRange(uId) --43
-					if checkedRange then              --checkedRange only returns true if api worked, so if we get false, true then we are not near npc
-						return inRange2
-					else                              --Its probably a totem or just something we can't assess. Fall back to no filtering
-						return true
-					end
-				end
-				local inRange = DBM.RangeCheck:GetDistance("player", uId) --We check how far we are from the tank who has that boss
-				rangeCache[cidOrGuid] = inRange
-				rangeUpdated[cidOrGuid] = GetTime()
-				if inRange and (inRange > distance) then --You are not near the person tanking boss
-					return false
-				end
-				--Tank in range, return true.
-				return true
-			end
-			DBM:Debug("CheckTankDistance failed on uId for: " .. cidOrGuid, 2)
-			return (defaultReturn == nil) or
-				defaultReturn --When we simply can't figure anything out, return true and allow warnings using this filter to fire. But some spells will prefer not to fire(i.e : Galakras tower spell), we can define it on this function calling.
+		if not DBM.Options.DontShowFarWarnings then return true end
+		local unit = findTank(self, cidOrGuid or self.creatureId, onlyBoss)
+		if not unit then return defaultReturn ~= false end
+		if UnitIsUnit(unit, "player") then return true end
+		if not UnitIsPlayer(unit) then
+			local inRange, checked = UnitInRange(unit)
+			return not checked or inRange
 		end
+		local range = DBM.RangeCheck:GetDistance("player", unit)
+		return not range or range <= (distance or 43)
 	end
 end
 
@@ -7891,173 +6534,170 @@ end
 --  Class Methods  --
 ---------------------
 do
-	--[[function bossModPrototype:GetRoleFlagValue(flag)
-		if not flag then return false end
-		local flags = {strsplit("|", flag)}
-		for i = 1, #flags do
-			local flagText = flags[i]
-			flagText = flagText:gsub("-", "")
-			if not specFlags[flagText] then
-				print("bad flag found : "..flagText)
-			end
+	local function getRoleFlags(unit)
+		if not unit or UnitIsUnit(unit, "player") then
+			if not currentSpecID then DBM:SetCurrentSpecInfo() end
+			return private.specRoleTable[currentSpecID]
 		end
-		self:GetRoleFlagValue2(flag)
-	end]]
-	--to check flag is correct, remove comment block specFlags table and GetRoleFlagValue function, change this to GetRoleFlagValue2
-	--disable flag check normally because double flag check comsumes more cpu on mod load.
+		if not UnitExists(unit) then return end
+		local member = raid[GetUnitName(unit, true)]
+		return member and private.specRoleTable[member.specID]
+	end
+
 	function bossModPrototype:GetRoleFlagValue(flag)
 		if not flag then return false end
-		if not currentSpecID then
-			DBM:SetCurrentSpecInfo()
-		end
-		local flags = { strsplit("|", flag) }
+		local spec = getRoleFlags()
+		if not spec then return false end
+		local flags = {strsplit("|", flag)}
 		for i = 1, #flags do
 			local flagText = flags[i]
 			if flagText:match("^-") then
 				flagText = flagText:gsub("-", "")
-				if not private.specRoleTable[currentSpecID][flagText] then
+				if not spec[flagText] then
 					return true
 				end
-			elseif private.specRoleTable[currentSpecID][flagText] then
+			elseif spec[flagText] then
 				return true
 			end
 		end
 		return false
 	end
 
-	function bossModPrototype:IsMeleeDps(uId)
-		if uId then --This version includes ONLY melee dps
-			local name = GetUnitName(uId, true)
-			--First we check if we have acccess to specID (ie remote player is using DBM or Bigwigs)
-			if raid[name].specID then --We know their specId
-				local specID = raid[name].specID
-				return private.specRoleTable[specID]["MeleeDps"]
-			else
-				--Role checks are second best thing
-				local isTank, isHealer = UnitGroupRolesAssigned(uId)
-				if (isHealer or isTank) or GetPartyAssignment("MAINTANK", uId, 1) then --Auto filter healer/tank from dps check, can't filter healers in classic
-					return false
-				end
-				--Class checks for things that are a sure thing anyways
-				local _, class = UnitClass(uId)
-				if class == "WARRIOR" or class == "ROGUE" or class == "DEATHKNIGHT" then
-					return true
-				end
-				--Now we do the ugly checks thanks to Inspect throttle
-				if class == "DRUID" or class == "SHAMAN" or class == "PALADIN" then
-					local unitMaxPower = UnitPowerMax(uId)
-					if unitMaxPower < 7500 then
-						return true
-					end
-				end
-			end
-			return false
-		end
-		--Personal check Only
-		if not currentSpecID then
-			DBM:SetCurrentSpecInfo()
-		end
-		return private.specRoleTable[currentSpecID]["MeleeDps"]
+	function DBM:IsMelee(unit, mechanical)
+		if unit and not UnitExists(unit) then return false end
+		local _, class = UnitClass(unit or "player")
+		if mechanical and class == "PALADIN" then return true end
+		local flags = getRoleFlags(unit)
+		if flags then return flags.Melee or false end
+		if class == "WARRIOR" or class == "ROGUE" or class == "DEATHKNIGHT" then return true end
+		return (class == "DRUID" or class == "SHAMAN" or class == "PALADIN") and UnitPowerMax(unit or "player") < 7500
 	end
-
-	function DBM:IsMelee(uId, mechanical) --mechanical arg means the check is asking if boss mechanics consider them melee (even if they aren't, such as holy paladin/mistweaver monks)
-		if uId then                    --This version includes monk healers as melee and tanks as melee
-			--Class checks performed first due to mechanical check needing to be broader than a specID check
-			local _, class = UnitClass(uId)
-			--In mechanical check, ALL paladins are melee so don't need anything fancy, as for rest of classes here, same deal
-			if class == "WARRIOR" or class == "ROGUE" or class == "DEATHKNIGHT" or (mechanical and class == "PALADIN") then
-				return true
-			end
-			--Now we check if we have acccess to specID (ie remote player is using DBM or Bigwigs)
-			local name = GetUnitName(uId, true)
-			if raid[name].specID then --We know their specId
-				local specID = raid[name].specID
-				return private.specRoleTable[specID]["Melee"]
-			else
-				--Now we do the ugly checks thanks to Inspect throttle
-				if (class == "DRUID" or class == "SHAMAN" or class == "PALADIN") then
-					local unitMaxPower = UnitPowerMax(uId)
-					if unitMaxPower < 7500 then
-						return true
-					end
-				end
-			end
-			return false
-		end
-		--Personal check Only
-		if not currentSpecID then
-			DBM:SetCurrentSpecInfo()
-		end
-		return private.specRoleTable[currentSpecID]["Melee"]
-	end
-
 	bossModPrototype.IsMelee = DBM.IsMelee
 
-	function bossModPrototype:IsRanged(uId)
-		if uId then
-			local name = GetUnitName(uId, true)
-			if raid[name].specID then --We know their specId
-				local specID = raid[name].specID
-				return private.specRoleTable[specID]["Ranged"]
-			else
-				print(
-					"bossModPrototype:IsRanged should not be called on external units if specID is unavailable, report this message")
-			end
-		end
-		--Personal check Only
-		if not currentSpecID then
-			DBM:SetCurrentSpecInfo()
-		end
-		return private.specRoleTable[currentSpecID]["Ranged"]
+	function bossModPrototype:IsMeleeDps(unit)
+		if unit and not UnitExists(unit) then return false end
+		local tank, healer = private.GetUnitRoles(unit or "player")
+		if tank or healer or GetPartyAssignment("MAINTANK", unit or "player", 1) then return false end
+		local flags = getRoleFlags(unit)
+		if flags then return flags.MeleeDps or false end
+		return DBM:IsMelee(unit)
 	end
 
-	function bossModPrototype:IsSpellCaster(uId)
-		if uId then
-			local name = GetUnitName(uId, true)
-			if raid[name].specID then --We know their specId
-				local specID = raid[name].specID
-				return private.specRoleTable[specID]["SpellCaster"]
-			else
-				print(
-					"bossModPrototype:IsSpellCaster should not be called on external units if specID is unavailable, report this message")
-			end
-		end
-		--Personal check Only
-		if not currentSpecID then
-			DBM:SetCurrentSpecInfo()
-		end
-		return private.specRoleTable[currentSpecID]["SpellCaster"]
+	function DBM:IsRanged(unit)
+		local flags = getRoleFlags(unit)
+		return flags and flags.Ranged or false
+	end
+	bossModPrototype.IsRanged = DBM.IsRanged
+
+	function bossModPrototype:IsSpellCaster(unit)
+		local flags = getRoleFlags(unit)
+		return flags and flags.SpellCaster or false
 	end
 
-	function bossModPrototype:IsMagicDispeller(uId)
-		if uId then
-			local name = GetUnitName(uId, true)
-			if raid[name].specID then --We know their specId
-				local specID = raid[name].specID
-				return private.specRoleTable[specID]["MagicDispeller"]
-			else
-				print(
-					"bossModPrototype:IsMagicDispeller should not be called on external units if specID is unavailable, report this message")
-			end
+	function bossModPrototype:IsMagicDispeller(unit)
+		local flags = getRoleFlags(unit)
+		return flags and flags.MagicDispeller or false
+	end
+
+	---------------------
+	--  Sort Methods  --
+	---------------------
+	function DBM.SortByGroup(v1, v2)
+		return DBM:GetGroupId(DBM:GetUnitFullName(v1), true) < DBM:GetGroupId(DBM:GetUnitFullName(v2), true)
+	end
+	function DBM.SortByTankAlpha(v1, v2)
+		--Tank > Melee > Ranged prio, and if two of any of types, alphabetical names are preferred
+		if DBM:IsTanking(v1) == DBM:IsTanking(v2) then
+			return DBM:GetUnitFullName(v1) < DBM:GetUnitFullName(v2)
+		--if one is tank and one isn't, they are not equal so it goes to the below elseifs that prio melee
+		elseif DBM:IsTanking(v1) and not DBM:IsTanking(v2) then
+			return true
+		elseif DBM:IsTanking(v2) and not DBM:IsTanking(v1) then
+			return false
+		elseif DBM:IsMelee(v1) == DBM:IsMelee(v2) then
+			return DBM:GetUnitFullName(v1) < DBM:GetUnitFullName(v2)
+		--if one is melee and one is ranged, they are not equal so it goes to the below elseifs that prio melee
+		elseif DBM:IsMelee(v1) and not DBM:IsMelee(v2) then
+			return true
+		elseif DBM:IsMelee(v2) and not DBM:IsMelee(v1) then
+			return false
 		end
-		--Personal check Only
-		if not currentSpecID then
-			DBM:SetCurrentSpecInfo()
+	end
+	function DBM.SortByTankRoster(v1, v2)
+		--Tank > Melee > Ranged prio, and if two of any of types, roster index as secondary
+		if DBM:IsTanking(v1) == DBM:IsTanking(v2) then
+			return DBM:GetGroupId(DBM:GetUnitFullName(v1), true) < DBM:GetGroupId(DBM:GetUnitFullName(v2), true)
+		--if one is melee and one is ranged, they are not equal so it goes to the below elseifs that prio melee
+		elseif DBM:IsTanking(v1) and not DBM:IsTanking(v2) then
+			return true
+		elseif DBM:IsTanking(v2) and not DBM:IsTanking(v1) then
+			return false
+		elseif DBM:IsMelee(v1) == DBM:IsMelee(v2) then
+			return DBM:GetGroupId(DBM:GetUnitFullName(v1), true) < DBM:GetGroupId(DBM:GetUnitFullName(v2), true)
+		--if one is melee and one is ranged, they are not equal so it goes to the below elseifs that prio melee
+		elseif DBM:IsMelee(v1) and not DBM:IsMelee(v2) then
+			return true
+		elseif DBM:IsMelee(v2) and not DBM:IsMelee(v1) then
+			return false
 		end
-		return private.specRoleTable[currentSpecID]["MagicDispeller"]
+	end
+	function DBM.SortByMeleeAlpha(v1, v2)
+		--if both are melee, the return values are equal and we use alpha sort
+		--if both are ranged, the return values are equal and we use alpha sort
+		if DBM:IsMelee(v1) == DBM:IsMelee(v2) then
+			return DBM:GetUnitFullName(v1) < DBM:GetUnitFullName(v2)
+		--if one is melee and one is ranged, they are not equal so it goes to the below elseifs that prio melee
+		elseif DBM:IsMelee(v1) and not DBM:IsMelee(v2) then
+			return true
+		elseif DBM:IsMelee(v2) and not DBM:IsMelee(v1) then
+			return false
+		end
+	end
+	function DBM.SortByMeleeRoster(v1, v2)
+		--if both are melee, the return values are equal and we use raid roster index sort
+		--if both are ranged, the return values are equal and we use raid roster index sort
+		if DBM:IsMelee(v1) == DBM:IsMelee(v2) then
+			return DBM:GetGroupId(DBM:GetUnitFullName(v1), true) < DBM:GetGroupId(DBM:GetUnitFullName(v2), true)
+		--if one is melee and one is ranged, they are not equal so it goes to the below elseifs that prio melee
+		elseif DBM:IsMelee(v1) and not DBM:IsMelee(v2) then
+			return true
+		elseif DBM:IsMelee(v2) and not DBM:IsMelee(v1) then
+			return false
+		end
+	end
+	function DBM.SortByRangedAlpha(v1, v2)
+		--if both are melee, the return values are equal and we use alpha sort
+		--if both are ranged, the return values are equal and we use alpha sort
+		if DBM:IsRanged(v1) == DBM:IsRanged(v2) then
+			return DBM:GetUnitFullName(v1) < DBM:GetUnitFullName(v2)
+		--if one is melee and one is ranged, they are not equal so it goes to the below elseifs that prio melee
+		elseif DBM:IsRanged(v1) and not DBM:IsRanged(v2) then
+			return true
+		elseif DBM:IsRanged(v2) and not DBM:IsRanged(v1) then
+			return false
+		end
+	end
+	function DBM.SortByRangedRoster(v1, v2)
+		--if both are melee, the return values are equal and we use raid roster index sort
+		--if both are ranged, the return values are equal and we use raid roster index sort
+		if DBM:IsRanged(v1) == DBM:IsRanged(v2) then
+			return DBM:GetGroupId(DBM:GetUnitFullName(v1), true) < DBM:GetGroupId(DBM:GetUnitFullName(v2), true)
+		--if one is melee and one is ranged, they are not equal so it goes to the below elseifs that prio melee
+		elseif DBM:IsRanged(v1) and not DBM:IsRanged(v2) then
+			return true
+		elseif DBM:IsRanged(v2) and not DBM:IsRanged(v1) then
+			return false
+		end
 	end
 end
 
 function bossModPrototype:UnitClass(uId)
-	if uId then --Return unit requested
+	if uId then--Return unit requested
 		local _, class = UnitClass(uId)
 		return class
 	end
-	return playerClass --else return "player"
+	return playerClass--else return "player"
 end
-
--- if we catch someone in a tank stance keep sending them warnings, classic only
--- local playerIsTank = false
 
 function bossModPrototype:IsTank()
 	--IsTanking already handles external calls, no need here.
@@ -8068,10 +6708,14 @@ function bossModPrototype:IsTank()
 end
 
 function bossModPrototype:IsDps(uId)
-	if uId then --External unit call.
+	if uId then--External unit call.
 		--no SpecID checks because SpecID is only availalbe with DBM/Bigwigs, but both DBM/Bigwigs auto set DAMAGER/HEALER/TANK roles anyways so it'd be redundant
-		local _, _, isDamager = UnitGroupRolesAssigned(uId)
-		return isDamager or not GetPartyAssignment("MAINTANK", uId, 1)
+		if IsPartyLFG() then -- On WotLK, Role API only works on LFG
+			local _, _, isDamager = private.GetUnitRoles(uId)
+			return isDamager -- or not GetPartyAssignment("MAINTANK", uId, 1) -- Using this GetPartyAssignment API here makes no sense, since it being a non MAINTANK could be a healer...
+		else
+			return DBM:GetUnitRole(uId) == "DAMAGER"
+		end
 	end
 	if not currentSpecID then
 		DBM:SetCurrentSpecInfo()
@@ -8079,143 +6723,294 @@ function bossModPrototype:IsDps(uId)
 	return private.specRoleTable[currentSpecID]["Dps"]
 end
 
-function bossModPrototype:IsHealer(uId)
-	if uId then --External unit call.
+function DBM:IsHealer(uId)
+	if uId then--External unit call.
 		--no SpecID checks because SpecID is only availalbe with DBM/Bigwigs, but both DBM/Bigwigs auto set DAMAGER/HEALER/TANK roles anyways so it'd be redundant
-		local _, isHealer = UnitGroupRolesAssigned(uId)
-		return isHealer
+		if IsPartyLFG() then -- On WotLK, Role API only works on LFG
+			local _, isHealer = private.GetUnitRoles(uId)
+			return isHealer
+		else
+			return DBM:GetUnitRole(uId) == "HEALER"
+		end
 	end
 	if not currentSpecID then
 		DBM:SetCurrentSpecInfo()
 	end
 	return private.specRoleTable[currentSpecID]["Healer"]
 end
+bossModPrototype.IsHealer = DBM.IsHealer
 
-function bossModPrototype:IsTanking(unit, boss, isName, onlyRequested, bossGUID, includeTarget, onlyS3)
-	if isName then --Passed combat log name, so pull unit ID
-		unit = DBM:GetRaidUnitId(unit)
+function DBM:IsTanking(playerUnitID, enemyUnitID, isName, onlyRequested, enemyGUID, includeTarget, onlyS3)
+	--Didn't have playerUnitID so combat log name was passed
+	if isName then
+		playerUnitID = DBM:GetRaidUnitId(playerUnitID)
 	end
-	if not unit then
+	if not playerUnitID then
 		DBM:Debug("IsTanking passed with invalid unit", 2)
 		return false
 	end
-	--Prefer threat target first
-	if boss then --Only checking one bossID as requested
+	--If we don't know enemy unit token, but know it's GUID
+	if not enemyUnitID and enemyGUID then
+		enemyUnitID = DBM:GetUnitIdFromGUID(enemyGUID)
+	end
+
+	DBM:Debug(("IsTanking run with playerUnitID: %s (%s) and enemyUnitID: %s (%s). DBM arguments - onlyRequested: %s ; enemyGUID: %s ; includeTarget: %s ; onlyS3: %s"):format(playerUnitID or "nil", playerUnitID and UnitName(playerUnitID) or "nil", enemyUnitID or "nil", enemyUnitID and UnitName(enemyUnitID) or "nil", tostring(onlyRequested) or "nil", enemyGUID or "nil", tostring(includeTarget) or "nil", tostring(onlyS3) or "nil"), 3)
+	--Threat/Tanking Checks
+	--We have both units. No need to find unitID
+	if enemyUnitID then
 		--Check threat first
-		local tanking, status = UnitDetailedThreatSituation(unit, boss)
+		local tanking, status, scaledPercent, rawPercent, threatValue = UnitDetailedThreatSituation(playerUnitID, enemyUnitID)
+		DBM:Debug(("Threat API arguments - tanking: %s ; status: %s ; scaledPercent: %s ; rawPercent: %s ; threatValue: %s"):format(tostring(tanking) or "nil", tostring(status) or "nil", tostring(scaledPercent) or "nil", tostring(rawPercent) or "nil", tostring(threatValue) or "nil"), 3)
 		if (not onlyS3 and tanking) or (status == 3) then
 			return true
 		end
 		--Non threat fallback
-		if includeTarget and UnitExists(boss) then
-			local guid = UnitGUID(boss)
-			local _, targetuid = self:GetBossTarget(guid, true)
-			if UnitIsUnit(unit, targetuid) then
+		if includeTarget and UnitExists(enemyUnitID.."target") then
+			if UnitIsUnit(playerUnitID, enemyUnitID.."target") then
+				DBM:Debug("IsTanking found tank, using enemyUnitID target", 3)
 				return true
 			end
 		end
-	else --Check all of them if one isn't defined
-		for i = 1, 5 do
-			local unitID = "boss" .. i
-			local guid = UnitGUID(unitID)
-			--No GUID, any unit having threat returns true, GUID, only specific unit matching guid
-			if not bossGUID or (guid and guid == bossGUID) then
-				--Check threat first
-				local tanking, status = UnitDetailedThreatSituation(unit, unitID)
-				if (not onlyS3 and tanking) or (status == 3) then
-					return true
-				end
-				--Non threat fallback
-				if includeTarget and UnitExists(unitID) then
-					local _, targetuid = self:GetBossTarget(guid, true)
-					if UnitIsUnit(unit, targetuid) then
-						return true
-					end
-				end
-			end
-		end
-		--Check group targets if no boss unitIDs found and bossGUID passed.
-		--This allows IsTanking to be used in situations boss UnitIds don't exist
-		if bossGUID then
-			local groupType = (IsInRaid() and "raid") or "party"
-			for i = 0, GetNumGroupMembers() do
-				local unitID = (i == 0 and "target") or groupType .. i .. "target"
-				local guid = UnitGUID(unitID)
-				if guid and guid == bossGUID then
-					--Check threat first
-					local tanking, status = UnitDetailedThreatSituation(unit, unitID)
-					if (not onlyS3 and tanking) or (status == 3) then
-						return true
-					end
-					--Non threat fallback
-					if includeTarget and UnitExists(unitID) then
-						local _, targetuid = self:GetBossTarget(guid, true)
-						if UnitIsUnit(unit, targetuid) then
-							return true
-						end
-					end
-				end
-			end
-		end
 	end
+	--if onlyRequested is false/nil, it means we also accept anyone that's a tank role or tanking any boss unit
 	if not onlyRequested then
 		--Use these as fallback if threat target not found
-		if GetPartyAssignment("MAINTANK", unit, 1) then
+		if GetPartyAssignment("MAINTANK", playerUnitID, 1) then
+			DBM:Debug("IsTanking found MAINTANK, using GetPartyAssignment", 3)
 			return true
 		end
 		--no SpecID checks because SpecID is only availalbe with DBM/Bigwigs, but both DBM/Bigwigs auto set DAMAGER/HEALER/TANK roles anyways so it'd be redundant
-		local isTank = UnitGroupRolesAssigned(unit)
-		if isTank then
-			return true
+		if IsPartyLFG() then -- On WotLK, Role API only works on LFG
+			local isTank = private.GetUnitRoles(playerUnitID)
+			if isTank then
+				DBM:Debug("IsTanking found TANK role, using UnitGroupRolesAssigned", 3)
+				return true
+			end
+		else
+			if DBM:GetUnitRole(playerUnitID) == "TANK" then
+				DBM:Debug("IsTanking found TANK role, using DBM:GetUnitRole", 3)
+				return true
+			end
+		end
+		for i = 1, 5 do
+			local unitID = "boss"..i
+			local guid = UnitGUID(unitID)
+			--No GUID, any unit having threat returns true, GUID, only specific unit matching guid
+			if not enemyGUID or (guid and guid == enemyGUID) then
+				--Check threat first
+				local tanking, status = UnitDetailedThreatSituation(playerUnitID, unitID)
+				if (not onlyS3 and tanking) or (status == 3) then
+					DBM:Debug("IsTanking found TANK, using Threat API on boss units", 3)
+					return true
+				end
+				--Non threat fallback
+				if includeTarget and UnitExists(unitID.."target") then
+					if UnitIsUnit(playerUnitID, unitID.."target") then
+						DBM:Debug("IsTanking found TANK, using bosstarget fallback", 3)
+						return true
+					end
+				end
+			end
 		end
 	end
+	DBM:Debug("IsTanking return false", 3)
 	return false
 end
+bossModPrototype.IsTanking = DBM.IsTanking
 
 function bossModPrototype:GetNumAliveTanks()
-	if not IsInGroup() then return 1 end --Solo raid, you're the "tank"
+	if not IsInGroup() then return 1 end--Solo raid, you're the "tank"
 	local count = 0
-	local uId = (IsInRaid() and "raid") or "party"
-	for i = 1, DBM:GetNumRealGroupMembers() do
-		local isTank = UnitGroupRolesAssigned(uId .. i)
-		if (isTank or GetPartyAssignment("MAINTANK", uId .. i, 1)) and not UnitIsDeadOrGhost(uId .. i) then
+	for unit in DBM:GetGroupMembers() do
+		if UnitExists(unit) and not UnitIsDeadOrGhost(unit) and (DBM:GetUnitRole(unit) == "TANK" or GetPartyAssignment("MAINTANK", unit, 1)) then
 			count = count + 1
 		end
 	end
 	return count
 end
 
+-----------------------
+--  Filter Methods  --
+-----------------------
+
+do
+	local interruptSpells = {
+		[72] = true,
+		[1766] = true,--Rogue Kick
+		[2139] = true,--Mage Counterspell
+		[6552] = true,--Warrior Pummel
+		[15487] = true,--Priest Silence
+		[19647] = true,--Warlock pet Spell Lock
+		[47528] = true,--Death Knight Mind Freeze
+		[49377] = true,--Druid Feral Charge
+		[57994] = true,--Shaman Wind Shear
+	}
+	--onlyTandF param is used when CheckInterruptFilter is actually being used for a simple target/focus check and nothing more.
+	--checkCooldown should always be passed true except for special rotations like count warnings when you should be alerted it's your turn even if you dropped ball and put it on CD at wrong time
+	--ignoreTandF is passed usually when interrupt is on a main boss or event that is global to entire raid and should always be alerted regardless of targetting.
+	function bossModPrototype:CheckInterruptFilter(sourceGUID, checkOnlyTandF, checkCooldown, ignoreTandF)
+		--Check healer spec filter
+		if self:IsHealer() and (self.isTrashMod and DBM.Options.FilterTInterruptHealer or not self.isTrashMod and DBM.Options.FilterBInterruptHealer) then
+			return false
+		end
+
+		--Check if cooldown check is required
+		if checkCooldown and (self.isTrashMod and DBM.Options.FilterTInterruptCooldown or not self.isTrashMod and DBM.Options.FilterBInterruptCooldown) then
+			for spellID, _ in pairs(interruptSpells) do
+				--For an inverse check, don't need to check if it's known, if it's on cooldown it's known
+				--This is possible since no class has 2 interrupt spells (well, actual interrupt spells)
+				if (GetSpellCooldown(spellID)) ~= 0 then--Spell is on cooldown
+					return false
+				end
+			end
+		end
+
+		local unitID = (UnitGUID("target") == sourceGUID) and "target" or (UnitGUID("focus") == sourceGUID) and "focus"
+		--Check if target/focus is required (or if onlyTandF is used, meaning this isn't actually an interrupt API check)
+		if checkOnlyTandF or (self.isTrashMod and DBM.Options.FilterTTargetFocus or not self.isTrashMod and DBM.Options.FilterBTargetFocus) then
+			--Just return false if source isn't our target or focus, no need to do further checks
+			if not ignoreTandF and not unitID then
+				return false
+			end
+		end
+
+		--Check if it's casting something that's not interruptable at the moment
+		--needed for torghast since many mobs can have interrupt immunity with same spellIds as other mobs that can be interrupted
+		if unitID then
+			if UnitCastingInfo(unitID) then
+				local _, _, _, _, _, _, _, _, notInterruptible = UnitCastingInfo(unitID)
+				if notInterruptible then return false end
+			elseif UnitChannelInfo(unitID) then
+				local _, _, _, _, _, _, _, notInterruptible = UnitChannelInfo(unitID)
+				if notInterruptible then return false end
+			end
+		end
+		return true
+	end
+end
+
+do
+	--lazyCheck mostly for migration, doesn't distinguish dispel types
+	local lazyCheck = {
+		[2782] = true,--Druid: Remove Curse (Curse and Poison)
+		[2893] = true,--Druid: Abolish Poison (Poison)
+		[8946] = true,--Druid: Cure Poison (Poison)
+		[527] = true,--Priest: Dispel Magic (Magic and Disease)
+		[528] = true,--Priest: Cure Disease (Disease)
+		[552] = true,--Priest: Abolish Disease (Disease)
+		[32375] = true,--Priest: Mass Dispel (Magic and Disease)
+		[1022] = true,--Paladin: Hand of Protection (Bleed)
+		[1152] = true,--Paladin: Purify (Poison and Disease)
+		[4987] = true,--Paladin: Cleanse (Magic, Poison and Disease)
+		[526] = true,--Shaman: Cure Toxins (Poison and Disease)
+		[51886] = true,--Shaman: Cleanse Spirit (Curse, Poison and Disease)
+		[475] = true,--Mage: Remove Curse (Curse)
+	}
+	--Obviously only checks spells relevant for the dispel type
+	local typeCheck = {
+		["magic"] = {
+			[988] = true,
+			[527] = true,--Priest: Dispel Magic (Magic and Disease)
+			[32375] = true,--Priest: Mass Dispel (Magic and Disease)
+			[4987] = true,--Paladin: Cleanse (Magic, Poison and Disease)
+			[77130] = true,--Shaman: Purify Spirit (Magic and Curse)
+		},
+		["curse"] = {
+			[2782] = true,--Druid: Remove Curse (Curse and Poison)
+			[51886] = DBM:IsHealer() and true,--Shaman: Cleanse Spirit (Curse, Poison and Disease)
+			[475] = true,--Mage: Remove Curse (Curse)
+		},
+		["poison"] = {
+			[2782] = true,--Druid: Remove Corruption (Curse and Poison)
+			[2893] = true,--Druid: Abolish Poison (Poison)
+			[8946] = true,--Druid: Cure Poison (Poison)
+			[1152] = true,--Paladin: Purify (Poison and Disease)
+			[4987] = true,--Paladin: Cleanse (Magic, Poison and Disease)
+			[526] = true,--Shaman: Cure Toxins (Poison and Disease)
+			[51886] = DBM:IsHealer() and true,--Shaman: Cleanse Spirit (Curse, Poison and Disease)
+		},
+		["disease"] = {
+			[527] = true,--Priest: Dispel Magic (Magic and Disease)
+			[528] = true,--Priest: Cure Disease (Disease)
+			[552] = true,--Priest: Abolish Disease (Disease)
+			[32375] = true,--Priest: Mass Dispel (Magic and Disease)
+			[1152] = true,--Paladin: Purify (Poison and Disease)
+			[4987] = true,--Paladin: Cleanse (Magic, Poison and Disease)
+			[526] = true,--Shaman: Cure Toxins (Poison and Disease)
+			[51886] = DBM:IsHealer() and true,--Shaman: Cleanse Spirit (Curse, Poison and Disease)
+		},
+		["bleed"] = {
+			[1022] = true,--Paladin: Hand of Protection (Bleed)
+		},
+	}
+	local lastCheck, lastReturn = 0, true
+	function bossModPrototype:CheckDispelFilter(dispelType)
+		if not DBM.Options.FilterDispel then return true end
+		-- WotLK: Druid: Abolish Poison (2893), Cure Poison (8946), Remove Curse (2782); Priest: Dispel Magic (527), Abolish Disease (552), Cure Disease (528), Mass Dispel (32375); Paladin: Cleanse (4987), Purify (1152); Shaman: Cleanse Spirit (51886), Cure Toxins (526); Mage: Remove Curse (475), Warlock (pet Felhunter): Devour Magic (48011)
+		--start, duration, enable = GetSpellCooldown
+		--start & duration == 0 if spell not on cd
+		if UnitIsDeadOrGhost("player") then return false end--if dead, can't dispel
+		if GetTime() - lastCheck < 0.1 then--Recently returned status, return same status to save cpu from aggressive api checks caused by CheckDispelFilter running on multiple raid members getting debuffed at once
+			return lastReturn
+		end
+		if dispelType then
+			--Devour Magic requires checking if Felhunter pet is out (Warlock only)
+			--Only checking 48011 (rank 7) for convenience, since API returns 0 for every other rank below it (possibly an unwanted behaviour with API and pet)
+			if dispelType == "magic" and (GetSpellCooldown(48011)) == 0 and (UnitExists("pet") and self:GetCIDFromGUID(UnitGUID("pet")) == 6) then
+				lastCheck = GetTime()
+				lastReturn = true
+				return true
+			end
+			--We cannot do inverse check here because some classes actually have two dispels for same type (such as evoker)
+			--Therefor, we can't go false if only one of them are on cooldown. We have to go true of any of them aren't on CD instead
+			--As such, we have to check if a spell is known in addition to it not being on cooldown
+			for spellID, _ in pairs(typeCheck[dispelType]) do
+				if typeCheck[dispelType][spellID] and IsSpellKnown(spellID) and (GetSpellCooldown(spellID)) == 0 then--Spell is known and not on cooldown
+					lastCheck = GetTime()
+					lastReturn = true
+					return true
+				end
+			end
+		else--use lazy check until all mods are migrated to define type
+			for spellID, _ in pairs(lazyCheck) do
+				if IsSpellKnown(spellID) and (GetSpellCooldown(spellID)) == 0 then--Spell is known and not on cooldown
+					lastCheck = GetTime()
+					lastReturn = true
+					return true
+				end
+			end
+		end
+		lastCheck = GetTime()
+		lastReturn = false
+		return false
+	end
+end
+
 -------------------------
 --  Boss Health Frame  --
 -------------------------
 function bossModPrototype:SetBossHealthInfo(...)
-	self.bossHealthInfo = { ... }
+	self.bossHealthInfo = {...}
 end
 
 ----------------------------
 --  Boss Health Function  --
 ----------------------------
+--This accepts both CID and GUID
 function DBM:GetBossHP(cIdOrGUID, onlyHighest)
 	local uId = bossHealthuIdCache[cIdOrGUID] or "target"
 	local guid = UnitGUID(uId)
 	--Target or Cached (if already called with this cid or GUID before)
 	if (self:GetCIDFromGUID(guid) == cIdOrGUID or guid == cIdOrGUID) and UnitHealthMax(uId) ~= 0 then
-		if bossHealth[cIdOrGUID] and (UnitHealth(uId) == 0 and not UnitIsDead(uId)) then
-			return bossHealth[cIdOrGUID], uId,
-				UnitName(uId)
-		end --Return last non 0 value if value is 0, since it's last valid value we had.
+		if bossHealth[cIdOrGUID] and (UnitHealth(uId) == 0 and not UnitIsDead(uId)) then return bossHealth[cIdOrGUID], uId, UnitName(uId) end--Return last non 0 value if value is 0, since it's last valid value we had.
 		local hp = UnitHealth(uId) / UnitHealthMax(uId) * 100
 		if not onlyHighest or onlyHighest and hp > (bossHealth[cIdOrGUID] or 0) then
 			bossHealth[cIdOrGUID] = hp
 		end
 		return hp, uId, UnitName(uId)
-		--Focus
-	elseif (self:GetCIDFromGUID(UnitGUID("focus")) == cIdOrGUID or UnitGUID("focus") == cIdOrGUID) and
-		UnitHealthMax("focus") ~= 0 then
-		if bossHealth[cIdOrGUID] and (UnitHealth("focus") == 0 and not UnitIsDead("focus")) then
-			return bossHealth[cIdOrGUID],
-				"focus", UnitName("focus")
-		end --Return last non 0 value if value is 0, since it's last valid value we had.
+	--Focus
+	elseif (self:GetCIDFromGUID(UnitGUID("focus")) == cIdOrGUID or UnitGUID("focus") == cIdOrGUID) and UnitHealthMax("focus") ~= 0 then
+		if bossHealth[cIdOrGUID] and (UnitHealth("focus") == 0 and not UnitIsDead("focus")) then return bossHealth[cIdOrGUID], "focus", UnitName("focus") end--Return last non 0 value if value is 0, since it's last valid value we had.
 		local hp = UnitHealth("focus") / UnitHealthMax("focus") * 100
 		if not onlyHighest or onlyHighest and hp > (bossHealth[cIdOrGUID] or 0) then
 			bossHealth[cIdOrGUID] = hp
@@ -8224,13 +7019,10 @@ function DBM:GetBossHP(cIdOrGUID, onlyHighest)
 	else
 		--Boss UnitIds
 		for i = 1, 5 do
-			local unitID = "boss" .. i
+			local unitID = "boss"..i
 			local bossguid = UnitGUID(unitID)
 			if (self:GetCIDFromGUID(bossguid) == cIdOrGUID or bossguid == cIdOrGUID) and UnitHealthMax(unitID) ~= 0 then
-				if bossHealth[cIdOrGUID] and (UnitHealth(unitID) == 0 and not UnitIsDead(unitID)) then
-					return bossHealth[cIdOrGUID],
-						unitID, UnitName(unitID)
-				end --Return last non 0 value if value is 0, since it's last valid value we had.
+				if bossHealth[cIdOrGUID] and (UnitHealth(unitID) == 0 and not UnitIsDead(unitID)) then return bossHealth[cIdOrGUID], unitID, UnitName(unitID) end--Return last non 0 value if value is 0, since it's last valid value we had.
 				local hp = UnitHealth(unitID) / UnitHealthMax(unitID) * 100
 				if not onlyHighest or onlyHighest and hp > (bossHealth[cIdOrGUID] or 0) then
 					bossHealth[cIdOrGUID] = hp
@@ -8242,13 +7034,10 @@ function DBM:GetBossHP(cIdOrGUID, onlyHighest)
 		--Scan raid/party target frames
 		local idType = (IsInRaid() and "raid") or "party"
 		for i = 0, GetNumGroupMembers() do
-			local unitId = ((i == 0) and "target") or idType .. i .. "target"
+			local unitId = ((i == 0) and "target") or idType..i.."target"
 			local bossguid = UnitGUID(unitId)
 			if (self:GetCIDFromGUID(bossguid) == cIdOrGUID or bossguid == cIdOrGUID) and UnitHealthMax(unitId) ~= 0 then
-				if bossHealth[cIdOrGUID] and (UnitHealth(unitId) == 0 and not UnitIsDead(unitId)) then
-					return bossHealth[cIdOrGUID],
-						unitId, UnitName(unitId)
-				end --Return last non 0 value if value is 0, since it's last valid value we had.
+				if bossHealth[cIdOrGUID] and (UnitHealth(unitId) == 0 and not UnitIsDead(unitId)) then return bossHealth[cIdOrGUID], unitId, UnitName(unitId) end--Return last non 0 value if value is 0, since it's last valid value we had.
 				local hp = UnitHealth(unitId) / UnitHealthMax(unitId) * 100
 				if not onlyHighest or onlyHighest and hp > (bossHealth[cIdOrGUID] or 0) then
 					bossHealth[cIdOrGUID] = hp
@@ -8263,44 +7052,32 @@ end
 function DBM:GetBossHPByGUID(guid)
 	local uId = bossHealthuIdCache[guid] or "target"
 	if UnitGUID(uId) == guid and UnitHealthMax(uId) ~= 0 then
-		if bossHealth[guid] and (UnitHealth(uId) == 0 and not UnitIsDead(uId)) then
-			return bossHealth[guid], uId,
-				UnitName(uId)
-		end --Return last non 0 value if value is 0, since it's last valid value we had.
+		if bossHealth[guid] and (UnitHealth(uId) == 0 and not UnitIsDead(uId)) then return bossHealth[guid], uId, UnitName(uId) end--Return last non 0 value if value is 0, since it's last valid value we had.
 		local hp = UnitHealth(uId) / UnitHealthMax(uId) * 100
 		bossHealth[guid] = hp
 		return hp, uId, UnitName(uId)
 	elseif UnitGUID("focus") == guid and UnitHealthMax("focus") ~= 0 then
-		if bossHealth[guid] and (UnitHealth("focus") == 0 and not UnitIsDead("focus")) then
-			return bossHealth[guid], "focus",
-				UnitName("focus")
-		end --Return last non 0 value if value is 0, since it's last valid value we had.
+		if bossHealth[guid] and (UnitHealth("focus") == 0  and not UnitIsDead("focus")) then return bossHealth[guid], "focus", UnitName("focus") end--Return last non 0 value if value is 0, since it's last valid value we had.
 		local hp = UnitHealth("focus") / UnitHealthMax("focus") * 100
 		bossHealth[guid] = hp
 		return hp, "focus", UnitName("focus")
 	else
 		for i = 1, 5 do
-			local guid2 = UnitGUID("boss" .. i)
-			if guid == guid2 and UnitHealthMax("boss" .. i) ~= 0 then
-				if bossHealth[guid] and (UnitHealth("boss" .. i) == 0 and not UnitIsDead("boss" .. i)) then
-					return bossHealth[guid],
-						"boss" .. i, UnitName("boss" .. i)
-				end --Return last non 0 value if value is 0, since it's last valid value we had.
-				local hp = UnitHealth("boss" .. i) / UnitHealthMax("boss" .. i) * 100
+			local guid2 = UnitGUID("boss"..i)
+			if guid == guid2 and UnitHealthMax("boss"..i) ~= 0 then
+				if bossHealth[guid] and (UnitHealth("boss"..i) == 0 and not UnitIsDead("boss"..i)) then return bossHealth[guid], "boss"..i, UnitName("boss"..i) end--Return last non 0 value if value is 0, since it's last valid value we had.
+				local hp = UnitHealth("boss"..i) / UnitHealthMax("boss"..i) * 100
 				bossHealth[guid] = hp
-				bossHealthuIdCache[guid] = "boss" .. i
-				return hp, "boss" .. i, UnitName("boss" .. i)
+				bossHealthuIdCache[guid] = "boss"..i
+				return hp, "boss"..i, UnitName("boss"..i)
 			end
 		end
 		local idType = (GetNumRaidMembers() > 0 and "raid") or "party"
 		for i = 0, GetNumGroupMembers() do
-			local unitId = ((i == 0) and "target") or idType .. i .. "target"
+			local unitId = ((i == 0) and "target") or idType..i.."target"
 			local guid2 = UnitGUID(unitId)
 			if guid == guid2 and UnitHealthMax(unitId) ~= 0 then
-				if bossHealth[guid] and (UnitHealth(unitId) == 0 and not UnitIsDead(unitId)) then
-					return bossHealth[guid], unitId,
-						UnitName(unitId)
-				end --Return last non 0 value if value is 0, since it's last valid value we had.
+				if bossHealth[guid] and (UnitHealth(unitId) == 0 and not UnitIsDead(unitId)) then return bossHealth[guid], unitId, UnitName(unitId) end--Return last non 0 value if value is 0, since it's last valid value we had.
 				local hp = UnitHealth(unitId) / UnitHealthMax(unitId) * 100
 				bossHealth[guid] = hp
 				bossHealthuIdCache[guid] = unitId
@@ -8339,7 +7116,7 @@ function bossModPrototype:GetHighestBossHealth()
 		end
 	else
 		for _, mob in ipairs(self.multiMobPullDetection) do
-			if (bossHealth[mob] or 0) > (hp or 0) and (bossHealth[mob] or 0) < 100 then -- ignore full health.
+			if (bossHealth[mob] or 0) > (hp or 0) and (bossHealth[mob] or 0) < 100 then-- ignore full health.
 				hp = bossHealth[mob]
 			end
 		end
@@ -8356,7 +7133,7 @@ function bossModPrototype:GetLowestBossHealth()
 		end
 	else
 		for _, mob in ipairs(self.multiMobPullDetection) do
-			if (bossHealth[mob] or 100) < (hp or 100) and (bossHealth[mob] or 100) > 0 then -- ignore zero health.
+			if (bossHealth[mob] or 100) < (hp or 100) and (bossHealth[mob] or 100) > 0 then-- ignore zero health.
 				hp = bossHealth[mob]
 			end
 		end
@@ -8413,15 +7190,15 @@ do
 	local font2u = CreateFrame("Frame", "DBMWarning2Updater", UIParent)
 	local font3u = CreateFrame("Frame", "DBMWarning3Updater", UIParent)
 	local font1 = frame:CreateFontString("DBMWarning1", "OVERLAY", "GameFontNormal")
-	font1:SetWidth(1024)
+	font1:SetWidth(0) -- Don't hardcode, it WILL cause client crashes if a string with icons and certain fonts reach a certain FontHeight on the OnUpdate grow
 	font1:SetHeight(0)
 	font1:SetPoint("TOP", 0, 0)
 	local font2 = frame:CreateFontString("DBMWarning2", "OVERLAY", "GameFontNormal")
-	font2:SetWidth(1024)
+	font2:SetWidth(0) -- Don't hardcode, it WILL cause client crashes if a string with icons and certain fonts reach a certain FontHeight on the OnUpdate grow
 	font2:SetHeight(0)
 	font2:SetPoint("TOP", font1, "BOTTOM", 0, 0)
 	local font3 = frame:CreateFontString("DBMWarning3", "OVERLAY", "GameFontNormal")
-	font3:SetWidth(1024)
+	font3:SetWidth(0) -- Don't hardcode, it WILL cause client crashes if a string with icons and certain fonts reach a certain FontHeight on the OnUpdate grow
 	font3:SetHeight(0)
 	font3:SetPoint("TOP", font2, "BOTTOM", 0, 0)
 	frame:SetMovable(1)
@@ -8500,7 +7277,7 @@ do
 			font1:SetTextHeight(origSize)
 			self:Hide()
 		elseif diff > 0.2 then
-			font1:SetTextHeight(origSize * (1.5 - (diff - 0.2) * 2.5))
+			font1:SetTextHeight(origSize * (1.5 - (diff-0.2) * 2.5))
 		else
 			font1:SetTextHeight(origSize * (1 + diff * 2.5))
 		end
@@ -8513,7 +7290,7 @@ do
 			font2:SetTextHeight(origSize)
 			self:Hide()
 		elseif diff > 0.2 then
-			font2:SetTextHeight(origSize * (1.5 - (diff - 0.2) * 2.5))
+			font2:SetTextHeight(origSize * (1.5 - (diff-0.2) * 2.5))
 		else
 			font2:SetTextHeight(origSize * (1 + diff * 2.5))
 		end
@@ -8526,7 +7303,7 @@ do
 			font3:SetTextHeight(origSize)
 			self:Hide()
 		elseif diff > 0.2 then
-			font3:SetTextHeight(origSize * (1.5 - (diff - 0.2) * 2.5))
+			font3:SetTextHeight(origSize * (1.5 - (diff-0.2) * 2.5))
 		else
 			font3:SetTextHeight(origSize * (1 + diff * 2.5))
 		end
@@ -8534,15 +7311,11 @@ do
 
 	function DBM:UpdateWarningOptions()
 		frame:ClearAllPoints()
-		frame:SetPoint(self.Options.WarningPoint, UIParent, self.Options.WarningPoint, self.Options.WarningX,
-			self.Options.WarningY)
+		frame:SetPoint(self.Options.WarningPoint, UIParent, self.Options.WarningPoint, self.Options.WarningX, self.Options.WarningY)
 		local font = self.Options.WarningFont == "standardFont" and standardFont or self.Options.WarningFont
-		font1:SetFont(font, self.Options.WarningFontSize,
-			self.Options.WarningFontStyle == "None" and nil or self.Options.WarningFontStyle)
-		font2:SetFont(font, self.Options.WarningFontSize,
-			self.Options.WarningFontStyle == "None" and nil or self.Options.WarningFontStyle)
-		font3:SetFont(font, self.Options.WarningFontSize,
-			self.Options.WarningFontStyle == "None" and nil or self.Options.WarningFontStyle)
+		font1:SetFont(font, self.Options.WarningFontSize, self.Options.WarningFontStyle == "None" and nil or self.Options.WarningFontStyle)
+		font2:SetFont(font, self.Options.WarningFontSize, self.Options.WarningFontStyle == "None" and nil or self.Options.WarningFontStyle)
+		font3:SetFont(font, self.Options.WarningFontSize, self.Options.WarningFontStyle == "None" and nil or self.Options.WarningFontStyle)
 		if self.Options.WarningFontShadow then
 			font1:SetShadowOffset(1, -1)
 			font2:SetShadowOffset(1, -1)
@@ -8643,8 +7416,7 @@ do
 				moveEnd(self)
 			else
 				anchorFrame:Show()
-				anchorFrame.ticker = anchorFrame.ticker or
-					AceTimer:ScheduleRepeatingTimer(function() self:AddWarning(L.MOVE_WARNING_MESSAGE) end, 5)
+				anchorFrame.ticker = anchorFrame.ticker or AceTimer:ScheduleRepeatingTimer(function() self:AddWarning(L.MOVE_WARNING_MESSAGE) end, 5)
 				self:AddWarning(L.MOVE_WARNING_MESSAGE)
 				self:Schedule(15, moveEnd, self)
 				DBT:CreateBar(15, L.MOVE_WARNING_BAR, "Interface\\Icons\\Spell_Holy_BorrowedTime")
@@ -8656,15 +7428,14 @@ do
 	end
 
 	local textureCode = " |T%s:12:12|t "
-	local textureExp =
-	" |T(%S+......%S+):12:12|t " --Fix texture file including blank not strips(example: Interface\\Icons\\Spell_Frost_Ring of Frost). But this have limitations. Since I'm poor at regular expressions, this is not good fix. Do you have another good regular expression, tandanu?
+	local textureExp = " |T(%S+......%S+):12:12|t "--Fix texture file including blank not strips(example: Interface\\Icons\\Spell_Frost_Ring of Frost). But this have limitations. Since I'm poor at regular expressions, this is not good fix. Do you have another good regular expression, tandanu?
 	local announcePrototype = {}
-	local mt = { __index = announcePrototype }
+	local mt = {__index = announcePrototype}
 
 	-- TODO: is there a good reason that this is a weak table?
-	local cachedColorFunctions = setmetatable({}, { __mode = "kv" })
+	local cachedColorFunctions = setmetatable({}, {__mode = "kv"})
 
-	local function setText(announceType, spellId, castTime, preWarnTime, customName)
+	local function setText(announceType, spellId, castTime, preWarnTime, customName, originalSpellID)
 		local spellName
 		if customName then
 			spellName = customName
@@ -8673,9 +7444,8 @@ do
 		end
 		local text
 		if announceType == "cast" then
-			local spellHaste = select(7, DBM:GetSpellInfo(53142)) /
-				10000 -- 53142 = Dalaran Portal, should have 10000 ms cast time
-			local timer = (select(7, DBM:GetSpellInfo(spellId)) or 1000) / spellHaste
+			local spellHaste = select(7, DBM:GetSpellInfo(53142)) / 10000 -- 53142 = Dalaran Portal, should have 10000 ms cast time
+			local timer = (select(7, DBM:GetSpellInfo(originalSpellID or spellId)) or 1000) / spellHaste
 			text = L.AUTO_ANNOUNCE_TEXTS[announceType]:format(spellName, castTime or (timer / 1000))
 		elseif announceType == "prewarn" then
 			if type(preWarnTime) == "string" then
@@ -8700,17 +7470,11 @@ do
 	end
 
 	-- TODO: this function is an abomination, it needs to be rewritten. Also: check if these work-arounds are still necessary
-	function announcePrototype:Show(...)                -- todo: reduce amount of unneeded strings
+	function announcePrototype:Show(...) -- todo: reduce amount of unneeded strings
 		if not self.option or self.mod.Options[self.option] then
-			if DBM.Options.DontShowBossAnnounces then return end -- don't show the announces if the spam filter option is set
-			if DBM.Options.DontShowTargetAnnouncements and
-				(
-					self.announceType == "target" or self.announceType == "targetdistance" or self.announceType == "targetcount" or
-					self.announceType == "targetcountdistance")
-				and not self.noFilter then
-				return
-			end --don't show announces that are generic target announces
-			local argTable = { ... }
+			if DBM.Options.DontShowBossAnnounces then return end	-- don't show the announces if the spam filter option is set
+			if DBM.Options.DontShowTargetAnnouncements and (self.announceType == "target" or self.announceType == "targetdistance" or self.announceType == "targetcount" or self.announceType == "targetcountdistance") and not self.noFilter then return end--don't show announces that are generic target announces
+			local argTable = {...}
 			local colorCode = ("|cff%.2x%.2x%.2x"):format(self.color.r * 255, self.color.g * 255, self.color.b * 255)
 			if #self.combinedtext > 0 then
 				--Throttle spam.
@@ -8719,9 +7483,9 @@ do
 				end
 				local combinedText = tconcat(self.combinedtext, "<, >")
 				if self.combinedcount == 1 then
-					combinedText = combinedText .. " " .. L.GENERIC_WARNING_OTHERS
+					combinedText = combinedText.." "..L.GENERIC_WARNING_OTHERS
 				elseif self.combinedcount > 1 then
-					combinedText = combinedText .. " " .. L.GENERIC_WARNING_OTHERS2:format(self.combinedcount)
+					combinedText = combinedText.." "..L.GENERIC_WARNING_OTHERS2:format(self.combinedcount)
 				end
 				--Process
 				for i = 1, #argTable do
@@ -8740,8 +7504,7 @@ do
 			self.combinedcount = 0
 			self.combinedtext = {}
 			if not cachedColorFunctions[self.color] then
-				local color = self
-					.color -- upvalue for the function to colorize names, accessing self in the colorize closure is not safe as the color of the announce object might change (it would also prevent the announce from being garbage-collected but announce objects are never destroyed)
+				local color = self.color -- upvalue for the function to colorize names, accessing self in the colorize closure is not safe as the color of the announce object might change (it would also prevent the announce from being garbage-collected but announce objects are never destroyed)
 				cachedColorFunctions[color] = function(cap)
 					cap = cap:sub(2, -2)
 					local noStrip = cap:match("noStrip ")
@@ -8749,19 +7512,14 @@ do
 						local name = cap
 						local playerClass, playerIcon = DBM:GetRaidClass(name)
 						if playerClass ~= "UNKNOWN" then
-							cap = DBM:GetShortServerName(cap) --Only run realm strip function if class color was valid (IE it's an actual playername)
+							cap = DBM:GetShortServerName(cap)--Only run realm strip function if class color was valid (IE it's an actual playername)
 						end
 						local playerColor = RAID_CLASS_COLORS[playerClass] or color
 						if playerColor then
 							if playerIcon > 0 and playerIcon <= 8 then
-								cap = ("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t"):format(playerIcon) ..
-									("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255,
-										playerColor.g * 255, playerColor.b * 255
-										, cap, color.r * 255, color.g * 255, color.b * 255)
+								cap = ("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t"):format(playerIcon) .. ("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255, playerColor.g * 255, playerColor.b * 255, cap, color.r * 255, color.g * 255, color.b * 255)
 							else
-								cap = ("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255,
-									playerColor.g * 255,
-									playerColor.b * 255, cap, color.r * 255, color.g * 255, color.b * 255)
+								cap = ("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255, playerColor.g * 255, playerColor.b * 255, cap, color.r * 255, color.g * 255, color.b * 255)
 							end
 						end
 					else
@@ -8776,18 +7534,7 @@ do
 				if not DBM.Options.WarningIconChat then
 					text = text:gsub(textureExp, "") -- textures @ chat frame can (and will) distort the font if using certain combinations of UI scale, resolution and font size TODO: is this still true as of cataclysm?
 				end
-				if DBM.Options.ShowFakedRaidWarnings then
-					for i = 1, select("#", GetFramesRegisteredForEvent("CHAT_MSG_RAID_WARNING")) do
-						local frame = select(i, GetFramesRegisteredForEvent("CHAT_MSG_RAID_WARNING"))
-						if frame ~= RaidWarningFrame and frame:GetScript("OnEvent") then
-							frame:GetScript("OnEvent")(frame, "CHAT_MSG_RAID_WARNING", text, playerName,
-								GetDefaultLanguage("player"), "",
-								playerName, "", 0, 0, "", 0, 99, "")
-						end
-					end
-				else
-					self.mod:AddMsg(text, nil)
-				end
+				self.mod:AddMsg(text, nil)
 			end
 			--Message: Full message text
 			--Icon: Texture path/id for icon
@@ -8801,13 +7548,10 @@ do
 			--Mod ID: Encounter ID as string, or a generic string for mods that don't have encounter ID (such as trash, dummy/test mods)
 			--boolean: Whether or not this warning is a special warning (higher priority).
 			fireEvent("DBM_Announce", message, self.icon, self.type, self.spellId, self.mod.id, false)
-			if self.sound > 0 then --0 means muted, 1 means no voice pack support, 2 means voice pack version/support
-				if self.sound > 1 and DBM.Options.ChosenVoicePack2 ~= "None" and DBM.Options.VPReplacesAnnounce and
-					not voiceSessionDisabled and not DBM.Options.VPDontMuteSounds and self.sound <= SWFilterDisabled then
-					return
-				end
-				if not self.option or self.mod.Options[self.option .. "SWSound"] ~= "None" then
-					DBM:PlaySoundFile(DBM.Options.RaidWarningSound, nil, true) --Validate true
+			if self.sound > 0 then--0 means muted, 1 means no voice pack support, 2 means voice pack version/support
+				if self.sound > 1 and DBM.Options.ChosenVoicePack2 ~= "None" and DBM.Options.VPReplacesAnnounce and not voiceSessionDisabled and not DBM.Options.VPDontMuteSounds and self.sound <= SWFilterDisabled then return end
+				if not self.option or self.mod.Options[self.option.."SWSound"] ~= "None" then
+					DBM:PlaySoundFile(DBM.Options.RaidWarningSound, nil, true)--Validate true
 				end
 			end
 		else
@@ -8818,18 +7562,12 @@ do
 
 	function announcePrototype:CombinedShow(delay, ...)
 		if self.option and not self.mod.Options[self.option] then return end
-		if DBM.Options.DontShowBossAnnounces then return end -- don't show the announces if the spam filter option is set
-		if DBM.Options.DontShowTargetAnnouncements and
-			(
-				self.announceType == "target" or self.announceType == "targetdistance" or self.announceType == "targetcount" or
-				self.announceType == "targetcountdistance")
-			and not self.noFilter then
-			return
-		end --don't show announces that are generic target announces
-		local argTable = { ... }
+		if DBM.Options.DontShowBossAnnounces then return end	-- don't show the announces if the spam filter option is set
+		if DBM.Options.DontShowTargetAnnouncements and (self.announceType == "target" or self.announceType == "targetdistance" or self.announceType == "targetcount" or self.announceType == "targetcountdistance") and not self.noFilter then return end--don't show announces that are generic target announces
+		local argTable = {...}
 		for i = 1, #argTable do
 			if type(argTable[i]) == "string" then
-				if #self.combinedtext < 8 then --Throttle spam. We may not need more than 9 targets..
+				if #self.combinedtext < 8 then--Throttle spam. We may not need more than 9 targets..
 					if not checkEntry(self.combinedtext, argTable[i]) then
 						self.combinedtext[#self.combinedtext + 1] = argTable[i]
 					end
@@ -8858,26 +7596,19 @@ do
 		local voice = DBM.Options.ChosenVoicePack2
 		if voiceSessionDisabled or voice == "None" or not DBM.Options.VPReplacesAnnounce then return end
 		local always = DBM.Options.AlwaysPlayVoice
-		if DBM.Options.DontShowTargetAnnouncements and
-			(
-				self.announceType == "target" or self.announceType == "targetdistance" or self.announceType == "targetcount" or
-				self.announceType == "targetcountdistance")
-			and not self.noFilter and not always then
-			return
-		end --don't show announces that are generic target announces
-		if (not DBM.Options.DontShowBossAnnounces and (not self.option or self.mod.Options[self.option]) or always) and
-			self.sound <= SWFilterDisabled then
+		if DBM.Options.DontShowTargetAnnouncements and (self.announceType == "target" or self.announceType == "targetdistance" or self.announceType == "targetcount" or self.announceType == "targetcountdistance") and not self.noFilter and not always then return end--don't show announces that are generic target announces
+		if (not DBM.Options.DontShowBossAnnounces and (not self.option or self.mod.Options[self.option]) or always) and self.sound <= SWFilterDisabled then
 			--Filter tank specific voice alerts for non tanks if tank filter enabled
 			--But still allow AlwaysPlayVoice to play as well.
 			if (name == "changemt" or name == "tauntboss") and DBM.Options.FilterTankSpec and not self.mod:IsTank() and not always then return end
-			local path = customPath or "Interface\\AddOns\\DBM-VP" .. voice .. "\\" .. name .. ".ogg"
+			local path = customPath or "Interface\\AddOns\\DBM-VP"..voice.."\\"..name..".ogg"
 			DBM:PlaySoundFile(path)
 		end
 	end
 
 	function announcePrototype:ScheduleVoice(t, ...)
 		if voiceSessionDisabled or DBM.Options.ChosenVoicePack2 == "None" or not DBM.Options.VPReplacesAnnounce then return end
-		DBMScheduler:Unschedule(self.Play, self.mod, self) --Allow ScheduleVoice to be used in same way as CombinedShow
+		DBMScheduler:Unschedule(self.Play, self.mod, self)--Allow ScheduleVoice to be used in same way as CombinedShow
 		return DBMScheduler:Schedule(t, self.Play, self.mod, self, ...)
 	end
 
@@ -8899,14 +7630,14 @@ do
 			return
 		end
 		if type(text) == "number" then
-			DBM:Debug("|cffff0000NewAnnounce: Non auto localized text cannot be numbers, fix this for |r" .. text)
+			DBM:Debug("|cffff0000NewAnnounce: Non auto localized text cannot be numbers, fix this for |r"..text)
 		end
 		if type(optionName) == "number" then
-			DBM:Debug("|cffff0000NewAnnounce: Non auto localized optionNames cannot be numbers, fix this for |r" .. text)
+			DBM:Debug("|cffff0000NewAnnounce: Non auto localized optionNames cannot be numbers, fix this for |r"..text)
 			optionName = nil
 		end
 		if soundOption and type(soundOption) == "boolean" then
-			soundOption = 0 --No Sound
+			soundOption = 0--No Sound
 		end
 		local obj = setmetatable(
 			{
@@ -8916,9 +7647,7 @@ do
 				color = DBM.Options.WarningColors[color or 1] or DBM.Options.WarningColors[1],
 				sound = soundOption or 1,
 				mod = self,
-				icon = (type(icon) == "number" and (icon <= 8 and (iconFolder .. icon) or select(3, GetSpellInfo(icon)))) or
-					icon or
-					"Interface\\Icons\\Spell_Nature_WispSplode",
+				icon = (type(icon) == "number" and ( icon <=8 and (iconFolder .. icon) or select(3, GetSpellInfo(icon)))) or icon or "Interface\\Icons\\Spell_Nature_WispSplode",
 			},
 			mt
 		)
@@ -8934,31 +7663,26 @@ do
 	end
 
 	-- new constructor (partially auto-localized warnings and options, yay!)
-	local function newAnnounce(self, announceType, spellId, color, icon, optionDefault, optionName, castTime, preWarnTime,
-							   soundOption, noFilter)
+	local function newAnnounce(self, announceType, spellId, color, icon, optionDefault, optionName, castTime, preWarnTime, soundOption, noFilter)
 		if not spellId then
 			error("newAnnounce: you must provide spellId", 2)
 			return
 		end
 		local optionVersion, alternateSpellId
 		if type(optionName) == "number" then
-			if optionName > 10 then --Being used as spell name shortening
+			if optionName > 10 then--Being used as spell name shortening
 				if DBM.Options.WarningShortText then
 					alternateSpellId = optionName
 				end
-			else --Being used as option version
+			else--Being used as option version
 				optionVersion = optionName
 			end
 			optionName = nil
 		end
 		if soundOption and type(soundOption) == "boolean" then
-			soundOption = 0 --No Sound
+			soundOption = 0--No Sound
 		end
-		if type(spellId) == "string" and spellId:match("OptionVersion") then
-			print("newAnnounce for " .. color .. " is using OptionVersion hack. this is depricated")
-			return
-		end
-		local text, spellName = setText(announceType, alternateSpellId or spellId, castTime, preWarnTime)
+		local text, spellName = setText(announceType, alternateSpellId or spellId, castTime, preWarnTime, nil, spellId)
 		icon = icon or spellId
 		local obj = setmetatable( -- todo: fix duplicate code
 			{
@@ -8968,9 +7692,7 @@ do
 				announceType = announceType,
 				color = DBM.Options.WarningColors[color or 1] or DBM.Options.WarningColors[1],
 				mod = self,
-				icon = (type(icon) == "number" and (icon <= 8 and (iconFolder .. icon) or select(3, GetSpellInfo(icon)))) or
-					icon or
-					"Interface\\Icons\\Spell_Nature_WispSplode",
+				icon = (type(icon) == "number" and (icon <=8 and (iconFolder .. icon) or select(3, GetSpellInfo(icon)))) or icon or "Interface\\Icons\\Spell_Nature_WispSplode",
 				sound = soundOption or 1,
 				type = announceType,
 				spellId = spellId,
@@ -8981,11 +7703,10 @@ do
 			},
 			mt
 		)
-		local catType = "announce" --Default to General announce
-		if not self.NoSortAnnounce then --ALL announce objects will be assigned "announce", usually for mods that sort by phase instead
+		local catType = "announce"--Default to General announce
+		if not self.NoSortAnnounce then--ALL announce objects will be assigned "announce", usually for mods that sort by phase instead
 			--Change if Personal or Other
-			if announceType == "target" or self.announceType == "targetdistance" or announceType == "targetcount" or
-				self.announceType == "targetcountdistance" or announceType == "stack" then
+			if announceType == "target" or self.announceType == "targetdistance" or announceType == "targetcount" or self.announceType == "targetcountdistance" or announceType == "stack" then
 				catType = "announceother"
 			end
 		end
@@ -8993,7 +7714,7 @@ do
 			obj.option = optionName
 			self:AddBoolOption(obj.option, optionDefault, catType, nil, nil, nil, spellId, announceType)
 		elseif optionName ~= false then
-			obj.option = catType .. spellId .. announceType .. (optionVersion or "")
+			obj.option = catType..spellId..announceType..(optionVersion or "")
 			self:AddBoolOption(obj.option, optionDefault, catType, nil, nil, nil, spellId, announceType)
 			if noFilter and announceType == "target" then
 				self.localization.options[obj.option] = L.AUTO_ANNOUNCE_OPTIONS["targetNF"]:format(spellId)
@@ -9009,10 +7730,8 @@ do
 		return newAnnounce(self, "you", spellId, color or 1, ...)
 	end
 
-	function bossModPrototype:NewTargetNoFilterAnnounce(spellId, color, icon, optionDefault, optionName, castTime,
-														preWarnTime, soundOption) -- spellId, color, icon, optionDefault, optionName, castTime, preWarnTime, soundOption, noFilter
-		return newAnnounce(self, "target", spellId, color or 3, icon, optionDefault, optionName, castTime, preWarnTime,
-			soundOption, true)
+	function bossModPrototype:NewTargetNoFilterAnnounce(spellId, color, icon, optionDefault, optionName, castTime, preWarnTime, soundOption) -- spellId, color, icon, optionDefault, optionName, castTime, preWarnTime, soundOption, noFilter
+		return newAnnounce(self, "target", spellId, color or 3, icon, optionDefault, optionName, castTime, preWarnTime, soundOption, true)
 	end
 
 	function bossModPrototype:NewTargetAnnounce(spellId, color, ...)
@@ -9037,6 +7756,14 @@ do
 
 	function bossModPrototype:NewSpellAnnounce(spellId, color, ...)
 		return newAnnounce(self, "spell", spellId, color or 2, ...)
+	end
+
+	function bossModPrototype:NewIncomingAnnounce(spellId, color, ...)
+		return newAnnounce(self, "incoming", spellId, color or 2, ...)
+	end
+
+	function bossModPrototype:NewIncomingCountAnnounce(spellId, color, ...)
+		return newAnnounce(self, "incomingcount", spellId, color or 2, ...)
 	end
 
 	function bossModPrototype:NewEndAnnounce(spellId, color, ...)
@@ -9076,12 +7803,8 @@ do
 	end
 
 	--This object disables sounds, it's almost always used in combation with a countdown timer. Even if not a countdown, its a text only spam not a sound spam
-	function bossModPrototype:NewCountdownAnnounce(spellId, color, icon, optionDefault, optionName, castTime, preWarnTime,
-												   _
-		, noFilter) -- spellId, color, icon, optionDefault, optionName, castTime, preWarnTime, soundOption, noFilter
-		return newAnnounce(self, "countdown", spellId, color or 4, icon, optionDefault, optionName, castTime, preWarnTime,
-			0,
-			noFilter)
+	function bossModPrototype:NewCountdownAnnounce(spellId, color, icon, optionDefault, optionName, castTime, preWarnTime, _, noFilter) -- spellId, color, icon, optionDefault, optionName, castTime, preWarnTime, soundOption, noFilter
+		return newAnnounce(self, "countdown", spellId, color or 4, icon, optionDefault, optionName, castTime, preWarnTime, 0, noFilter)
 	end
 
 	function bossModPrototype:NewPreWarnAnnounce(spellId, time, color, icon, optionDefault, optionName, _, soundOption) -- spellId, time, color, icon, optionDefault, optionName, noArg, soundOption
@@ -9093,8 +7816,7 @@ do
 	end
 
 	function bossModPrototype:NewPhaseAnnounce(stage, color, icon, ...)
-		return newAnnounce(self, "stage", stage, color or 2, icon or "Interface\\Icons\\Spell_Shadow_ShadesOfDarkness",
-			...)
+		return newAnnounce(self, "stage", stage, color or 2, icon or "Interface\\Icons\\Spell_Shadow_ShadesOfDarkness", ...)
 	end
 
 	function bossModPrototype:NewPhaseChangeAnnounce(color, icon, ...)
@@ -9128,13 +7850,12 @@ do
 			obj.option = optionName
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 		elseif optionName ~= false then
-			obj.option = "Sound" .. spellId
+			obj.option = "Sound"..spellId
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 			self.localization.options[obj.option] = L.AUTO_SOUND_OPTION_TEXT:format(spellId)
 		end
 		return obj
 	end
-
 	bossModPrototype.NewRunAwaySound = bossModPrototype.NewSound
 
 	function soundPrototype:Play(file)
@@ -9167,7 +7888,7 @@ do
 			obj.option = optionName
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 		elseif optionName ~= false then
-			obj.option = "Sound" .. spellId .. "in5"
+			obj.option = "Sound"..spellId.."in5"
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 			self.localization.options[obj.option] = L.AUTO_SOUND_OPTION_TEXT5:format(spellId)
 		end
@@ -9204,7 +7925,7 @@ do
 			obj.option = optionName
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 		elseif optionName ~= false then
-			obj.option = "Sound" .. spellId .. "in3"
+			obj.option = "Sound"..spellId.."in3"
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 			self.localization.options[obj.option] = L.AUTO_SOUND_OPTION_TEXT3:format(spellId)
 		end
@@ -9241,7 +7962,7 @@ do
 			obj.option = optionName
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 		elseif optionName ~= false then
-			obj.option = "Sound" .. spellId .. "you"
+			obj.option = "Sound"..spellId.."you"
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 			self.localization.options[obj.option] = L.AUTO_SOUND_OPTION_TEXT_YOU:format(spellId)
 		end
@@ -9278,11 +7999,10 @@ do
 			obj.option = optionName
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 		elseif optionName ~= false then
-			obj.option = "Sound" .. spellId .. "soon"
+			obj.option = "Sound"..spellId.."soon"
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 			self.localization.options[obj.option] = L.AUTO_SOUND_OPTION_TEXT_SOON:format(spellId)
-		end
-		return obj
+		end		return obj
 	end
 
 	function soundPrototypeSoon:Play(file)
@@ -9315,7 +8035,7 @@ do
 			obj.option = optionName
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 		elseif optionName ~= false then
-			obj.option = "Sound" .. spellId .. "close"
+			obj.option = "Sound"..spellId.."close"
 			self:AddBoolOption(obj.option, optionDefault, "sound", nil, nil, nil, spellId)
 			self.localization.options[obj.option] = L.AUTO_SOUND_OPTION_TEXT_CLOSE:format(spellId)
 		end
@@ -9349,10 +8069,6 @@ do
 			error("NewYell: you must provide either spellId or yellText", 2)
 			return
 		end
-		if type(spellId) == "string" and spellId:match("OptionVersion") then
-			DBM:Debug("newYell for: " .. yellText .. " is using OptionVersion hack. This is depricated", 2)
-			return
-		end
 		local optionVersion
 		if type(optionName) == "number" then
 			optionVersion = optionName
@@ -9381,8 +8097,7 @@ do
 			obj.option = optionName
 			self:AddBoolOption(obj.option, optionDefault, "yell", nil, nil, nil, spellId, yellType)
 		elseif optionName ~= false then
-			obj.option = "Yell" ..
-				(spellId or yellText) .. (yellType ~= "yell" and yellType or "") .. (optionVersion or "")
+			obj.option = "Yell"..(spellId or yellText)..(yellType ~= "yell" and yellType or "")..(optionVersion or "")
 			self:AddBoolOption(obj.option, optionDefault, "yell", nil, nil, nil, spellId, yellType)
 			self.localization.options[obj.option] = L.AUTO_YELL_OPTION_TEXT[yellType]:format(spellId)
 		end
@@ -9392,10 +8107,7 @@ do
 	--Standard "Yell" object that will use SAY/YELL based on what's defined in the object (Defaulting to SAY if nil)
 	--I realize object being :Yell is counter intuitive to default being "SAY" but for many years the default was YELL and it's too many years of mods to change now
 	function yellPrototype:Yell(...)
-		if DBM.Options.DontSendYells or
-			self.yellType and self.yellType == "position" and DBM:UnitBuff("player", demonForm) and DBM.Options.FilterVoidFormSay then
-			return
-		end
+		if DBM.Options.DontSendYells or private.chatBubblesDisabled or self.yellType and self.yellType == "position" and DBM:UnitBuff("player", demonForm) and DBM.Options.FilterVoidFormSay then return end
 		if not self.option or self.mod.Options[self.option] then
 			if self.yellType == "combo" then
 				SendChatMessage(pformat(self.text, ...), self.chatType or "YELL")
@@ -9404,15 +8116,11 @@ do
 			end
 		end
 	end
-
 	yellPrototype.Show = yellPrototype.Yell
 
 	--Force override to use say message, even when object defines "YELL"
 	function yellPrototype:Say(...)
-		if DBM.Options.DontSendYells or
-			self.yellType and self.yellType == "position" and DBM:UnitBuff("player", demonForm) and DBM.Options.FilterVoidFormSay then
-			return
-		end
+		if DBM.Options.DontSendYells or private.chatBubblesDisabled or self.yellType and self.yellType == "position" and DBM:UnitBuff("player", demonForm) and DBM.Options.FilterVoidFormSay then return end
 		if not self.option or self.mod.Options[self.option] then
 			SendChatMessage(pformat(self.text, ...), "SAY")
 		end
@@ -9424,10 +8132,10 @@ do
 
 	--Standard schedule object to schedule a say/yell based on what's defined in object
 	function yellPrototype:Countdown(time, numAnnounces, ...)
-		if time > 60 then --It's a spellID not a time
+		if time > 60 then--It's a spellID not a time
 			local _, _, _, _, _, _, expireTime = DBM:UnitDebuff("player", time)
 			if expireTime then
-				local remaining = expireTime - GetTime()
+				local remaining = expireTime-GetTime()
 				DBMScheduler:ScheduleCountdown(remaining, numAnnounces, self.Yell, self.mod, self, ...)
 			end
 		else
@@ -9437,11 +8145,11 @@ do
 
 	--Scheduled Force override to use SAY message, even when object defines "YELL"
 	function yellPrototype:CountdownSay(time, numAnnounces, ...)
-		if time > 60 then --It's a spellID not a time
+		if time > 60 then--It's a spellID not a time
 			local _, _, _, _, _, _, expireTime = DBM:UnitDebuff("player", time)
 			if expireTime then
-				local remaining = expireTime - GetTime()
-				DBMScheduler:ScheduleCountdown(remaining, numAnnounces, self.Yell, self.mod, self, ...)
+				local remaining = expireTime-GetTime()
+				DBMScheduler:ScheduleCountdown(remaining, numAnnounces, self.Say, self.mod, self, ...)
 			end
 		else
 			DBMScheduler:ScheduleCountdown(time, numAnnounces, self.Say, self.mod, self, ...)
@@ -9561,14 +8269,10 @@ do
 
 	function DBM:UpdateSpecialWarningOptions()
 		frame:ClearAllPoints()
-		local font = self.Options.SpecialWarningFont == "standardFont" and standardFont or
-			self.Options.SpecialWarningFont
-		frame:SetPoint(self.Options.SpecialWarningPoint, UIParent, self.Options.SpecialWarningPoint,
-			self.Options.SpecialWarningX, self.Options.SpecialWarningY)
-		font1:SetFont(font, self.Options.SpecialWarningFontSize2,
-			self.Options.SpecialWarningFontStyle == "None" and nil or self.Options.SpecialWarningFontStyle)
-		font2:SetFont(font, self.Options.SpecialWarningFontSize2,
-			self.Options.SpecialWarningFontStyle == "None" and nil or self.Options.SpecialWarningFontStyle)
+		local font = self.Options.SpecialWarningFont == "standardFont" and standardFont or self.Options.SpecialWarningFont
+		frame:SetPoint(self.Options.SpecialWarningPoint, UIParent, self.Options.SpecialWarningPoint, self.Options.SpecialWarningX, self.Options.SpecialWarningY)
+		font1:SetFont(font, self.Options.SpecialWarningFontSize2, self.Options.SpecialWarningFontStyle == "None" and nil or self.Options.SpecialWarningFontStyle)
+		font2:SetFont(font, self.Options.SpecialWarningFontSize2, self.Options.SpecialWarningFontStyle == "None" and nil or self.Options.SpecialWarningFontStyle)
 		font1:SetTextColor(unpack(self.Options.SpecialWarningFontCol))
 		font2:SetTextColor(unpack(self.Options.SpecialWarningFontCol))
 		if self.Options.SpecialWarningFontShadow then
@@ -9664,7 +8368,7 @@ do
 	end
 
 	local specialWarningPrototype = {}
-	local mt = { __index = specialWarningPrototype }
+	local mt = {__index = specialWarningPrototype}
 
 	local function classColoringFunction(cap)
 		cap = cap:sub(2, -2)
@@ -9673,23 +8377,14 @@ do
 			local name = cap
 			local playerClass, playerIcon = DBM:GetRaidClass(name)
 			if playerClass ~= "UNKNOWN" then
-				cap = DBM:GetShortServerName(cap) --Only run strip code on valid player classes
+				cap = DBM:GetShortServerName(cap)--Only run strip code on valid player classes
 				if DBM.Options.SWarnClassColor then
 					local playerColor = RAID_CLASS_COLORS[playerClass]
 					if playerColor then
 						if playerIcon > 0 and playerIcon <= 8 then
-							cap = ("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t"):format(playerIcon) ..
-								("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255,
-									playerColor.g * 255, playerColor.b * 255,
-									cap, DBM.Options.SpecialWarningFontCol[1] * 255,
-									DBM.Options.SpecialWarningFontCol[2] * 255,
-									DBM.Options.SpecialWarningFontCol[3] * 255)
+							cap = ("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t"):format(playerIcon) .. ("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255, playerColor.g * 255, playerColor.b * 255, cap, DBM.Options.SpecialWarningFontCol[1] * 255, DBM.Options.SpecialWarningFontCol[2] * 255, DBM.Options.SpecialWarningFontCol[3] * 255)
 						else
-							cap = ("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255,
-								playerColor.g * 255,
-								playerColor.b * 255, cap, DBM.Options.SpecialWarningFontCol[1] * 255,
-								DBM.Options.SpecialWarningFontCol[2] * 255
-								, DBM.Options.SpecialWarningFontCol[3] * 255)
+							cap = ("|r|cff%.2x%.2x%.2x%s|r|cff%.2x%.2x%.2x"):format(playerColor.r * 255, playerColor.g * 255, playerColor.b * 255, cap, DBM.Options.SpecialWarningFontCol[1] * 255, DBM.Options.SpecialWarningFontCol[2] * 255, DBM.Options.SpecialWarningFontCol[3] * 255)
 						end
 					end
 				end
@@ -9713,8 +8408,9 @@ do
 		["soakpos"] = "spell",
 		["switch"] = "spell",
 		["switchcount"] = "count",
-		--		["adds"] = "spell",
-		--		["addscustom"] = "spell",
+--		["adds"] = "spell",
+--		["addscount"] = "spell",
+--		["addscustom"] = "spell",
 		["targetchange"] = "target",
 		["gtfo"] = "spell",
 		["bait"] = "soon",
@@ -9731,6 +8427,7 @@ do
 		["moveto"] = "spell",
 		["jump"] = "spell",
 		["run"] = "spell",
+		["runcount"] = "spell",
 		["cast"] = "spell",
 		["lookaway"] = "spell",
 		["reflect"] = "target",
@@ -9769,8 +8466,10 @@ do
 	local function canVoiceReplace(self, soundId)
 		soundId = soundId or self.option and self.mod.Options[self.option .. "SWSound"] or self.flash
 		local isVoicePackUsed
-		if type(soundId) == "number" then
-			isVoicePackUsed = DBM.Options["VPReplacesSA" .. soundId]
+		if self.announceType == "gtfo" then
+			isVoicePackUsed = DBM.Options.VPReplacesGTFO
+		elseif type(soundId) == "number" then
+			isVoicePackUsed = DBM.Options["VPReplacesSA"..soundId]
 		else
 			isVoicePackUsed = DBM.Options.VPReplacesCustom
 		end
@@ -9790,6 +8489,7 @@ do
 		["switch"] = "switch",
 		["switchcount"] = "switch",
 		["adds"] = "switch",
+		["addscount"] = "switch",
 		["addscustom"] = "switch",
 		["targetchange"] = "switch",
 		["gtfo"] = "gtfo",
@@ -9799,22 +8499,19 @@ do
 		--Check if option for this warning is even enabled
 		if (not self.option or self.mod.Options[self.option]) and not moving and frame then
 			--Now, check if all special warning filters are enabled to save cpu and abort immediately if true.
-			if DBM.Options.DontPlaySpecialWarningSound and DBM.Options.DontShowSpecialWarningFlash and
-				DBM.Options.DontShowSpecialWarningText then
-				return
-			end
+			if DBM.Options.DontPlaySpecialWarningSound and DBM.Options.DontShowSpecialWarningFlash and DBM.Options.DontShowSpecialWarningText then return end
 			--Next, we check if trash mod warning and if so check the filter trash warning filter for trivial difficulties
-			if self.mod:IsEasyDungeon() and self.mod.isTrashMod and DBM.Options.FilterTrashWarnings2 then return end
+			if self.mod.isTrashMod and DBM.Options.FilterTrashWarnings2 and (self.mod:IsEasyDungeon() or DBM:IsTrivial()) then return end
 			--We also check if person has the role filter turned on (typical for highest end raiders who don't want as much handholding from DBM)
 			if specTypeFilterTable[self.announceType] then
-				if DBM.Options["SpamSpecRole" .. specTypeFilterTable[self.announceType]] then return end
+				if DBM.Options["SpamSpecRole"..specTypeFilterTable[self.announceType]] then return end
 			end
 			--Lastly, we check if it's a tank warning and filter if not in tank spec. This is done because tank warnings on by default and handled fluidly by spec, not option setting
-			if self.announceType == "taunt" and DBM.Options.FilterTankSpec and not self.mod:IsTank() then return end --Don't tell non tanks to taunt, ever.
-			local argTable = { ... }
+			if self.announceType == "taunt" and DBM.Options.FilterTankSpec and not self.mod:IsTank() then return end--Don't tell non tanks to taunt, ever.
+			local argTable = {...}
 			-- add a default parameter for move away warnings
 			if self.announceType == "gtfo" then
-				if DBM:UnitBuff("player", 27827) then return end --Don't tell a priest in spirit of redemption form to GTFO, they can't, and they don't take damage from it anyhow
+				if DBM:UnitBuff("player", 27827) then return end--Don't tell a priest in spirit of redemption form to GTFO, they can't, and they don't take damage from it anyhow
 				if #argTable == 0 then
 					argTable[1] = L.BAD
 				end
@@ -9826,9 +8523,9 @@ do
 				end
 				local combinedText = tconcat(self.combinedtext, "<, >")
 				if self.combinedcount == 1 then
-					combinedText = combinedText .. " " .. L.GENERIC_WARNING_OTHERS
+					combinedText = combinedText.." "..L.GENERIC_WARNING_OTHERS
 				elseif self.combinedcount > 1 then
-					combinedText = combinedText .. " " .. L.GENERIC_WARNING_OTHERS2:format(self.combinedcount)
+					combinedText = combinedText.." "..L.GENERIC_WARNING_OTHERS2:format(self.combinedcount)
 				end
 				--Process
 				for i = 1, #argTable do
@@ -9846,17 +8543,16 @@ do
 			local noteHasName = false
 			if self.option then
 				local noteText = self.mod.Options[self.option .. "SWNote"]
-				if noteText and type(noteText) == "string" and noteText ~= "" then --Filter false bool and empty strings
-					local count1 = self.announceType == "count" or self.announceType == "switchcount" or
-						self.announceType == "targetcount"
+				if noteText and type(noteText) == "string" and noteText ~= "" then--Filter false bool and empty strings
+					local count1 = self.announceType == "count" or self.announceType == "switchcount" or self.announceType == "targetcount"
 					local count2 = self.announceType == "interruptcount"
-					if count1 or count2 then --Counts support different note for EACH count
+					if count1 or count2 then--Counts support different note for EACH count
 						local noteCount
-						local notesTable = { string.split("/", noteText) }
+						local notesTable = {string.split("/", noteText)}
 						if count1 then
-							noteCount = argTable[1] --Count should be first arg in table
+							noteCount = argTable[1]--Count should be first arg in table
 						elseif count2 then
-							noteCount = argTable[2] --Count should be second arg in table
+							noteCount = argTable[2]--Count should be second arg in table
 						end
 						if type(noteCount) == "string" then
 							--Probably a hypehnated double count like inferno slice or marked for death
@@ -9864,25 +8560,25 @@ do
 							noteCount = tonumber(mainCount)
 						end
 						noteText = notesTable[noteCount]
-						if noteText and type(noteText) == "string" and noteText ~= "" then --Refilter after string split to make sure a note for this count exists
+						if noteText and type(noteText) == "string" and noteText ~= "" then--Refilter after string split to make sure a note for this count exists
 							local hasPlayerName = noteText:find(playerName)
 							if DBM.Options.SWarnNameInNote and hasPlayerName then
 								noteHasName = 5
 							end
 							--Terminate special warning, it's an interrupt count warning without player name and filter enabled
 							if count2 and DBM.Options.FilterInterruptNoteName and not hasPlayerName then return end
-							noteText = " (" .. noteText .. ")"
-							text = text .. noteText
+							noteText = " ("..noteText..")"
+							text = text..noteText
 						end
-					else --Non count warnings will have one note, period
+					else--Non count warnings will have one note, period
 						if DBM.Options.SWarnNameInNote and noteText:find(playerName) then
 							noteHasName = 5
 						end
 						if self.announceType and not self.announceType:find("switch") then
-							noteText = noteText:gsub(">.-<", classColoringFunction) --Class color note text before combining with warning text.
+							noteText = noteText:gsub(">.-<", classColoringFunction)--Class color note text before combining with warning text.
 						end
-						noteText = " (" .. noteText .. ")"
-						text = text .. noteText
+						noteText = " ("..noteText..")"
+						text = text..noteText
 					end
 				end
 			end
@@ -9894,30 +8590,24 @@ do
 				end
 				DBM:AddSpecialWarning(text)
 				if DBM.Options.ShowSWarningsInChat then
-					local colorCode = ("|cff%.2x%.2x%.2x"):format(DBM.Options.SpecialWarningFontCol[1] * 255,
-						DBM.Options.SpecialWarningFontCol[2] * 255, DBM.Options.SpecialWarningFontCol[3] * 255)
-					self.mod:AddMsg(colorCode .. "[" .. L.MOVE_SPECIAL_WARNING_TEXT .. "] " .. text .. "|r", nil)
+					local colorCode = ("|cff%.2x%.2x%.2x"):format(DBM.Options.SpecialWarningFontCol[1] * 255, DBM.Options.SpecialWarningFontCol[2] * 255, DBM.Options.SpecialWarningFontCol[3] * 255)
+					self.mod:AddMsg(colorCode.."["..L.MOVE_SPECIAL_WARNING_TEXT.."] "..text.."|r", nil)
 				end
 			end
 			self.combinedcount = 0
 			self.combinedtext = {}
 			if not UnitIsDeadOrGhost("player") then
 				if noteHasName then
-					if not DBM.Options.DontShowSpecialWarningFlash and DBM.Options.SpecialWarningFlash5 then --Not included in above if statement on purpose. we don't want to trigger else rule if noteHasName is true but SpecialWarningFlash5 is false
+					if not DBM.Options.DontShowSpecialWarningFlash and DBM.Options.SpecialWarningFlash5 then--Not included in above if statement on purpose. we don't want to trigger else rule if noteHasName is true but SpecialWarningFlash5 is false
 						local repeatCount = DBM.Options.SpecialWarningFlashCount5 or 1
-						DBM.Flash:Show(DBM.Options.SpecialWarningFlashCol5[1], DBM.Options.SpecialWarningFlashCol5[2],
-							DBM.Options.SpecialWarningFlashCol5[3], DBM.Options.SpecialWarningFlashDura5,
-							DBM.Options.SpecialWarningFlashAlph5
-							, repeatCount - 1)
+						DBM.Flash:Show(DBM.Options.SpecialWarningFlashCol5[1],DBM.Options.SpecialWarningFlashCol5[2], DBM.Options.SpecialWarningFlashCol5[3], DBM.Options.SpecialWarningFlashDura5, DBM.Options.SpecialWarningFlashAlph5, repeatCount-1)
 					end
 				else
 					local number = self.flash
-					if not DBM.Options.DontShowSpecialWarningFlash and DBM.Options["SpecialWarningFlash" .. number] then
-						local repeatCount = DBM.Options["SpecialWarningFlashCount" .. number] or 1
-						local flashcolor = DBM.Options["SpecialWarningFlashCol" .. number]
-						DBM.Flash:Show(flashcolor[1], flashcolor[2], flashcolor[3],
-							DBM.Options["SpecialWarningFlashDura" .. number],
-							DBM.Options["SpecialWarningFlashAlph" .. number], repeatCount - 1)
+					if not DBM.Options.DontShowSpecialWarningFlash and DBM.Options["SpecialWarningFlash"..number] then
+						local repeatCount = DBM.Options["SpecialWarningFlashCount"..number] or 1
+						local flashcolor = DBM.Options["SpecialWarningFlashCol"..number]
+						DBM.Flash:Show(flashcolor[1], flashcolor[2], flashcolor[3], DBM.Options["SpecialWarningFlashDura"..number], DBM.Options["SpecialWarningFlashAlph"..number], repeatCount-1)
 					end
 				end
 			end
@@ -9925,23 +8615,19 @@ do
 			--Icon: Texture path/id for icon
 			--Type: Announce type
 			----Types: spell, ends, fades, soon, bait, dispel, interrupt, interruptcount, you, youcount, youpos, soakpos, target, targetcount, defensive, taunt, close, move, keepmove, stopmove,
-			----gtfo, dodge, dodgecount, dodgeloc, moveaway, moveawaycount, moveto, soak, jump, run, cast, lookaway, reflect, count, sooncount, stack, switch, switchcount, adds, addscustom, targetchange, prewarn
+			----gtfo, dodge, dodgecount, dodgeloc, moveaway, moveawaycount, moveto, soak, jump, run, cast, lookaway, reflect, count, sooncount, stack, switch, switchcount, adds, addscount, addscustom, targetchange, prewarn
 			------General Target Messages (but since it's a special warning, it applies to you in some way): target, targetcount
-			------Fight Changes (Stages, adds, boss buff/debuff, etc): adds, addscustom, targetchange, switch, switchcount, ends
+			------Fight Changes (Stages, adds, boss buff/debuff, etc): adds, addscount, addscustom, targetchange, switch, switchcount, ends
 			------General (can really apply to anything): spell, count, soon, sooncount, prewarn
 			------Personal/Role (Applies to you, or your job): Everything Else
 			--SpellId: Raw spell or encounter journal Id if available.
 			--Mod ID: Encounter ID as string, or a generic string for mods that don't have encounter ID (such as trash, dummy/test mods)
 			--boolean: Whether or not this warning is a special warning (higher priority).
 			fireEvent("DBM_Announce", text, self.icon, self.type, self.spellId, self.mod.id, true)
-			if self.sound and not DBM.Options.DontPlaySpecialWarningSound and
-				(not self.option or self.mod.Options[self.option .. "SWSound"] ~= "None") then
+			if self.sound and not DBM.Options.DontPlaySpecialWarningSound and (not self.option or self.mod.Options[self.option.."SWSound"] ~= "None") then
 				local soundId = self.option and self.mod.Options[self.option .. "SWSound"] or self.flash
-				if noteHasName and type(soundId) == "number" then soundId = noteHasName end --Change number to 5 if it's not a custom sound, else, do nothing with it
-				if self.hasVoice and DBM.Options.ChosenVoicePack2 ~= "None" and not voiceSessionDisabled and
-					not DBM.Options.VPDontMuteSounds and canVoiceReplace(self, soundId) and self.hasVoice <= SWFilterDisabled then
-					return
-				end
+				if noteHasName and type(soundId) == "number" then soundId = noteHasName end--Change number to 5 if it's not a custom sound, else, do nothing with it
+				if self.hasVoice and DBM.Options.ChosenVoicePack2 ~= "None" and not voiceSessionDisabled and not DBM.Options.VPDontMuteSounds and canVoiceReplace(self, soundId) and self.hasVoice <= SWFilterDisabled then return end
 				DBM:PlaySpecialWarningSound(soundId or 1)
 			end
 		else
@@ -9954,16 +8640,13 @@ do
 		--Check if option for this warning is even enabled
 		if self.option and not self.mod.Options[self.option] then return end
 		--Now, check if all special warning filters are enabled to save cpu and abort immediately if true.
-		if DBM.Options.DontPlaySpecialWarningSound and DBM.Options.DontShowSpecialWarningFlash and
-			DBM.Options.DontShowSpecialWarningText then
-			return
-		end
+		if DBM.Options.DontPlaySpecialWarningSound and DBM.Options.DontShowSpecialWarningFlash and DBM.Options.DontShowSpecialWarningText then return end
 		--Next, we check if trash mod warning and if so check the filter trash warning filter for trivial difficulties
 		if self.mod:IsEasyDungeon() and self.mod.isTrashMod and DBM.Options.FilterTrashWarnings2 then return end
-		local argTable = { ... }
+		local argTable = {...}
 		for i = 1, #argTable do
 			if type(argTable[i]) == "string" then
-				if #self.combinedtext < 8 then --Throttle spam. We may not need more than 9 targets..
+				if #self.combinedtext < 8 then--Throttle spam. We may not need more than 9 targets..
 					if not checkEntry(self.combinedtext, argTable[i]) then
 						self.combinedtext[#self.combinedtext + 1] = argTable[i]
 					end
@@ -9995,38 +8678,40 @@ do
 
 	--Several voice lines still need generic alternatives that don't feel "instructional"
 	local specInstructionalRemapVoiceTable = {
-		--		["dispel"] = "target",
-		--		["interrupt"] = "spell",
-		--		["interruptcount"] = "count",
-		--		["defensive"] = "spell",
-		["taunt"] = "changemt", --Remaps sound to say a swap is happening, rather than telling you to taunt boss
-		--		["soak"] = "spell",
-		--		["soakcount"] = "count",
-		--		["soakpos"] = "spell",
-		--		["switch"] = "spell",
-		--		["switchcount"] = "count",
-		["adds"] = "mobsoon", --Remaps sound to say mobs incoming only, not to kill them or cc them or anything else.
-		["addscustom"] = "mobsoon", --Remaps sound to say mobs incoming only, not to kill them or cc them or anything else.
-		--		["targetchange"] = "target",
-		--		["gtfo"] = "spell",
-		--		["bait"] = "soon",
-		["you"] = "targetyou",   --Remaps personal alert to just say "target you", without instruction
-		["youpos"] = "targetyou", --Remaps personal alert to just say "target you", without instruction
-		["youposcount"] = "targetyou", --Remaps personal alert to just say "target you", without instruction
-		--		["move"] = "spell",
-		--		["keepmove"] = "spell",
-		--		["stopmove"] = "spell",
-		--		["dodge"] = "spell",
-		--		["dodgecount"] = "count",
-		--		["dodgeloc"] = "spell",
-		["moveaway"] = "targetyou", --Remaps personal alert to just say "target you", without instruction
-		["moveawaycount"] = "targetyou", --Remaps personal alert to just say "target you", without instruction
-		--		["moveto"] = "spell",
-		--		["jump"] = "spell",
-		--		["run"] = "spell",
-		--		["cast"] = "spell",
-		--		["lookaway"] = "spell",
-		--		["reflect"] = "target",
+--		["dispel"] = "target",
+--		["interrupt"] = "spell",
+--		["interruptcount"] = "count",
+--		["defensive"] = "spell",
+		["taunt"] = "changemt",--Remaps sound to say a swap is happening, rather than telling you to taunt boss
+--		["soak"] = "spell",
+--		["soakcount"] = "count",
+--		["soakpos"] = "spell",
+--		["switch"] = "spell",
+--		["switchcount"] = "count",
+		["adds"] = "mobsoon",--Remaps sound to say mobs incoming only, not to kill them or cc them or anything else.
+		["addscount"] = "mobsoon",
+		["addscustom"] = "mobsoon",--Remaps sound to say mobs incoming only, not to kill them or cc them or anything else.
+--		["targetchange"] = "target",
+--		["gtfo"] = "spell",
+--		["bait"] = "soon",
+		["you"] = "targetyou",--Remaps personal alert to just say "target you", without instruction
+		["youpos"] = "targetyou",--Remaps personal alert to just say "target you", without instruction
+		["youposcount"] = "targetyou",--Remaps personal alert to just say "target you", without instruction
+--		["move"] = "spell",
+--		["keepmove"] = "spell",
+--		["stopmove"] = "spell",
+--		["dodge"] = "spell",
+--		["dodgecount"] = "count",
+--		["dodgeloc"] = "spell",
+		["moveaway"] = "targetyou",--Remaps personal alert to just say "target you", without instruction
+		["moveawaycount"] = "targetyou",--Remaps personal alert to just say "target you", without instruction
+--		["moveto"] = "spell",
+--		["jump"] = "spell",
+--		["run"] = "spell",
+--		["runcount"] = "spell",
+--		["cast"] = "spell",
+--		["lookaway"] = "spell",
+--		["reflect"] = "target",
 	}
 
 	function specialWarningPrototype:Play(name, customPath)
@@ -10037,7 +8722,7 @@ do
 		if self.mod:IsEasyDungeon() and self.mod.isTrashMod and DBM.Options.FilterTrashWarnings2 then return end
 		if specTypeFilterTable[self.announceType] then
 			--Filtered warning, filtered voice
-			if DBM.Options["SpamSpecRole" .. specTypeFilterTable[self.announceType]] then return end
+			if DBM.Options["SpamSpecRole"..specTypeFilterTable[self.announceType]] then return end
 		elseif DBM.Options.SpamSpecInformationalOnly and specInstructionalRemapVoiceTable[self.announceType] then
 			--Instructional disabled, remap to a less instructional voice line
 			name = specInstructionalRemapVoiceTable[self.announceType]
@@ -10048,15 +8733,14 @@ do
 			if (name == "changemt" or name == "tauntboss") and DBM.Options.FilterTankSpec and not self.mod:IsTank() and not always then return end
 			--Mute VP if SW sound is set to None in the boss mod.
 			if soundId == "None" then return end
-			local path = customPath or
-				("Interface\\AddOns\\DBM-VP" .. voice .. "\\" .. name .. ".ogg") -- не уверен что так но пусть
+			local path = customPath or "Interface\\AddOns\\DBM-VP"..voice.."\\"..name..".ogg"
 			DBM:PlaySoundFile(path)
 		end
 	end
 
 	function specialWarningPrototype:ScheduleVoice(t, ...)
 		if voiceSessionDisabled or DBM.Options.ChosenVoicePack2 == "None" or not canVoiceReplace(self) then return end
-		DBMScheduler:Unschedule(self.Play, self.mod, self) --Allow ScheduleVoice to be used in same way as CombinedShow
+		DBMScheduler:Unschedule(self.Play, self.mod, self)--Allow ScheduleVoice to be used in same way as CombinedShow
 		return DBMScheduler:Schedule(t, self.Play, self.mod, self, ...)
 	end
 
@@ -10071,14 +8755,13 @@ do
 		return DBMScheduler:Unschedule(self.Play, self.mod, self, ...)
 	end
 
-	function bossModPrototype:NewSpecialWarning(text, optionDefault, optionName, optionVersion, runSound, hasVoice,
-												difficulty, texture, spellID)
+	function bossModPrototype:NewSpecialWarning(text, optionDefault, optionName, optionVersion, runSound, hasVoice, difficulty, texture, spellID)
 		if not text then
 			error("NewSpecialWarning: you must provide special warning text", 2)
 			return
 		end
 		if type(text) == "string" and text:match("OptionVersion") then
-			print("NewSpecialWarning: you must provide remove optionversion hack for " .. optionDefault)
+			error("NewSpecialWarning: you must provide remove optionversion hack for "..optionDefault)
 			return
 		end
 		if runSound == true then
@@ -10086,16 +8769,15 @@ do
 		elseif not runSound then
 			runSound = 1
 		end
-		if hasVoice == true then --if not a number, set it to 2, old mods that don't use new numbered system
+		if hasVoice == true then--if not a number, set it to 2, old mods that don't use new numbered system
 			hasVoice = 2
 		end
 		local seticon
 		if texture then
-			seticon = (
-					type(texture) == "string" and texture:match("ej%d+") and
-					select(4, DBM:EJ_GetSectionInfo(string.sub(texture, 3))) ~= "" and
-					select(4, DBM:EJ_GetSectionInfo(string.sub(texture, 3)))) or
-				(type(texture) == "number" and GetSpellTexture(texture)) or nil
+			if type(texture) == "string" and texture:match("ej%d+") then
+				self:AddMsg("|cffff0000Invalid call to EJ_GetSectionInfo for texture: |r"..texture..". Please report this bug")
+			end
+			seticon = type(texture) == "number" and GetSpellTexture(texture) or texture
 		end
 		local obj = setmetatable(
 			{
@@ -10103,8 +8785,8 @@ do
 				combinedtext = {},
 				combinedcount = 0,
 				mod = self,
-				sound = runSound > 0,
-				flash = runSound, --Set flash color to hard coded runsound (even if user sets custom sounds)
+				sound = runSound>0,
+				flash = runSound,--Set flash color to hard coded runsound (even if user sets custom sounds)
 				hasVoice = hasVoice,
 				difficulty = difficulty,
 				icon = seticon,
@@ -10113,18 +8795,15 @@ do
 		)
 		local optionId = optionName or optionName ~= false and text
 		if optionId then
-			obj.voiceOptionId = hasVoice and "Voice" .. optionId or nil
-			obj.option = optionId .. (optionVersion or "")
-			self:AddSpecialWarningOption(optionId, optionDefault, runSound,
-				self.NoSortAnnounce and "specialannounce" or "announce", spellID)
+			obj.voiceOptionId = hasVoice and "Voice"..optionId or nil
+			obj.option = optionId..(optionVersion or "")
+			self:AddSpecialWarningOption(obj.option, optionDefault, runSound, self.NoSortAnnounce and "specialannounce" or "announce", spellID)
 		end
 		tinsert(self.specwarns, obj)
 		return obj
 	end
 
-	local function newSpecialWarning(self, announceType, spellId, stacks, optionDefault, optionName, optionVersion,
-									 runSound
-		, hasVoice, difficulty)
+	local function newSpecialWarning(self, announceType, spellId, stacks, optionDefault, optionName, optionVersion, runSound, hasVoice, difficulty)
 		if not spellId then
 			error("newSpecialWarning: you must provide spellId", 2)
 			return
@@ -10134,7 +8813,7 @@ do
 		elseif not runSound then
 			runSound = 1
 		end
-		if hasVoice == true then --if not a number, set it to 2, old mods that don't use new numbered system
+		if hasVoice == true then--if not a number, set it to 2, old mods that don't use new numbered system
 			hasVoice = 2
 		end
 		local alternateSpellId
@@ -10152,8 +8831,8 @@ do
 				combinedcount = 0,
 				announceType = announceType,
 				mod = self,
-				sound = runSound > 0,
-				flash = runSound, --Set flash color to hard coded runsound (even if user sets custom sounds)
+				sound = runSound>0,
+				flash = runSound,--Set flash color to hard coded runsound (even if user sets custom sounds)
 				hasVoice = hasVoice,
 				difficulty = difficulty,
 				type = announceType,
@@ -10178,42 +8857,34 @@ do
 					difficultyIcon = "|TInterface\\" .. path .. "\\UI-EJ-Icons.blp:18:18:0:0:255:66:133:153:40:58|t"
 				end
 			end
-			obj.option = "SpecWarn" .. spellId .. announceType .. (optionVersion or "")
+			obj.option = "SpecWarn"..spellId..announceType..(optionVersion or "")
 			if announceType == "stack" then
-				self.localization.options[obj.option] = difficultyIcon ..
-					L.AUTO_SPEC_WARN_OPTIONS[announceType]:format(stacks or 3, spellId)
+				self.localization.options[obj.option] = difficultyIcon..L.AUTO_SPEC_WARN_OPTIONS[announceType]:format(stacks or 3, spellId)
 			elseif announceType == "prewarn" then
-				self.localization.options[obj.option] = difficultyIcon ..
-					L.AUTO_SPEC_WARN_OPTIONS[announceType]:format(tostring(stacks or 5), spellId)
+				self.localization.options[obj.option] = difficultyIcon..L.AUTO_SPEC_WARN_OPTIONS[announceType]:format(tostring(stacks or 5), spellId)
 			else
-				self.localization.options[obj.option] = difficultyIcon ..
-					L.AUTO_SPEC_WARN_OPTIONS[announceType]:format(spellId)
+				self.localization.options[obj.option] = difficultyIcon..L.AUTO_SPEC_WARN_OPTIONS[announceType]:format(spellId)
 			end
 		end
 		if obj.option then
-			local catType = "announce" --Default to General announce
-			if self.NoSortAnnounce then --ALL special announce objects will be assigned "specialannounce", usually for mods that sort by phase instead
+			local catType = "announce"--Default to General announce
+			if self.NoSortAnnounce then--ALL special announce objects will be assigned "specialannounce", usually for mods that sort by phase instead
 				catType = "specialannounce"
 			else
 				--Directly affects another target (boss or player) that you need to know about
 				if announceType == "target" or announceType == "targetcount" or announceType == "close" or announceType == "reflect" then
 					catType = "announceother"
-					--Directly affects you
-				elseif announceType == "you" or announceType == "youcount" or announceType == "youpos" or announceType == "move" or
-					announceType == "dodge" or announceType == "dodgecount" or announceType == "moveaway" or
-					announceType == "moveawaycount" or announceType == "keepmove" or announceType == "stopmove" or announceType == "run"
-					or announceType == "stack" or announceType == "moveto" or announceType == "soak" or announceType == "soakcount" or
-					announceType == "soakpos" then
+				--Directly affects you
+				elseif announceType == "you" or announceType == "youcount" or announceType == "youpos" or announceType == "move" or announceType == "dodge" or announceType == "dodgecount" or announceType == "moveaway" or announceType == "moveawaycount" or announceType == "keepmove" or announceType == "stopmove" or announceType == "run" or announceType == "runcount" or announceType == "stack" or announceType == "moveto" or announceType == "soak" or announceType == "soakcount" or announceType == "soakpos" then
 					catType = "announcepersonal"
-					--Things you have to do to fulfil your role
-				elseif announceType == "taunt" or announceType == "dispel" or announceType == "interrupt" or
-					announceType == "interruptcount" or announceType == "switch" or announceType == "switchcount" then
+				--Things you have to do to fulfil your role
+				elseif announceType == "taunt" or announceType == "dispel" or announceType == "interrupt" or announceType == "interruptcount" or announceType == "switch" or announceType == "switchcount" then
 					catType = "announcerole"
 				end
 			end
 			self:AddSpecialWarningOption(obj.option, optionDefault, runSound, catType, spellId, announceType)
 		end
-		obj.voiceOptionId = hasVoice and "Voice" .. spellId or nil
+		obj.voiceOptionId = hasVoice and "Voice"..spellId or nil
 		tinsert(self.specwarns, obj)
 		return obj
 	end
@@ -10346,6 +9017,10 @@ do
 		return newSpecialWarning(self, "run", spellId, nil, optionDefault, optionName, optionVersion, runSound or 4, ...)
 	end
 
+	function bossModPrototype:NewSpecialWarningRunCount(spellId, optionDefault, optionName, optionVersion, runSound, ...)
+		return newSpecialWarning(self, "runcount", spellId, nil, optionDefault, optionName, optionVersion, runSound or 4, ...)
+	end
+
 	function bossModPrototype:NewSpecialWarningCast(spellId, optionDefault, ...)
 		return newSpecialWarning(self, "cast", spellId, nil, optionDefault, ...)
 	end
@@ -10382,6 +9057,10 @@ do
 		return newSpecialWarning(self, "adds", spellId, nil, optionDefault, ...)
 	end
 
+	function bossModPrototype:NewSpecialWarningAddsCount(spellId, optionDefault, ...)
+		return newSpecialWarning(self, "addscount", spellId, nil, optionDefault, ...)
+	end
+
 	function bossModPrototype:NewSpecialWarningAddsCustom(spellId, optionDefault, ...)
 		return newSpecialWarning(self, "addscustom", spellId, nil, optionDefault, ...)
 	end
@@ -10395,44 +9074,31 @@ do
 	end
 
 	function DBM:PlayCountSound(number, forceVoice, forcePath)
-		if number > 10 then return end
-		local voice
-		if forceVoice then --For options example
-			voice = forceVoice
-		else
-			voice = self.Options.CountdownVoice
-		end
-		local path
-		local maxCount = 5
-		if forcePath then
-			path = forcePath
-		else
-			for _, count in pairs(DBM:GetCountSounds()) do
-				if count.value == voice then
-					path = count.path
-					maxCount = count.max
-					break
-				end
-			end
-		end
-		if not path or (number > maxCount) then return end
+		local path, maxCount = self:GetCountSound(forcePath or forceVoice or self.Options.CountdownVoice)
+		if not path or number < 1 or number > maxCount then return end
 		self:PlaySoundFile(path .. number .. ".ogg")
 	end
 
 	do
-		local minVoicePackVersion = 8
+		local minVoicePackVersion = 14
 
 		function DBM:CheckVoicePackVersion(value)
 			local activeVP = self.Options.ChosenVoicePack2
 			--Check if voice pack out of date
 			if activeVP ~= "None" and activeVP == value then
-				if self.VoiceVersions[value] < minVoicePackVersion then --Version will be bumped when new voice packs released that contain new voices.
-					if self.Options.ShowReminders then
-						self:AddMsg(L.VOICE_PACK_OUTDATED)
+				-- User might reselect "missing" entry shown in GUI if previously selected voice pack is uninstalled or disabled
+				if self.VoiceVersions[value] then
+					voiceSessionDisabled = false
+					if self.VoiceVersions[value] < minVoicePackVersion then--Version will be bumped when new voice packs released that contain new voices.
+						if self.Options.ShowReminders then
+							self:AddMsg(L.VOICE_PACK_OUTDATED)
+						end
+						SWFilterDisabled = self.VoiceVersions[value]--Set disable to version on current voice pack
+					else
+						SWFilterDisabled = minVoicePackVersion
 					end
-					SWFilterDisabled = self.VoiceVersions[value] --Set disable to version on current voice pack
 				else
-					SWFilterDisabled = minVoicePackVersion
+					voiceSessionDisabled = true
 				end
 			end
 		end
@@ -10440,15 +9106,12 @@ do
 
 	function DBM:PlaySpecialWarningSound(soundId, force)
 		local sound
-		if self.Options.Memes and soundId == 4 then
-			sound = memFileRun:format(soundRun[math.random(#soundRun)])
+		if not force and self:IsTrivial() and self.Options.DontPlayTrivialSpecialWarningSound then
+			sound = self.Options.RaidWarningSound
 		else
-			if not force and self:IsTrivial() and self.Options.DontPlayTrivialSpecialWarningSound then
-				sound = self.Options.RaidWarningSound
-			else
-				sound = type(soundId) == "number" and self.Options
-					["SpecialWarningSound" .. (soundId == 1 and "" or soundId)] or
-					soundId or self.Options.SpecialWarningSound
+			sound = type(soundId) == "number" and self.Options["SpecialWarningSound" .. (soundId == 1 and "" or soundId)] or soundId or self.Options.SpecialWarningSound
+			if soundId == 4 and sound ~= "None" and sound ~= "" then
+				sound = self:GetMemeSound("Run") or sound
 			end
 		end
 		self:PlaySoundFile(sound, nil, true)
@@ -10470,13 +9133,11 @@ do
 			self:PlaySpecialWarningSound(number, force)
 		end
 		if number then
-			if self.Options["SpecialWarningFlash" .. number] then
-				if not force and self:IsTrivial() and self.Options.DontPlayTrivialSpecialWarningSound then return end --No flash if trivial
-				local flashColor = self.Options["SpecialWarningFlashCol" .. number]
-				local repeatCount = self.Options["SpecialWarningFlashCount" .. number] or 1
-				self.Flash:Show(flashColor[1], flashColor[2], flashColor[3],
-					self.Options["SpecialWarningFlashDura" .. number],
-					self.Options["SpecialWarningFlashAlph" .. number], repeatCount - 1)
+			if self.Options["SpecialWarningFlash"..number] then
+				if not force and self:IsTrivial() and self.Options.DontPlayTrivialSpecialWarningSound then return end--No flash if trivial
+				local flashColor = self.Options["SpecialWarningFlashCol"..number]
+				local repeatCount = self.Options["SpecialWarningFlashCount"..number] or 1
+				self.Flash:Show(flashColor[1], flashColor[2], flashColor[3], self.Options["SpecialWarningFlashDura"..number], self.Options["SpecialWarningFlashAlph"..number], repeatCount-1)
 			end
 		end
 	end
@@ -10487,107 +9148,118 @@ end
 --------------------
 do
 	local timerPrototype = {}
-	local mt = { __index = timerPrototype }
-	local countvoice1, countvoice2, countvoice3, countvoice4
-	local countvoice1max, countvoice2max, countvoice3max, countvoice4max = 5, 5, 5, 5
-	local countpath1, countpath2, countpath3, countpath4
+	local mt = {__index = timerPrototype}
+	local voiceOptions = {"CountdownVoice", "CountdownVoice2", "CountdownVoice3", "PullVoice"}
+	local voicePaths, voiceLimits = {}, {}
 
-	--Merged countdown object for timers with build-in countdown
 	function DBM:BuildVoiceCountdownCache()
-		countvoice1 = self.Options.CountdownVoice
-		countvoice2 = self.Options.CountdownVoice2
-		countvoice3 = self.Options.CountdownVoice3
-		countvoice4 = self.Options.PullVoice
-		for _, count in pairs(DBM:GetCountSounds()) do
-			if count.value == countvoice1 then
-				countpath1 = count.path
-				countvoice1max = count.max
+		for i, option in ipairs(voiceOptions) do
+			local path, limit = self:GetCountSound(self.Options[option])
+			if not path then
+				path, limit = self:GetCountSound(self.DefaultOptions[option])
 			end
-			if count.value == countvoice2 then
-				countpath2 = count.path
-				countvoice2max = count.max
-			end
-			if count.value == countvoice3 then
-				countpath3 = count.path
-				countvoice3max = count.max
-			end
-			if count.value == countvoice4 then
-				countpath4 = count.path
-				countvoice4max = count.max
-			end
+			voicePaths[i], voiceLimits[i] = path, limit
 		end
 	end
 
-	local function playCountSound(_, path) -- timerId, path
+	local function playCountSound(timerId, path, requiresCombat)
+		DBM:Debug("playCountSound originated from timer: "..(timerId or "nil").." with path: "..(path or "nil"), 3) -- doubling this here to confirm sound provenance on debug logs
+		if requiresCombat and not (InCombatLockdown() or UnitAffectingCombat("player")) then return end
 		DBM:PlaySoundFile(path)
 	end
 
-	local function playCountdown(timerId, timer, voice, count)
+	local function playCountdown(timerId, timer, voice, count, requiresCombat)
 		if DBM.Options.DontPlayCountdowns then return end
 		timer = timer or 10
-		count = count or 5
+		count = count or 4
 		voice = voice or 1
 		if timer <= count then count = floor(timer) end
-		if not countpath1 or not countpath2 or not countpath3 then
-			DBM:Debug("Voice cache not built at time of playCountdown. On fly caching.", 3)
-			DBM:BuildVoiceCountdownCache()
-		end
-		local maxCount, path
+		local path, maxCount
 		if type(voice) == "string" then
-			maxCount = 5 --Safe to assume if it's not one of the built ins, it's likely heroes/OW, which has a max of 5
-			path = voice
-		elseif voice == 2 then
-			maxCount = countvoice2max or 10
-			path = countpath2 or "Interface\\AddOns\\DBM-Core\\Sounds\\Kolt\\"
-		elseif voice == 3 then
-			maxCount = countvoice3max or 5
-			path = countpath3 or "Interface\\AddOns\\DBM-Core\\Sounds\\Smooth\\"
-		elseif voice == 4 then
-			maxCount = countvoice4max or 10
-			path = countpath4 or "Interface\\AddOns\\DBM-Core\\Sounds\\Corsica\\"
+			path, maxCount = DBM:GetCountSound(voice)
 		else
-			maxCount = countvoice1max or 10
-			path = countpath1 or "Interface\\AddOns\\DBM-Core\\Sounds\\Corsica\\"
+			if not voicePaths[1] then DBM:BuildVoiceCountdownCache() end
+			path = voicePaths[voice] or voicePaths[1]
+			maxCount = voiceLimits[voice] or voiceLimits[1]
 		end
-		if not path then --Should not happen but apparently it does somehow
+		if not path then--Should not happen but apparently it does somehow
 			DBM:Debug("Voice path failed in countdownProtoType:Start.")
 			return
 		end
-		if count == 0 then --If a count of 0 is passed,then it's a "Countout" timer, not "Countdown"
-			for i = 1, timer do
-				if i < maxCount then
-					DBM:Schedule(i, playCountSound, timerId, path .. i .. ".ogg")
-				end
+		if count == 0 then
+			for i = 1, math.min(timer, maxCount) do
+				DBM:Schedule(i, playCountSound, timerId, path..i..".ogg", requiresCombat)
 			end
 		else
-			for i = count, 1, -1 do
-				if i <= maxCount then
-					DBM:Schedule(timer - i, playCountSound, timerId, path .. i .. ".ogg")
-				end
+			for i = math.min(count, maxCount), 1, -1 do
+				DBM:Schedule(timer-i, playCountSound, timerId, path..i..".ogg", requiresCombat)
 			end
 		end
 	end
-	local function isNegativeZero(x)
-		return x == 0 and 1/x < 0  -- Only true for -0
-	end
-		-- Parse variance from timer string (v30.5-40" or "dv30.5-40"), into minimum and maximum timer, and calculated variance duration
-	---@param timer string
-	---@return number maxTimer, number minTimer, number varianceDuration
-	local function parseVarianceFromTimer(timer)
-		-- ^(d?v) matches starting character d (optional) or v
-		-- (%d+%.?%d*) matches any number of digits with optional decimal
-		-- %- matches literal character "-"
-		-- (%d+%.?%d*)$ matches any number of digits with optional decimal, at the end of the string
-		local minTimer, maxTimer = timer:match("v(%d+%.?%d*)%-(%d+%.?%d*)")
-		minTimer, maxTimer = tonumber(minTimer), tonumber(maxTimer)
-		if type(minTimer) ~= "number" or type(maxTimer) ~= "number" then
-			DBM:Debug("|cffff0000No timers found in the string passed to parseVarianceFromTimer function: "..timer..". Returning zero.|r")
-			return 0, 0, 0
-			end
-		local varianceDuration = maxTimer - minTimer
 
-		return maxTimer, minTimer, varianceDuration  -- maximum possible timer from the variance window, minimum..., variance duration
-	end
+	--"break" and "pull" timers have custom classifications that are straight forward and not in this table
+	local timerTypeSimplification = {
+		--All cooldown times, be they approx cd or next exact, or even AI timers, map to "CD"
+		["cdcount"] = "cd",
+		["cdsource"] = "cd",
+		["cdspecial"] = "cd",
+		["nextcount"] = "cd",
+		["nextsource"] = "cd",
+		["nextspecial"] = "cd",
+		["var"] = "cd",
+		["varcount"] = "cd",
+		["varsource"] = "cd",
+		["varspecial"] = "cd",
+		["ai"] = "cd",
+		["adds"] = "cd",
+		["addscustom"] = "cd",
+
+		--All nameplate only timers, be they approx or exact or ai cooldowns, or nameplate only cast timers
+		--CDs all map to cdnp but cast maps to castnp
+		["cdnp"] = "cdnp",
+		["cdpnp"] = "cdnp",
+		["nextnp"] = "cdnp",
+		["nextpnp"] = "cdnp",
+		["castpnp"] = "castnp",
+
+		--RPs all map to "warmup"
+		["roleplay"] = "warmup",
+		["combat"] = "warmup",
+
+		--all stage types will map to "stage"
+		["achievement"] = "stage",
+		["stagecount"] = "stage",
+		["stagecountcycle"] = "stage",
+		["stagecontext"] = "stage",
+		["stagecontextcount"] = "stage",
+		["intermission"] = "stage",
+		["intermissioncount"] = "stage",
+
+		--Target Bars such as buff/debuff on another player, on self, or on the boss, RPs all map to "target"
+		["targetcount"] = "target",
+		["fades"] = "target",--Fades is usually used as a personal target timer. So like debuff on other player is "debuff (targetname)" but on self it's just "debuff fades"
+
+		--All cast bar types map to "cast"
+		["active"] = "cast",--Active bars are usually things like Whirlwind is active on the boss, or a channeled cast is being done. so effectively it's for channeled casts, as upposed to regular casts
+		["castsource"] = "cast",
+		["castcount"] = "cast",
+	}
+
+	--Very similar to above but more specific to key replacement and not type replacement, to match BW behavior for unification of WAs
+	local waKeyOverrides = {
+		["combat"] = "warmup",
+		["roleplay"] = "warmup",
+		["achievement"] = "stages",
+		["stagecount"] = "stages",
+		["stagecountcycle"] = "stages",
+		["stagecontext"] = "stages",
+		["stagecontextcount"] = "stages",
+		["intermission"] = "stages",
+		["intermissioncount"] = "stages",
+	}
+
+	local parseTimer = DBT.parseTimer
+
 	local function correctWithVarianceDuration(numberToCorrect, timerBar)
 		if not numberToCorrect then
 			DBM:Debug("|cffff0000No number passed to correctWithVarianceDuration function.|r")
@@ -10601,31 +9273,28 @@ do
 
 		return timerBar.hasVariance and (numberToCorrect + timerBar.varianceDuration) or numberToCorrect
 	end
+
 	function timerPrototype:Start(timer, ...)
 		if not self.mod.isDummyMod then--Don't apply following rulesets to pull timers and such
 			if DBM.Options.DontShowBossTimers and not self.mod.isTrashMod then return end
 			if DBM.Options.DontShowTrashTimers and self.mod.isTrashMod then return end
 		end
-		local isDelayed = type(timer) == "number" and (isNegativeZero(timer) or timer < 0)
-		local hasVariance = type(timer) == "number" and timer > 0 and false or not timer and self.hasVariance -- account for metavariant timers that were fired with a fixed timer start, like timer:Start(10). Does not account for timer:Start(-delay), which is parsed below after variance started timers
-		local timerStringWithVariance, maxTimer, minTimer
-		if type(timer) == "string" and timer:match("^v%d+%.?%d*-%d+%.?%d*$") then -- catch "timer variance" pattern, expressed like v10.5-20.5
-			hasVariance = true
-			timerStringWithVariance = timer -- cache timer string
-			maxTimer, minTimer = parseVarianceFromTimer(timer) -- use highest possible value as the actual End timer
-			timer = DBT.Options.VarianceEnabled and maxTimer or minTimer
-			end
-		if isDelayed then -- catch metavariant timers with delay, expressed like timer:Start(-delay)
-			if self.hasVariance then
-				hasVariance = self.hasVariance
-				maxTimer, minTimer = parseVarianceFromTimer(self.timerStringWithVariance) -- use highest possible value as the actual End timer
-				timerStringWithVariance = ("v%s-%s"):format(minTimer + timer, maxTimer + timer) -- rebuild timer string with delay applied
-				timer = (DBT.Options.VarianceEnabled and maxTimer or minTimer) + timer
-			end
+		local hasVariance, timerStringWithVariance, maxTimer, minTimer
+		if type(timer) == "string" then
+			maxTimer, minTimer = parseTimer(timer)
+			if not maxTimer and timer:match("^v%d+%.?%d*%-") then return false, "expired" end
+		elseif self.hasVariance and (timer == nil or type(timer) == "number" and timer <= 0) then
+			local offset = timer or 0
+			maxTimer = self.timer + offset
+			minTimer = math.max(0, self.minTimer + offset)
 		end
---		if DBM.Options.DebugMode and self.mod.id ~= "TestMod" then
---			self.keep = hasVariance -- keep variance timers for debug purposes
---		end
+		if maxTimer then
+			if maxTimer <= 0 or maxTimer < minTimer then return false, "expired" end
+			hasVariance = true
+			timer = DBT.Options.VarianceEnabled and maxTimer or minTimer
+			if timer <= 0 then return false, "expired" end
+			timerStringWithVariance = ("v%s-%s"):format(minTimer, maxTimer)
+		end
 		if timer and type(timer) ~= "number" then
 			return self:Start(nil, timer, ...) -- first argument is optional!
 		end
@@ -10643,8 +9312,12 @@ do
 					guid = v--If found, guid will be passed in DBM_TimerStart callback
 				end
 				--Not most efficient way to do it, but since it's already being done for guid, it's best not to repeat the work
-				if isCountTimer and type(v) == "number" then
-					timerCount = v
+				if isCountTimer then
+					if type(v) == "number" then
+						timerCount = v
+					elseif type(v) == "string" and v:match("^%d+$") then
+						timerCount = tonumber(v)
+					end
 				end
 			end
 		end
@@ -10654,7 +9327,7 @@ do
 --					if DBM.Options.BadTimerAlert or DBM.Options.DebugMode and DBM.Options.DebugLevel > 1 then
 					local bar = DBT:GetBar(self.startedTimers[i])
 					if bar then
-						if math.abs(bar.timer) > 0.1 then -- Positive and Negative ("keep") timers. Also shortened time window
+						if mabs(bar.timer) > 0.1 then -- Positive and Negative ("keep") timers. Also shortened time window
 							local remaining = ("%.2f"):format(bar.timer)
 							local ttext = _G[bar.frame:GetName() .. "BarName"]:GetText() or ""
 							ttext = ttext .. "(" .. self.id .. "-" .. (timer or 0) .. ")"
@@ -10682,6 +9355,7 @@ do
 						end
 					end
 --					end
+				DBM:Unschedule(playCountSound, self.startedTimers[i])
 				DBT:CancelBar(self.startedTimers[i])
 				fireEvent("DBM_TimerStop", self.startedTimers[i])
 				tremove(self.startedTimers, i)
@@ -10739,11 +9413,11 @@ do
 			end
 		end
 		--This should only run if bar is actually enabled, else we don't have a previous bar to compare it to anyways
-		if isBarEnabled --[[and DBM.Options.BadTimerAlert or DBM.Options.DebugMode and DBM.Options.DebugLevel > 1]] then
+		if isBarEnabled then
 			if not self.type or (self.type ~= "target" and self.type ~= "active" and self.type ~= "fades" and self.type ~= "ai") and not self.allowdouble then
 				local bar = DBT:GetBar(id)
 				if bar then
-					if math.abs(bar.timer) > 0.1 then -- Positive and Negative ("keep") timers. Also shortened time window
+					if mabs(bar.timer) > 0.1 then -- Positive and Negative ("keep") timers. Also shortened time window
 						local remaining = ("%.2f"):format(bar.timer)
 						local deltaFromVarianceMinTimer = ("%.2f"):format(bar.hasVariance and bar.timer - bar.varianceDuration or bar.timer)
 						local ttext = _G[bar.frame:GetName() .. "BarName"]:GetText() or ""
@@ -10783,19 +9457,15 @@ do
 		local bar
 		--Bar and countdown construction should only actually occur if enabled
 		if isBarEnabled then
-			local countVoice, countVoiceMax = 0, self.countdownMax or 4
+			local countVoice = self.option and self.mod.Options[self.option .. "CVoice"] or 0
+			local countVoiceMax = self.countdownMax or 4
+			bar = DBT:CreateBar(timerStringWithVariance or timer, id, self.icon, nil, nil, nil, nil, colorId, nil, self.keep, self.fade, countVoice, countVoiceMax)
+			if not bar then return false, "error" end
 			if self.option then
-				countVoice = self.mod.Options[self.option .. "CVoice"]
-				if not self.fade and (type(countVoice) == "string" or countVoice > 0) then--Started without faded and has count voice assigned
-					DBM:Unschedule(playCountSound, id) -- Prevents count sound if timer is started again before timer expires
-					-- minTimer checks for the minimum possible timer in the variance timer string sent from Start method, self.minTimer is from newTimer constructor. Else, use timer value
-					playCountdown(id, minTimer or (hasVariance and self.minTimer) or timer, countVoice, countVoiceMax, self.requiresCombat)--timerId, timer, voice, count
+				DBM:Unschedule(playCountSound, id)
+				if not self.fade and (type(countVoice) == "string" or countVoice > 0) then
+					playCountdown(id, minTimer or timer, countVoice, countVoiceMax, self.requiresCombat)
 				end
-			end
-			-- timerStringWithVariance checks for timer string sent from Start method, self.timerStringWithVariance is from newTimer constructor. Else, use timer value
-			bar = DBT:CreateBar(timerStringWithVariance or (hasVariance and self.timerStringWithVariance) or timer, id, self.icon, nil, nil, nil, nil, colorId, nil, self.keep, self.fade, countVoice, countVoiceMax, self.simpType == "cd" or self.simpType == "cdnp")
-			if not bar then
-				return false, "error" -- creating the timer failed somehow, maybe hit the hard-coded timer limit of 15
 			end
 		end
 		local msg
@@ -10838,30 +9508,21 @@ do
 			guid = UnitGUID("boss1")
 		end
 		if self.simpType and (self.simpType == "cdnp" or self.simpType == "castnp") then--Only send nampelate callback
-			fireEvent("DBM_NameplateBegin", id, msg, minTimer or (hasVariance and self.minTimer) or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, (self.simpType == "cdnp" and DBM.Options.AlwaysKeepNPs) and true or self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, hasVariance and timer, isBarEnabled)
+			fireEvent("DBM_NameplateBegin", id, msg, minTimer or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, maxTimer, isBarEnabled)
 			if isBarEnabled then
-				fireEvent("DBM_NameplateStart", id, msg, minTimer or (hasVariance and self.minTimer) or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, (self.simpType == "cdnp" and DBM.Options.AlwaysKeepNPs) and true or self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, hasVariance and timer)
+				fireEvent("DBM_NameplateStart", id, msg, minTimer or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, maxTimer)
 			end
 		else--Send both callbacks
-			fireEvent("DBM_TimerBegin", id, msg, minTimer or (hasVariance and self.minTimer) or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, hasVariance and timer, isBarEnabled)
+			fireEvent("DBM_TimerBegin", id, msg, minTimer or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, maxTimer, isBarEnabled)
 			if isBarEnabled then
-				fireEvent("DBM_TimerStart", id, msg, minTimer or (hasVariance and self.minTimer) or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, hasVariance and timer, isBarEnabled)
+				fireEvent("DBM_TimerStart", id, msg, minTimer or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, maxTimer, isBarEnabled)
 			end
 			if guid then--But nameplate is only sent if actual GUID
-				fireEvent("DBM_NameplateBegin", id, msg, minTimer or (hasVariance and self.minTimer) or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, hasVariance and timer, isBarEnabled)
+				fireEvent("DBM_NameplateBegin", id, msg, minTimer or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, maxTimer, isBarEnabled)
 				if isBarEnabled then
-					fireEvent("DBM_NameplateStart", id, msg, minTimer or (hasVariance and self.minTimer) or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, hasVariance and timer)
+					fireEvent("DBM_NameplateStart", id, msg, minTimer or timer, self.icon, self.simpType, self.waSpecialKey or self.spellId, colorId, self.mod.id, self.keep, self.fade, self.name, guid, timerCount, self.isPriority, self.type, hasVariance, maxTimer)
 				end
 			end
-		end
-		--local nameplateAborted
-		if isBarEnabled then
-			--Basically tops bar from starting if it's being put on a plater nameplate, to give plater users option to have nameplate CDs without actually using the bars
-			--This filter will only apply to trash mods though, boss timers will always be shown due to need to have them exist for Pause, Resume, Update, and GetTime/GetRemaining methods
-			-- if guid and DBM.Options.DontShowTimersWithNameplates and Plater and Plater.db.profile.bossmod_support_bars_enabled and self.mod.isTrashMod then
-			-- 	DBT:CancelBar(id)--Cancel bar without stop callback
-			-- 	nameplateAborted = true
-			-- end
 		end
 		--We still want to store timer references in started timers even if we didn't actually start them, so they can be tracked and stoped accordingly
 		if not tContains(self.startedTimers, id) then--Make sure timer doesn't exist already before adding it
@@ -10871,13 +9532,12 @@ do
 		if not self.keep then--Don't ever remove startedTimers on a schedule, if it's a keep timer
 			self.mod:Schedule(timer, removeEntry, self.startedTimers, id)
 		end
-		if bar then --if bar and not nameplateAborted then
+		if bar then
 			return bar
 		else
 			return false, "disabled"
 		end
 	end
-
 	timerPrototype.Show = timerPrototype.Start
 
 	--A way to set the fade to yes or no, overriding hardcoded value in NewTimer object with temporary one
@@ -10885,31 +9545,31 @@ do
 	function timerPrototype:SetFade(fadeOn, ...)
 		--Done this way so SetFade can be used with :Start without needless performance cost (ie, ApplyStyle won't run unless it needs to)
 		if fadeOn and not self.fade then
-			self.fade = true --set timer object metatable, which will make sure next bar started uses fade
+			self.fade = true--set timer object metatable, which will make sure next bar started uses fade
 			--Find and Update an existing bar that's already started
-			local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+			local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 			local bar = DBT:GetBar(id)
 			if bar and not bar.fade then
-				fireEvent("DBM_TimerFadeUpdate", id, self.spellId, self.mod.id, true, self.name) --Timer ID, spellId, modId, true/nil, spellName (new callback only needed if we update an existing timers fade, self.fade is passed in timer start object for new timers)
-				bar.fade = true                                                      --Set bar object metatable, which is copied from timer metatable at bar start only
+				fireEvent("DBM_TimerFadeUpdate", id, self.spellId, self.mod.id, true, self.name)--Timer ID, spellId, modId, true/nil, spellName (new callback only needed if we update an existing timers fade, self.fade is passed in timer start object for new timers)
+				bar.fade = true--Set bar object metatable, which is copied from timer metatable at bar start only
 				bar:ApplyStyle()
-				DBM:Unschedule(playCountSound, id)                                   --Don't even need to check option, it's faster cpu wise to just unschedule countdown either way
+				DBM:Unschedule(playCountSound, id)--Don't even need to check option, it's faster cpu wise to just unschedule countdown either way
 			end
 		elseif not fadeOn and self.fade then
-			self.fade = nil --set timer object metatable, which will make sure next bar started does NOT use fade
+			self.fade = nil--set timer object metatable, which will make sure next bar started does NOT use fade
 			--Find and Update an existing bar that's already started
-			local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+			local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 			local bar = DBT:GetBar(id)
 			if bar and bar.fade then
-				fireEvent("DBM_TimerFadeUpdate", id, self.spellId, self.mod.id, nil, self.name) --Timer ID, spellId, modId, true/nil, spellName (new callback only needed if we update an existing timers fade, self.fade is passed in timer start object for new timers)
-				bar.fade = nil                                                      --Set bar object metatable, which is copied from timer metatable at bar start only
+				fireEvent("DBM_TimerFadeUpdate", id, self.spellId, self.mod.id, nil, self.name)--Timer ID, spellId, modId, true/nil, spellName (new callback only needed if we update an existing timers fade, self.fade is passed in timer start object for new timers)
+				bar.fade = nil--Set bar object metatable, which is copied from timer metatable at bar start only
 				bar:ApplyStyle()
 				if self.option then
 					local countVoice = self.mod.Options[self.option .. "CVoice"] or 0
-					if (type(countVoice) == "string" or countVoice > 0) then --Unfading bar, start countdown
+					if (type(countVoice) == "string" or countVoice > 0) then--Unfading bar, start countdown
 						DBM:Unschedule(playCountSound, id)
-						playCountdown(id, bar.timer, countVoice, bar.countdownMax) --timerId, timer, voice, count
-						DBM:Debug("Re-enabling a countdown on bar ID: " .. id .. " after a SetFade disable call")
+						playCountdown(id, bar.timer, countVoice, bar.countdownMax, self.requiresCombat)--timerId, timer, voice, count
+						DBM:Debug("Re-enabling a countdown on bar ID: "..id.." after a SetFade disable call")
 					end
 				end
 			end
@@ -10920,12 +9580,12 @@ do
 	--Use this if you only want to alter an already STARTED temporarily
 	--As such it also only needs fadeOn. fadeoff isn't needed since this temp alter never affects newly started bars
 	function timerPrototype:SetSTFade(fadeOn, ...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		if bar then
 			if fadeOn and not bar.fade then
-				fireEvent("DBM_TimerFadeUpdate", id, self.spellId, self.mod.id, true, self.name) --Timer ID, spellId, modId, true/nil, spellName (new callback only needed if we update an existing timers fade, self.fade is passed in timer start object for new timers)
-				bar.fade = true                                                      --Set bar object metatable, which is copied from timer metatable at bar start only
+				fireEvent("DBM_TimerFadeUpdate", id, self.spellId, self.mod.id, true, self.name)--Timer ID, spellId, modId, true/nil, spellName (new callback only needed if we update an existing timers fade, self.fade is passed in timer start object for new timers)
+				bar.fade = true--Set bar object metatable, which is copied from timer metatable at bar start only
 				bar:ApplyStyle()
 				DBM:Unschedule(playCountSound, id)
 			elseif not fadeOn and bar.fade then
@@ -10934,10 +9594,10 @@ do
 				bar:ApplyStyle()
 				if self.option then
 					local countVoice = self.mod.Options[self.option .. "CVoice"] or 0
-					if (type(countVoice) == "string" or countVoice > 0) then --Unfading bar, start countdown
+					if (type(countVoice) == "string" or countVoice > 0) then--Unfading bar, start countdown
 						DBM:Unschedule(playCountSound, id)
-						playCountdown(id, bar.timer, countVoice, bar.countdownMax) --timerId, timer, voice, count
-						DBM:Debug("Re-enabling a countdown on bar ID: " .. id .. " after a SetSTFade disable call")
+						playCountdown(id, bar.timer, countVoice, bar.countdownMax, self.requiresCombat)--timerId, timer, voice, count
+						DBM:Debug("Re-enabling a countdown on bar ID: "..id.." after a SetSTFade disable call")
 					end
 				end
 			end
@@ -10945,11 +9605,11 @@ do
 	end
 
 	function timerPrototype:SetSTKeep(keepOn, ...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		if bar then
 			if keepOn and not bar.keep then
-				bar.keep = true --Set bar object metatable, which is copied from timer metatable at bar start only
+				bar.keep = true--Set bar object metatable, which is copied from timer metatable at bar start only
 				bar:ApplyStyle()
 			elseif not keepOn and bar.keep then
 				fireEvent("DBM_TimerFadeUpdate", id, self.spellId, self.mod.id, nil)
@@ -10963,7 +9623,6 @@ do
 		DBMScheduler:Unschedule(self.Start, self.mod, self, ...)
 		DBMScheduler:Schedule(delay or 0.5, self.Start, self.mod, self, ...)
 	end
-
 	timerPrototype.DelayedShow = timerPrototype.DelayedStart
 
 	function timerPrototype:Schedule(t, ...)
@@ -10976,70 +9635,84 @@ do
 
 	--TODO, figure out why this function doesn't properly stop count timers when calling stop without count on count timers
 	function timerPrototype:Stop(...)
-		fireEvent("DBM_Announce", message, self.icon, self.type, self.spellId, self.mod.id, false)
 		if select("#", ...) == 0 then
 			for i = #self.startedTimers, 1, -1 do
 				fireEvent("DBM_TimerStop", self.startedTimers[i])
 				DBT:CancelBar(self.startedTimers[i])
-				DBM:Unschedule(playCountSound, self.startedTimers[i]) --Unschedule countdown by timerId
+				DBM:Unschedule(playCountSound, self.startedTimers[i])--Unschedule countdown by timerId
+				DBM:Unschedule(removeEntry, self.startedTimers, self.startedTimers[i])
 				tremove(self.startedTimers, i)
 			end
 		else
-			local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+			local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 			for i = #self.startedTimers, 1, -1 do
 				if self.startedTimers[i] == id then
 					local guid
 					for j = 1, select("#", ...) do
 						local v = select(j, ...)
-						if DBM:IsNonPlayableGUID(v) then --Then scan them for a mob guid
-							guid = v   --If found, guid will be passed in DBM_TimerStart callback
+						if DBM:IsNonPlayableGUID(v) then--Then scan them for a mob guid
+							guid = v--If found, guid will be passed in DBM_TimerStart callback
 						end
 					end
 					fireEvent("DBM_TimerStop", id, guid)
 					DBT:CancelBar(id)
-					DBM:Unschedule(playCountSound, id) --Unschedule countdown by timerId
+					DBM:Unschedule(playCountSound, id)--Unschedule countdown by timerId
+					DBM:Unschedule(removeEntry, self.startedTimers, self.startedTimers[i])
 					tremove(self.startedTimers, i)
 				end
 			end
 		end
-		if self.type == "ai" then --A learning timer
+		if self.type == "ai" then--A learning timer
 			if not DBM.Options.AITimer then return end
 			self.lastCast = nil
 			for i = 1, 4 do
 				--Check for any phase timers that are strings and never got a chance to become AI timers, then wipe them
-				if self["phase" .. i .. "CastTimer"] and type(self["phase" .. i .. "CastTimer"]) == "string" then
-					self["phase" .. i .. "CastTimer"] = nil
-					DBM:Debug("Wiping incomplete new timer of stage " .. i, 2)
+				if self["phase"..i.."CastTimer"] and type(self["phase"..i.."CastTimer"]) == "string" then
+					self["phase"..i.."CastTimer"] = nil
+					DBM:Debug("Wiping incomplete new timer of stage "..i, 2)
 				end
 			end
 		end
 	end
 
+	--In past boss mods have always had to manually call Stop just to restart a timer, to avoid triggering false debug messages
+	--This function should simplify boss mod creation by allowing you to "Restart" a timer with one call in mod instead of 2
+	function timerPrototype:Restart(timer, ...)
+		if self.type and (self.type == "cdcount" or self.type == "nextcount") and not self.allowdouble then
+			self:Stop()--Cleanup any count timers left over on a restart
+		else
+			self:Stop(...)
+		end
+		self:Unschedule(...)--Also unschedules not yet started timers that used timer:Schedule()
+		self:Start(timer, ...)
+	end
+	timerPrototype.Reboot = timerPrototype.Restart
+
 	function timerPrototype:Cancel(...)
 		self:Stop(...)
-		self:Unschedule(...)
+		self:Unschedule(...)--Also unschedules not yet started timers that used timer:Schedule()
 	end
 
 	function timerPrototype:GetTime(...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		return bar and (bar.totalTime - bar.timer) or 0, (bar and bar.totalTime) or 0
 	end
 
 	function timerPrototype:GetRemaining(...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		return bar and bar.timer or 0
 	end
 
 	function timerPrototype:Time(...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		return bar and bar.totalTime or 0
 	end
 
 	function timerPrototype:IsStarted(...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		return bar and true
 	end
@@ -11049,22 +9722,40 @@ do
 	end
 
 	function timerPrototype:Update(elapsed, totalTime, ...)
-		if DBM.Options.DontShowBossTimers then return end
-		if self:GetTime(...) == 0 then
-			self:Start(totalTime, ...)
-		end
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		if DBM.Options.DontShowBossTimers and not self.mod.isTrashMod then return end
+		if DBM.Options.DontShowTrashTimers and self.mod.isTrashMod then return end
+		local maximum, minTimer = parseTimer(totalTime)
+		if not maximum or type(elapsed) ~= "number" then return false end
+		local correctedTimer = DBT.Options.VarianceEnabled and maximum or minTimer or maximum
+		if correctedTimer <= 0 then return false end
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
-		fireEvent("DBM_TimerUpdate", id, elapsed, totalTime)
-		if bar and self.option then
-			local countVoice = self.mod.Options[self.option .. "CVoice"] or 0
-			if (type(countVoice) == "string" or countVoice > 0) then
-				DBM:Unschedule(playCountSound, id)
-				if not bar.fade then --Don't start countdown voice if it's faded bar
-					local newRemaining = totalTime - elapsed
-					if newRemaining > 2 then
-						playCountdown(id, newRemaining, countVoice, bar.countdownMax) --timerId, timer, voice, count
-						DBM:Debug("Updating a countdown after a timer Update call for timer ID:" .. id)
+		if not bar and not tContains(self.startedTimers, id) then
+			local _, reason = self:Start(totalTime, ...)
+			if reason == "error" or reason == "expired" then return false end
+			bar = DBT:GetBar(id)
+		end
+		fireEvent("DBM_TimerUpdate", id, elapsed, correctedTimer)
+		if bar then
+			local newRemaining = correctedTimer - elapsed
+			local newMinRemaining = (minTimer or correctedTimer) - elapsed
+			self.mod:Unschedule(removeEntry, self.startedTimers, id)
+			if not bar.keep then
+				if newRemaining > 0 then
+					self.mod:Schedule(newRemaining, removeEntry, self.startedTimers, id)
+				else
+					removeEntry(self.startedTimers, id)
+				end
+			end
+			if self.option then
+				local countVoice = self.mod.Options[self.option .. "CVoice"] or 0
+				if (type(countVoice) == "string" or countVoice > 0) then
+					DBM:Unschedule(playCountSound, id)
+					if not bar.fade then--Don't start countdown voice if it's faded bar
+						if newMinRemaining > 2 then
+							playCountdown(id, newMinRemaining, countVoice, bar.countdownMax, self.requiresCombat)--timerId, timer, voice, count
+							DBM:Debug("Updating a countdown after a timer Update call for timer ID:"..id)
+						end
 					end
 				end
 			end
@@ -11072,63 +9763,81 @@ do
 		return DBT:UpdateBar(id, elapsed, totalTime)
 	end
 
+	function timerPrototype:DelayUntilCastEnds(duration, ...)
+		local elapsed, total = self:GetTime(...)
+		if total > elapsed and total - elapsed < duration then
+			self:Update(elapsed, elapsed + duration, ...)
+		end
+	end
+
 	function timerPrototype:AddTime(extendAmount, ...)
-		if DBM.Options.DontShowBossTimers then return end
+		if DBM.Options.DontShowBossTimers and not self.mod.isTrashMod then return end
+		if DBM.Options.DontShowTrashTimers and self.mod.isTrashMod then return end
 		if self:GetTime(...) == 0 then
 			return self:Start(extendAmount, ...)
 		else
-			local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+			local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 			local bar = DBT:GetBar(id)
 			if bar then
 				local elapsed, total = (bar.totalTime - bar.timer), bar.totalTime
 				if elapsed and total then
+					local newRemaining = (total + extendAmount) - elapsed
+					self.mod:Unschedule(removeEntry, self.startedTimers, id)
+					if not bar.keep then
+					--Correct table for tracked timer objects for adjusted time, or else timers may get stuck if stop is called on them
+						self.mod:Schedule(newRemaining, removeEntry, self.startedTimers, id)
+					end
 					if self.option then
 						local countVoice = self.mod.Options[self.option .. "CVoice"] or 0
 						if (type(countVoice) == "string" or countVoice > 0) then
 							DBM:Unschedule(playCountSound, id)
-							if not bar.fade then                      --Don't start countdown voice if it's faded bar
-								local newRemaining = (total + extendAmount) - elapsed
-								playCountdown(id, newRemaining, countVoice, bar.countdownMax) --timerId, timer, voice, count
-								DBM:Debug("Updating a countdown after a timer AddTime call for timer ID:" .. id)
+							if not bar.fade then--Don't start countdown voice if it's faded bar
+								playCountdown(id, newRemaining, countVoice, bar.countdownMax, self.requiresCombat)--timerId, timer, voice, count
+								DBM:Debug("Updating a countdown after a timer AddTime call for timer ID:"..id)
 							end
 						end
 					end
-					fireEvent("DBM_TimerUpdate", id, elapsed, total + extendAmount)
-					return DBT:UpdateBar(id, elapsed, total + extendAmount)
+					fireEvent("DBM_TimerUpdate", id, elapsed, total+extendAmount)
+					return DBT:UpdateBar(id, elapsed, total+extendAmount)
 				end
 			end
 		end
 	end
 
 	function timerPrototype:RemoveTime(reduceAmount, ...)
-		if DBM.Options.DontShowBossTimers then return end
+		if DBM.Options.DontShowBossTimers and not self.mod.isTrashMod then return end
+		if DBM.Options.DontShowTrashTimers and self.mod.isTrashMod then return end
 		if self:GetTime(...) == 0 then
-			return --Do nothing
+			return--Do nothing
 		else
-			local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+			local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 			local bar = DBT:GetBar(id)
 			if bar then
+				self.mod:Unschedule(removeEntry, self.startedTimers, id)--Needs to be unscheduled here, or the entry might just get left in table until original expire time, if new expire time is less than 0
+				DBM:Unschedule(playCountSound, id)--Needs to be unscheduled here,or countdown might not be canceled if removing time made it cease to have a > 0 value
 				local elapsed, total = (bar.totalTime - bar.timer), bar.totalTime
 				if elapsed and total then
-					local newRemaining = (total - reduceAmount) - elapsed
+					local newRemaining = (total-reduceAmount) - elapsed
 					if newRemaining > 0 then
+						--Correct table for tracked timer objects for adjusted time, or else timers may get stuck if stop is called on them
+						if not bar.keep then
+							self.mod:Schedule(newRemaining, removeEntry, self.startedTimers, id)
+						end
 						if self.option and newRemaining > 2 then
 							local countVoice = self.mod.Options[self.option .. "CVoice"] or 0
 							if (type(countVoice) == "string" or countVoice > 0) then
-								DBM:Unschedule(playCountSound, id)
-								if not bar.fade then                    --Don't start countdown voice if it's faded bar
+								if not bar.fade then--Don't start countdown voice if it's faded bar
 									if newRemaining > 2 then
-										playCountdown(id, newRemaining, countVoice, bar.countdownMax) --timerId, timer, voice, count
-										DBM:Debug("Updating a countdown after a timer RemoveTime call for timer ID:" ..
-											id)
+										playCountdown(id, newRemaining, countVoice, bar.countdownMax, self.requiresCombat)--timerId, timer, voice, count
+										DBM:Debug("Updating a countdown after a timer RemoveTime call for timer ID:"..id)
 									end
 								end
 							end
 						end
-						fireEvent("DBM_TimerUpdate", id, elapsed, total - reduceAmount)
-						return DBT:UpdateBar(id, elapsed, total - reduceAmount)
-					else --New remaining less than 0
-						DBM:Unschedule(playCountSound, id)
+						fireEvent("DBM_TimerUpdate", id, elapsed, total-reduceAmount)
+						return DBT:UpdateBar(id, elapsed, total-reduceAmount)
+					else--New remaining less than 0
+						removeEntry(self.startedTimers, id)
 						fireEvent("DBM_TimerStop", id)
 						return DBT:CancelBar(id)
 					end
@@ -11138,9 +9847,11 @@ do
 	end
 
 	function timerPrototype:Pause(...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		if bar then
+			DBM:Unschedule(playCountSound, id)--Kill countdown on pause
+			self.mod:Unschedule(removeEntry, self.startedTimers, id)--Prevent removal from startedTimers table while bar is paused
 			fireEvent("DBM_TimerPause", id)
 			return bar:Pause()
 		end
@@ -11149,32 +9860,41 @@ do
 	function timerPrototype:Resume(...)
 		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
-		if bar then
+		if bar and bar.paused then
+			if not bar.keep then
+				self.mod:Schedule(bar.timer, removeEntry, self.startedTimers, id)
+			end
+			if self.option and not bar.fade then
+				local countVoice = self.mod.Options[self.option .. "CVoice"] or 0
+				local remaining = bar.timer - (bar.varianceDuration or 0)
+				if remaining > 0 and (type(countVoice) == "string" or countVoice > 0) then
+					playCountdown(id, remaining, countVoice, bar.countdownMax, self.requiresCombat)
+				end
+			end
 			fireEvent("DBM_TimerResume", id)
 			return bar:Resume()
 		end
 	end
 
 	function timerPrototype:UpdateIcon(icon, ...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		if bar then
-			return bar:SetIcon((type(icon) == "number" and (icon <= 8 and (iconFolder .. icon) or select(3, GetSpellInfo(icon))))
-				or icon or "Interface\\Icons\\Spell_Nature_WispSplode")
+			return bar:SetIcon((type(icon) == "number" and ( icon <=8 and (iconFolder .. icon) or select(3, GetSpellInfo(icon)))) or icon or "Interface\\Icons\\Spell_Nature_WispSplode")
 		end
 	end
 
 	function timerPrototype:UpdateInline(newInline, ...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		if bar then
-			local ttext = _G[bar.frame:GetName() .. "BarName"]:GetText() or ""
+			local ttext = _G[bar.frame:GetName().."BarName"]:GetText() or ""
 			return bar:SetText(ttext, newInline or self.inlineIcon)
 		end
 	end
 
 	function timerPrototype:UpdateName(name, ...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		if bar then
 			return bar:SetText(name, self.inlineIcon)
@@ -11182,7 +9902,7 @@ do
 	end
 
 	function timerPrototype:SetColor(c, ...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		if bar then
 			return bar:SetColor(c)
@@ -11190,7 +9910,7 @@ do
 	end
 
 	function timerPrototype:DisableEnlarge(...)
-		local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
+		local id = self.id..pformat((("\t%s"):rep(select("#", ...))), ...)
 		local bar = DBT:GetBar(id)
 		if bar then
 			bar.small = true
@@ -11205,27 +9925,40 @@ do
 	end
 
 	--If a new countdown default is added to a NewTimer object, change optionName of timer to reset a new default
-	function bossModPrototype:NewTimer(timer, name, texture, optionDefault, optionName, colorType, inlineIcon, keep,
-									   countdown, countdownMax, r, g, b, spellId)
+	function bossModPrototype:NewTimer(timer, name, texture, optionDefault, optionName, colorType, inlineIcon, keep, countdown, countdownMax, r, g, b, spellId, requiresCombat, waCustomName, customType, isPriority)
 		if r and type(r) == "string" then
 			DBM:Debug("|cffff0000r probably has inline icon in it and needs to be fixed for |r" .. name .. r)
-			r = nil --Fix it for users
+			r = nil--Fix it for users
 		end
 		if inlineIcon and type(inlineIcon) == "number" then
-			DBM:Debug("|cffff0000spellID texture path or colorType is in inlineIcon field and needs to be fixed for |r" ..
-				name .. inlineIcon)
-			inlineIcon = nil --Fix it for users
+			DBM:Debug("|cffff0000spellID texture path or colorType is in inlineIcon field and needs to be fixed for |r" .. name .. inlineIcon)
+			inlineIcon = nil--Fix it for users
 		end
-		local icon = type(texture) == "number" and
-			(texture <= 8 and (iconFolder .. texture) or select(3, GetSpellInfo(texture))) or texture or
-			"Interface\\Icons\\Spell_Nature_WispSplode"
+		local hasVariance, timerStringWithVariance, minTimer, varianceDuration
+		if type(timer) == "string" then
+			timerStringWithVariance = timer
+			timer, minTimer, varianceDuration = parseTimer(timer)
+			if not timer then error("Invalid timer interval", 2) end
+			hasVariance = true
+		end
+		local icon = type(texture) == "number" and ( texture <=8 and (iconFolder .. texture) or select(3, GetSpellInfo(texture))) or texture or "Interface\\Icons\\Spell_Nature_WispSplode"
+		local waSpecialKey, simpType
+		if customType then
+			simpType = timerTypeSimplification[customType] or customType
+			waSpecialKey = waKeyOverrides[customType]
+		end
 		local obj = setmetatable(
 			{
+				objClass = "Timer",
 				text = self.localization.timers[name],
+				type = customType or "cd",--Auto assign
+				simpType = simpType or "cd",
+				waSpecialKey = waSpecialKey,
+				spellId = spellId,--Allows Localized timer text to still have a spellId arg weak auras can latch onto
 				timer = timer,
 				id = name,
 				icon = icon,
-				colorType = colorType,
+				colorType = colorType or 0,
 				inlineIcon = inlineIcon,
 				keep = keep,
 				countdown = countdown,
@@ -11233,12 +9966,19 @@ do
 				r = r,
 				g = g,
 				b = b,
+				requiresCombat = requiresCombat,
+				hasVariance = hasVariance,
+				minTimer = minTimer,
+				timerStringWithVariance = timerStringWithVariance,
+				varianceDuration = varianceDuration,
 				startedTimers = {},
 				mod = self,
+				startLarge = nil,
+				isPriority = isPriority,
 			},
 			mt
 		)
-		obj:AddOption(optionDefault, optionName, colorType, countdown, spellId)
+		obj:AddOption(optionDefault, optionName, colorType, countdown, spellId, nil, waCustomName)
 		tinsert(self.timers, obj)
 		return obj
 	end
@@ -11246,14 +9986,13 @@ do
 	-- new constructor for the new auto-localized timer types
 	-- note that the function might look unclear because it needs to handle different timer types, especially achievement timers need special treatment
 	-- If a new countdown is added to an existing timer that didn't have one before, use optionName (number) to force timer to reset defaults by assigning it a new variable
-	local function newTimer(self, timerType, timer, spellId, timerText, optionDefault, optionName, colorType, texture,
-							inlineIcon, keep, countdown, countdownMax, r, g, b)
+	local function newTimer(self, timerType, timer, spellId, timerText, optionDefault, optionName, colorType, texture, inlineIcon, keep, countdown, countdownMax, r, g, b, requiresCombat, isPriority)
 		if type(timer) == "string" and timer:match("OptionVersion") then
-			DBM:Debug("|cffff0000OptionVersion hack depricated, remove it from: |r" .. spellId)
+			DBM:Debug("|cffff0000OptionVersion hack depricated, remove it from: |r"..spellId)
 			return
 		end
 		if type(colorType) == "number" and colorType > 7 then
-			DBM:Debug("|cffff0000texture is in the colorType arg for: |r" .. spellId)
+			DBM:Debug("|cffff0000texture is in the colorType arg for: |r"..spellId)
 		end
 		--Use option optionName for optionVersion as well, no reason to split.
 		--This ensures that remaining arg positions match for auto generated and regular NewTimer
@@ -11262,41 +10001,42 @@ do
 			optionVersion = optionName
 			optionName = nil
 		end
-		local allowdouble
-		if type(timer) == "string" and timer:match("d%d+") then
-			allowdouble = true
-			timer = tonumber(string.sub(timer, 2))
+		local allowdouble, hasVariance, timerStringWithVariance, minTimer, varianceDuration, timerStringVarianceGUI
+		if type(timer) == "string" then
+			if timer:sub(1, 1) == "d" then
+				allowdouble = true
+				timer = timer:sub(2)
+			end
+			if allowdouble and timer:match("^%d+%.?%d*$") then
+				timer = tonumber(timer)
+			else
+				timerStringWithVariance = timer
+				timer, minTimer, varianceDuration = parseTimer(timer)
+				if not timer then error("Invalid timer, expected d20, v20-25 or dv20-25", 2) end
+				hasVariance = true
+				timerStringVarianceGUI = ("%s-%s"):format(minTimer, timer)
+			end
 		end
 		local spellName, icon
 		local unparsedId = spellId
-		-- if timerType == "achievement" then
-		-- 	spellName = select(2, GetAchievementInfo(spellId))
-		-- 	icon = type(texture) == "number" and select(10, GetAchievementInfo(texture)) or texture or
-		-- 		spellId and select(10, GetAchievementInfo(spellId))
-		-- elseif timerType == "cdspecial" or timerType == "nextspecial" or timerType == "stage" then
-		if timerType == "cdspecial" or timerType == "nextspecial" or timerType == "stage" then
-			icon = type(texture) == "number" and select(3, GetSpellInfo(texture)) or texture or
-				(type(spellId) == "number" and select(3, GetSpellInfo(spellId))) or
-				"Interface\\Icons\\Spell_Nature_WispSplode"
-			if timerType == "stage" then
+		if timerType == "achievement" then
+			spellName = select(2, GetAchievementInfo(spellId))
+			icon = type(texture) == "number" and select(10, GetAchievementInfo(texture)) or texture or spellId and select(10, GetAchievementInfo(spellId))
+		elseif timerType == "cdspecial" or timerType == "nextspecial" or timerType == "stage" or timerType == "stagecount" or timerType == "stagecountcycle" or timerType == "stagecontext" or timerType == "stagecontextcount" or timerType == "intermission" or timerType == "intermissioncount" then
+			icon = type(texture) == "number" and select(3, GetSpellInfo(texture)) or texture or (type(spellId) == "number" and select(3, GetSpellInfo(spellId))) or "Interface\\Icons\\Spell_Nature_WispSplode"
+			if timerType == "stage" or timerType == "stagecount" or timerType == "stagecountcycle" or timerType == "stagecontext" or timerType == "stagecontextcount" or timerType == "intermission" or timerType == "intermissioncount" then
 				colorType = 6
 			end
 		elseif timerType == "roleplay" then
-			icon = type(texture) == "number" and select(3, GetSpellInfo(texture)) or texture or
-				(type(spellId) == "number" and select(3, GetSpellInfo(spellId))) or
-				"Interface\\Icons\\SPELL_HOLY_BORROWEDTIME"
+			icon = type(texture) == "number" and select(3, GetSpellInfo(texture)) or texture or (type(spellId) == "number" and select(3, GetSpellInfo(spellId))) or "Interface\\Icons\\SPELL_HOLY_BORROWEDTIME"
 			colorType = 6
 		elseif timerType == "adds" or timerType == "addscustom" then
-			icon = type(texture) == "number" and select(3, GetSpellInfo(texture)) or texture or
-				(type(spellId) == "number" and select(3, GetSpellInfo(spellId))) or
-				"Interface\\Icons\\Spell_Nature_WispSplode"
+			icon = type(texture) == "number" and select(3, GetSpellInfo(texture)) or texture or (type(spellId) == "number" and select(3, GetSpellInfo(spellId))) or "Interface\\Icons\\Spell_Nature_WispSplode"
 			colorType = 1
 		else
 			spellName = DBM:GetSpellInfo(spellId or 0)
 			if spellName then
-				icon = type(texture) == "number" and
-					(texture <= 8 and (iconFolder .. texture) or select(3, GetSpellInfo(texture)))
-					or texture or spellId and select(3, GetSpellInfo(spellId))
+				icon = type(texture) == "number" and ( texture <=8 and (iconFolder .. texture) or select(3, GetSpellInfo(texture))) or texture or spellId and select(3, GetSpellInfo(spellId))
 			else
 				icon = nil
 			end
@@ -11307,19 +10047,23 @@ do
 			--If timertext is a number, accept it as a secondary auto translate spellid
 			if DBM.Options.ShortTimerText and type(timerText) == "number" then
 				timerTextValue = timerText
-				spellName = DBM:GetSpellInfo(timerText or 0) --Override Cached spell Name
+				spellName = DBM:GetSpellInfo(timerText or 0)--Override Cached spell Name
 			else
-				timerTextValue = self.localization.timers[timerText] or
-					timerText --Check timers table first, otherwise accept it as literal timer text
+				timerTextValue = self.localization.timers[timerText] or timerText--Check timers table first, otherwise accept it as literal timer text
 			end
 		end
 		local id = "Timer" .. (spellId or 0) .. timerType .. (optionVersion or "")
+		local simpType = timerTypeSimplification[timerType] or timerType
+		local waSpecialKey = waKeyOverrides[timerType]
 		local obj = setmetatable(
 			{
+				objClass = "Timer",
 				text = timerTextValue,
 				type = timerType,
+				simpType = simpType,
+				waSpecialKey = waSpecialKey,--Not same as simpType, this overrides option key
 				spellId = spellId,
-				name = spellName, --If name gets stored as nil, it'll be corrected later in Timer start, if spell name returns in a later attempt
+				name = spellName,--If name gets stored as nil, it'll be corrected later in Timer start, if spell name returns in a later attempt
 				timer = timer,
 				id = id,
 				icon = icon,
@@ -11331,7 +10075,13 @@ do
 				r = r,
 				g = g,
 				b = b,
+				requiresCombat = requiresCombat,
+				isPriority = isPriority or false,
 				allowdouble = allowdouble,
+				hasVariance = hasVariance,
+				minTimer = minTimer,
+				timerStringWithVariance = timerStringWithVariance,
+				varianceDuration = varianceDuration,
 				startedTimers = {},
 				mod = self,
 			},
@@ -11340,23 +10090,22 @@ do
 		obj:AddOption(optionDefault, optionName, colorType, countdown, spellId, timerType)
 		tinsert(self.timers, obj)
 		-- todo: move the string creation to the GUI with SetFormattedString...
-		--//TODO Разобратся с ачивами
 		if timerType == "achievement" then
-			self.localization.options[id] = L.AUTO_TIMER_OPTIONS[timerType]:format(
-				GetAchievementLink(spellId):gsub("%[(.+)%]",
-					"%1"), timer)
-		elseif timerType == "cdspecial" or timerType == "nextspecial" or timerType == "stage" or timerType == "roleplay" then --Timers without spellid, generic
-			self.localization.options[id] = L.AUTO_TIMER_OPTIONS[timerType]:format(timer)                               --Using more than 1 stage timer or more than 1 special timer will break this, fortunately you should NEVER use more than 1 of either in a mod
+			self.localization.options[id] = L.AUTO_TIMER_OPTIONS[timerType]:format(GetAchievementLink(spellId):gsub("%[(.+)%]", "%1"), timer)
+		elseif timerType == "cdspecial" or timerType == "cdcombo" or timerType == "nextspecial" or timerType == "nextcombo" or timerType == "stage" or timerType == "stagecount" or timerType == "stagecountcycle" or timerType == "intermission" or timerType == "intermissioncount" or timerType == "adds" or timerType == "addscustom" or timerType == "roleplay" or timerType == "combat" then--Timers without spellid, generic (do not add stagecontext here, it has spellname parsing)
+			self.localization.options[id] = L.AUTO_TIMER_OPTIONS[timerType]:format(timerStringVarianceGUI or timer)--Using more than 1 stage timer or more than 1 special timer will break this, fortunately you should NEVER use more than 1 of either in a mod
 		else
-			self.localization.options[id] = L.AUTO_TIMER_OPTIONS[timerType]:format(unparsedId, timer)
+			self.localization.options[id] = L.AUTO_TIMER_OPTIONS[timerType]:format(unparsedId, timerStringVarianceGUI or timer)
 		end
 		return obj
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewTargetTimer(...)
 		return newTimer(self, "target", ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewTargetCountTimer(...)
 		return newTimer(self, "targetcount", ...)
 	end
@@ -11367,101 +10116,156 @@ do
 	end
 
 	----Buff/Debuff on players
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewBuffFadesTimer(...)
 		return newTimer(self, "fades", ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewCastTimer(timer, ...)
 		if tonumber(timer) and timer > 1000 then -- hehe :) best hack in DBM. This makes the first argument optional, so we can omit it to use the cast time from the spell id ;)
 			local spellId = timer
-			timer = select(7, DBM:GetSpellInfo(spellId)) or
-				1000          -- GetSpellInfo takes YOUR spell haste into account...WTF?
-			local spellHaste = select(7, DBM:GetSpellInfo(53142)) /
-				10000         -- 53142 = Dalaran Portal, should have 10000 ms cast time
+			timer = select(7, DBM:GetSpellInfo(spellId)) or 1000 -- GetSpellInfo takes YOUR spell haste into account...WTF?
+			local spellHaste = select(7, DBM:GetSpellInfo(53142)) / 10000 -- 53142 = Dalaran Portal, should have 10000 ms cast time
 			timer = timer / spellHaste -- calculate the real cast time of the spell...
 			return self:NewCastTimer(timer / 1000, spellId, ...)
 		end
 		return newTimer(self, "cast", timer, ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewCastCountTimer(timer, ...)
 		if tonumber(timer) and timer > 1000 then -- hehe :) best hack in DBM. This makes the first argument optional, so we can omit it to use the cast time from the spell id ;)
 			local spellId = timer
-			timer = select(7, DBM:GetSpellInfo(spellId)) or
-				1000          -- GetSpellInfo takes YOUR spell haste into account...WTF?
-			local spellHaste = select(7, DBM:GetSpellInfo(53142)) /
-				10000         -- 53142 = Dalaran Portal, should have 10000 ms cast time
+			timer = select(7, DBM:GetSpellInfo(spellId)) or 1000 -- GetSpellInfo takes YOUR spell haste into account...WTF?
+			local spellHaste = select(7, DBM:GetSpellInfo(53142)) / 10000 -- 53142 = Dalaran Portal, should have 10000 ms cast time
 			timer = timer / spellHaste -- calculate the real cast time of the spell...
 			return self:NewCastTimer(timer / 1000, spellId, ...)
 		end
 		return newTimer(self, "castcount", timer, ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewCastSourceTimer(timer, ...)
 		if tonumber(timer) and timer > 1000 then -- hehe :) best hack in DBM. This makes the first argument optional, so we can omit it to use the cast time from the spell id ;)
 			local spellId = timer
-			timer = select(7, DBM:GetSpellInfo(spellId)) or
-				1000          -- GetSpellInfo takes YOUR spell haste into account...WTF?
-			local spellHaste = select(7, DBM:GetSpellInfo(53142)) /
-				10000         -- 53142 = Dalaran Portal, should have 10000 ms cast time
+			timer = select(7, DBM:GetSpellInfo(spellId)) or 1000 -- GetSpellInfo takes YOUR spell haste into account...WTF?
+			local spellHaste = select(7, DBM:GetSpellInfo(53142)) / 10000 -- 53142 = Dalaran Portal, should have 10000 ms cast time
 			timer = timer / spellHaste -- calculate the real cast time of the spell...
 			return self:NewCastSourceTimer(timer / 1000, spellId, ...)
 		end
 		return newTimer(self, "castsource", timer, ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewCDTimer(...)
 		return newTimer(self, "cd", ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewCDCountTimer(...)
 		return newTimer(self, "cdcount", ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewCDSourceTimer(...)
 		return newTimer(self, "cdsource", ...)
 	end
 
-	function bossModPrototype:NewNextTimer(...)
-		return newTimer(self, "next", ...)
-	end
-
-	function bossModPrototype:NewNextCountTimer(...)
-		return newTimer(self, "nextcount", ...)
-	end
-
-	function bossModPrototype:NewNextSourceTimer(...)
-		return newTimer(self, "nextsource", ...)
-	end
-
-	function bossModPrototype:NewAchievementTimer(...)
-		return newTimer(self, "achievement", ...)
-	end
-
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewCDSpecialTimer(...)
 		return newTimer(self, "cdspecial", ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewNextTimer(...)
+		return newTimer(self, "next", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewNextCountTimer(...)
+		return newTimer(self, "nextcount", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewNextSourceTimer(...)
+		return newTimer(self, "nextsource", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewNextSpecialTimer(...)
 		return newTimer(self, "nextspecial", ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewVarTimer(...)
+		return newTimer(self, "var", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewVarCountTimer(...)
+		return newTimer(self, "varcount", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewVarSourceTimer(...)
+		return newTimer(self, "varsource", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewVarSpecialTimer(...)
+		return newTimer(self, "varspecial", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewVarComboTimer(...)
+		return newTimer(self, "varcombo", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewAchievementTimer(...)
+		return newTimer(self, "achievement", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewPhaseTimer(...)
 		return newTimer(self, "stage", ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewRPTimer(...)
 		return newTimer(self, "roleplay", ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewAddsTimer(...)
 		return newTimer(self, "adds", ...)
 	end
 
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewAddsCustomTimer(...)
 		return newTimer(self, "addscustom", ...)
 	end
 
+	function bossModPrototype:NewNextNPTimer(...)
+		return newTimer(self, "nextnp", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewCDNPTimer(...)
+		return newTimer(self, "cdnp", ...)
+	end
+
+	function bossModPrototype:NewCDCountNPTimer(...)
+		return newTimer(self, "cdcountnp", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
+	function bossModPrototype:NewNextCountNPTimer(...)
+		return newTimer(self, "nextcountnp", ...)
+	end
+
+	---@overload fun(self: DBMMod, timer: number|string, spellId: number|string?, timerText: number|string?, optionDefault: SpecFlags|boolean?, optionName: string|number|boolean?, colorType: number?, texture: number|string?, inlineIcon: string?, keep: boolean?, countdown: number?, countdownMax: number?, r: number?, g: number?, b: number?, requiresCombat: boolean?, isPriority: boolean?): Timer
 	function bossModPrototype:NewAITimer(...)
 		return newTimer(self, "ai", ...)
 	end
@@ -11469,23 +10273,22 @@ do
 	function bossModPrototype:GetLocalizedTimerText(timerType, spellId, Name)
 		local spellName
 		if Name then
-			spellName = Name --Pull from name stored in object
+			spellName = Name--Pull from name stored in object
 		elseif spellId then
-			DBM:Debug(
-				"|cffff0000GetLocalizedTimerText fallback, this should not happen and is a bug. this fallback should be deleted if this message is never seen after async code is live|r")
-			-- if timerType == "achievement" then
-			-- 	spellName = select(2, GetAchievementInfo(spellId))
-			-- else
-			spellName = DBM:GetSpellInfo(spellId)
-			-- end
+			DBM:Debug("|cffff0000GetLocalizedTimerText fallback, this should not happen and is a bug. this fallback should be deleted if this message is never seen after async code is live|r")
+			if timerType == "achievement" then
+				spellName = select(2, GetAchievementInfo(spellId))
+			else
+				spellName = DBM:GetSpellInfo(spellId)
+			end
 			--Name wasn't provided, but we succeeded in getting a name, generate one into object now for caching purposes
 			--This would really only happen if GetSpellInfo failed to return spell name on first attempt (which now happens in 9.0)
 			if spellName then
 				self.name = spellName
 			end
 		end
-		if L.AUTO_TIMER_TEXTS[timerType .. "short"] and DBT.Options.StripCDText then
-			return pformat(L.AUTO_TIMER_TEXTS[timerType .. "short"], spellName)
+		if L.AUTO_TIMER_TEXTS[timerType.."short"] and DBT.Options.StripCDText then
+			return pformat(L.AUTO_TIMER_TEXTS[timerType.."short"], spellName)
 		else
 			return pformat(L.AUTO_TIMER_TEXTS[timerType], spellName)
 		end
@@ -11497,11 +10300,11 @@ end
 ------------------------------
 do
 	local enragePrototype = {}
-	local mt = { __index = enragePrototype }
+	local mt = {__index = enragePrototype}
 
 	function enragePrototype:Start(timer)
 		timer = timer or self.timer or 600
-		timer = timer <= 0 and self.timer - timer or timer
+		timer = timer <= 0 and self.timer - mabs(timer) or timer
 		self.bar:SetTimer(timer)
 		self.bar:Start()
 		if self.warning1 then
@@ -11530,14 +10333,14 @@ do
 		end
 		self.bar:Stop()
 	end
-
 	enragePrototype.Stop = enragePrototype.Cancel
 
 	function bossModPrototype:NewBerserkTimer(timer, text, barText, barIcon)
 		timer = timer or 600
 		local warning1 = self:NewAnnounce(text or L.GENERIC_WARNING_BERSERK, 1, nil, "warning_berserk", false)
 		local warning2 = self:NewAnnounce(text or L.GENERIC_WARNING_BERSERK, 4, nil, "warning_berserk", false)
-		local bar = self:NewTimer(timer, barText or L.GENERIC_TIMER_BERSERK, barIcon or 28131, nil, "timer_berserk")
+		--timer, name, icon, optionDefault, optionName, colorType, inlineIcon, keep, countdown, countdownMax, r, g, b, spellId, requiresCombat, waCustomName, customType
+		local bar = self:NewTimer(timer, barText or L.GENERIC_TIMER_BERSERK, barIcon or 28131, nil, "timer_berserk", nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, "berserk")
 		local obj = setmetatable(
 			{
 				warning1 = warning1,
@@ -11554,8 +10357,7 @@ do
 	function bossModPrototype:NewCombatTimer(timer, _, barText, barIcon) -- timer, text, barText, barIcon
 		timer = timer or 10
 		--NewTimer(timer, name, texture, optionDefault, optionName, colorType, inlineIcon, keep, countdown, countdownMax, r, g, b)
-		local bar = self:NewTimer(timer, barText or L.GENERIC_TIMER_COMBAT,
-			barIcon or "Interface\\Icons\\Ability_Warrior_OffensiveStance", nil, "timer_combat", nil, nil, nil, 1, 5)
+		local bar = self:NewTimer(timer, barText or L.GENERIC_TIMER_COMBAT, barIcon or "Interface\\Icons\\Ability_Warrior_OffensiveStance", nil, "timer_combat", nil, nil, nil, 1, 5, nil, nil, nil, nil, nil, nil, "combat")
 		local obj = setmetatable(
 			{
 				bar = bar,
@@ -11573,27 +10375,27 @@ end
 ---------------
 function bossModPrototype:AddBoolOption(name, default, cat, func, extraOption, extraOptionTwo, spellId, optionType)
 	if checkDuplicateObjects[name] and name ~= "timer_berserk" and name ~= "HealthFrame" then
-		DBM:Debug("|cffff0000Option already exists for: |r" .. name)
+		DBM:Debug("|cffff0000Option already exists for: |r"..name)
 	else
 		checkDuplicateObjects[name] = true
 	end
 	cat = cat or "misc"
 	self.DefaultOptions[name] = (default == nil) or default
 	if cat == "timer" then
-		self.DefaultOptions[name .. "TColor"] = extraOption or 0
-		self.DefaultOptions[name .. "CVoice"] = extraOptionTwo or 0
+		self.DefaultOptions[name.."TColor"] = extraOption or 0
+		self.DefaultOptions[name.."CVoice"] = extraOptionTwo or 0
 	end
 	if default and type(default) == "string" then
 		default = self:GetRoleFlagValue(default)
 	end
 	self.Options[name] = (default == nil) or default
 	if cat == "timer" then
-		self.Options[name .. "TColor"] = extraOption or 0
-		self.Options[name .. "CVoice"] = extraOptionTwo or 0
+		self.Options[name.."TColor"] = extraOption or 0
+		self.Options[name.."CVoice"] = extraOptionTwo or 0
 	end
 	if spellId then
 		if optionType and optionType == "achievement" then
-			spellId = "at" .. spellId --"at" for achievement timer
+			spellId = "at"..spellId--"at" for achievement timer
 		end
 		self:GroupSpells(spellId, name)
 	end
@@ -11605,28 +10407,31 @@ function bossModPrototype:AddBoolOption(name, default, cat, func, extraOption, e
 end
 
 function bossModPrototype:AddSpecialWarningOption(name, default, defaultSound, cat, spellId, optionType)
-	if checkDuplicateObjects[name] and name ~= "timer_berserk" and name ~= "HealthFrame" then
-		DBM:Debug("|cffff0000Option already exists for: |r" .. name)
-		return
+	if checkDuplicateObjects[name] then
+		DBM:Debug("|cffff0000Option already exists for: |r"..name)
 	else
 		checkDuplicateObjects[name] = true
 	end
 	cat = cat or "misc"
 	self.DefaultOptions[name] = (default == nil) or default
-	self.DefaultOptions[name .. "SWSound"] = defaultSound or 1
-	self.DefaultOptions[name .. "SWNote"] = true
+	self.DefaultOptions[name.."SWSound"] = defaultSound or 1
+	self.DefaultOptions[name.."SWNote"] = true
 	if default and type(default) == "string" then
 		default = self:GetRoleFlagValue(default)
 	end
 	self.Options[name] = (default == nil) or default
-	self.Options[name .. "SWSound"] = defaultSound or 1
-	self.Options[name .. "SWNote"] = true
+	self.Options[name.."SWSound"] = defaultSound or 1
+	self.Options[name.."SWNote"] = true
 	if spellId then
 		self:GroupSpells(spellId, name)
 	end
 	self:SetOptionCategory(name, cat, optionType)
 end
 
+--Extended Icon Usage Notes
+--Any time extended icons is used, option must be OFF by default
+--Option must be hidden from GUI if extended icoins not enabled
+--If extended icons are disabled, then on mod load, users option is reset to default (off) to prevent their mod from still executing SetIcon functions (this is because even if it's hidden from GUI, if option was created and enabled, it'd still run)
 function bossModPrototype:AddSetIconOption(name, spellId, default, iconType, iconsUsed, conflictWarning)
 	self.DefaultOptions[name] = (default == nil) or default
 	if default and type(default) == "string" then
@@ -11639,76 +10444,54 @@ function bossModPrototype:AddSetIconOption(name, spellId, default, iconType, ico
 	self:SetOptionCategory(name, "icon")
 	--Legacy bool and nil support
 	if type(iconType) ~= "number" then
-		if iconType then --true
+		if iconType then--true
 			iconType = 5
-		else       --false/nil
+		else --false/nil
 			iconType = 0
 		end
 	end
 	if iconType == 1 then
-		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_MELEE_A:format(spellId) or
-			self.localization.options[name]
+		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_MELEE_A:format(spellId) or self.localization.options[name]
 	elseif iconType == 2 then
-		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_MELEE_R:format(spellId) or
-			self.localization.options[name]
+		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_MELEE_R:format(spellId) or self.localization.options[name]
 	elseif iconType == 3 then
-		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_RANGED_A:format(spellId) or
-			self.localization.options[name]
+		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_RANGED_A:format(spellId) or self.localization.options[name]
 	elseif iconType == 4 then
-		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_RANGED_R:format(spellId) or
-			self.localization.options[name]
+		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_RANGED_R:format(spellId) or self.localization.options[name]
 	elseif iconType == 5 then
 		--NPC/Mob setting uses icon elect feature and needs to establish latency check table
 		if not self.findFastestComputer then
 			self.findFastestComputer = {}
 		end
 		self.findFastestComputer[#self.findFastestComputer + 1] = name
-		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_NPCS:format(spellId) or
-			self.localization.options[name]
+		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_NPCS:format(spellId) or self.localization.options[name]
 	elseif iconType == 6 then
-		self.localization.options[name] = L.AUTO_ICONS_OPTION_TARGETS_ALPHA:format(spellId)
-		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_ALPHA:format(spellId) or
-			self.localization.options[name]
+		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_ALPHA:format(spellId) or self.localization.options[name]
 	elseif iconType == 7 then
-		self.localization.options[name] = L.AUTO_ICONS_OPTION_TARGETS_ROSTER:format(spellId)
-		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_ROSTER:format(spellId) or
-			self.localization.options[name]
-	else --Type 0 (Generic for targets)
-		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS:format(spellId) or
-			self.localization.options[name]
+		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_ROSTER:format(spellId) or self.localization.options[name]
+	elseif iconType == 8 then
+		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_TANK_A:format(spellId) or self.localization.options[name]
+	elseif iconType == 9 then
+		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS_TANK_R:format(spellId) or self.localization.options[name]
+	else--Type 0 (Generic for targets)
+		self.localization.options[name] = spellId and L.AUTO_ICONS_OPTION_TARGETS:format(spellId) or self.localization.options[name]
 	end
 	--A table defining used icons by number, insert icon textures to end of option
 	if iconsUsed then
-		self.localization.options[name] = self.localization.options[name] .. " ("
-		for i = 1, #iconsUsed do
+		self.localization.options[name] = self.localization.options[name].." ("
+		for i=1, #iconsUsed do
 			--Texture ID 137009 if direct calling RaidTargetingIcons stops working one day
-			if iconsUsed[i] == 1 then
-				self.localization.options[name] = self.localization.options[name] ..
-					"|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:0:16:0:16|t"
-			elseif iconsUsed[i] == 2 then
-				self.localization.options[name] = self.localization.options[name] ..
-					"|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:16:32:0:16|t"
-			elseif iconsUsed[i] == 3 then
-				self.localization.options[name] = self.localization.options[name] ..
-					"|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:32:48:0:16|t"
-			elseif iconsUsed[i] == 4 then
-				self.localization.options[name] = self.localization.options[name] ..
-					"|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:48:64:0:16|t"
-			elseif iconsUsed[i] == 5 then
-				self.localization.options[name] = self.localization.options[name] ..
-					"|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:0:16:16:32|t"
-			elseif iconsUsed[i] == 6 then
-				self.localization.options[name] = self.localization.options[name] ..
-					"|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:16:32:16:32|t"
-			elseif iconsUsed[i] == 7 then
-				self.localization.options[name] = self.localization.options[name] ..
-					"|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:32:48:16:32|t"
-			elseif iconsUsed[i] == 8 then
-				self.localization.options[name] = self.localization.options[name] ..
-					"|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:48:64:16:32|t"
+			if		iconsUsed[i] == 1 then		self.localization.options[name] = self.localization.options[name].."|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:0:16:0:16|t"
+			elseif	iconsUsed[i] == 2 then		self.localization.options[name] = self.localization.options[name].."|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:16:32:0:16|t"
+			elseif	iconsUsed[i] == 3 then		self.localization.options[name] = self.localization.options[name].."|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:32:48:0:16|t"
+			elseif	iconsUsed[i] == 4 then		self.localization.options[name] = self.localization.options[name].."|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:48:64:0:16|t"
+			elseif	iconsUsed[i] == 5 then		self.localization.options[name] = self.localization.options[name].."|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:0:16:16:32|t"
+			elseif	iconsUsed[i] == 6 then		self.localization.options[name] = self.localization.options[name].."|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:16:32:16:32|t"
+			elseif	iconsUsed[i] == 7 then		self.localization.options[name] = self.localization.options[name].."|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:32:48:16:32|t"
+			elseif	iconsUsed[i] == 8 then		self.localization.options[name] = self.localization.options[name].."|TInterface\\TargetingFrame\\UI-RaidTargetingIcons.blp:13:13:0:0:64:64:48:64:16:32|t"
 			end
 		end
-		self.localization.options[name] = self.localization.options[name] .. ")"
+		self.localization.options[name] = self.localization.options[name]..")"
 		if conflictWarning then
 			self.localization.options[name] = self.localization.options[name] .. L.AUTO_ICONS_OPTION_CONFLICT
 		end
@@ -11716,7 +10499,7 @@ function bossModPrototype:AddSetIconOption(name, spellId, default, iconType, ico
 end
 
 function bossModPrototype:AddArrowOption(name, spellId, default, isRunTo)
-	if isRunTo == true then isRunTo = 2 end --Support legacy
+	if isRunTo == true then isRunTo = 2 end--Support legacy
 	self.DefaultOptions[name] = (default == nil) or default
 	if default and type(default) == "string" then
 		default = self:GetRoleFlagValue(default)
@@ -11763,11 +10546,7 @@ function bossModPrototype:AddHudMapOption(name, spellId, default)
 	self:SetOptionCategory(name, "misc")
 end
 
-------------------------------------------
------------- NamePlates core
-------------------------------------------
-function bossModPrototype:AddNamePlateOption(name, spellId, default)
-	if not DBM:CanUseNameplateIcons() then return end
+function bossModPrototype:AddNamePlateOption(name, spellId, default, forceDBM)
 	if not spellId then
 		error("AddNamePlateOption must provide valid spellId", 2)
 	end
@@ -11778,34 +10557,30 @@ function bossModPrototype:AddNamePlateOption(name, spellId, default)
 	self.Options[name] = (default == nil) or default
 	self:GroupSpells(spellId, name)
 	self:SetOptionCategory(name, "nameplate")
-	self.localization.options[name] = L.AUTO_NAMEPLATE_OPTION_TEXT:format(spellId)
+	self.localization.options[name] = forceDBM and L.AUTO_NAMEPLATE_OPTION_TEXT_FORCED:format(spellId) or L.AUTO_NAMEPLATE_OPTION_TEXT:format(spellId)
 end
 
-------------------------------------------
------------- NamePlates core
-------------------------------------------
 function bossModPrototype:AddInfoFrameOption(spellId, default, optionVersion, optionalThreshold)
 	local oVersion = ""
 	if optionVersion then
 		oVersion = tostring(optionVersion)
 	end
-	self.DefaultOptions["InfoFrame" .. oVersion] = (default == nil) or default
+	self.DefaultOptions["InfoFrame"..oVersion] = (default == nil) or default
 	if default and type(default) == "string" then
 		default = self:GetRoleFlagValue(default)
 	end
-	self.Options["InfoFrame" .. oVersion] = (default == nil) or default
+	self.Options["InfoFrame"..oVersion] = (default == nil) or default
 	if spellId then
 		self:GroupSpells(spellId, "InfoFrame" .. oVersion)
 		if optionalThreshold then
-			self.localization.options["InfoFrame" .. oVersion] = L.AUTO_INFO_FRAME_OPTION_TEXT3:format(spellId,
-				optionalThreshold)
+			self.localization.options["InfoFrame"..oVersion] = L.AUTO_INFO_FRAME_OPTION_TEXT3:format(spellId, optionalThreshold)
 		else
-			self.localization.options["InfoFrame" .. oVersion] = L.AUTO_INFO_FRAME_OPTION_TEXT:format(spellId)
+			self.localization.options["InfoFrame"..oVersion] = L.AUTO_INFO_FRAME_OPTION_TEXT:format(spellId)
 		end
 	else
-		self.localization.options["InfoFrame" .. oVersion] = L.AUTO_INFO_FRAME_OPTION_TEXT2
+		self.localization.options["InfoFrame"..oVersion] = L.AUTO_INFO_FRAME_OPTION_TEXT2
 	end
-	self:SetOptionCategory("InfoFrame" .. oVersion, "misc")
+	self:SetOptionCategory("InfoFrame"..oVersion, "misc")
 end
 
 function bossModPrototype:AddReadyCheckOption(questId, default, maxLevel)
@@ -11832,7 +10607,7 @@ end
 
 function bossModPrototype:AddSliderOption(name, minValue, maxValue, valueStep, default, cat, func)
 	cat = cat or "misc"
-	self.DefaultOptions[name] = { type = "slider", value = default or 0 }
+	self.DefaultOptions[name] = {type = "slider", value = default or 0}
 	self.Options[name] = default or 0
 	self:SetOptionCategory(name, cat)
 	self.sliders = self.sliders or {}
@@ -11849,7 +10624,7 @@ end
 
 function bossModPrototype:AddEditboxOption(name, default, cat, width, height, func)
 	cat = cat or "misc"
-	self.DefaultOptions[name] = { type = "editbox", value = default or "" }
+	self.DefaultOptions[name] = {type = "editbox", value = default or ""}
 	self.Options[name] = default or ""
 	self:SetOptionCategory(name, cat)
 	self.editboxes = self.editboxes or {}
@@ -11879,7 +10654,7 @@ end
 -- this will be fixed as soon as it is necessary due to removed options ;-)
 function bossModPrototype:AddDropdownOption(name, options, default, cat, func, spellId)
 	cat = cat or "misc"
-	self.DefaultOptions[name] = { type = "dropdown", value = default }
+	self.DefaultOptions[name] = {type = "dropdown", value = default}
 	self.Options[name] = default
 	if spellId then
 		self:GroupSpells(spellId, name)
@@ -11913,7 +10688,7 @@ do
 				self.optionCategories[cat] = {}
 			end
 			if self.optionCategories[cat] then
-				tinsert(self.optionCategories[cat], { line = true, text = text })
+				tinsert(self.optionCategories[cat], {line = true, text = text})
 			end
 		end
 	end
@@ -11961,7 +10736,7 @@ function bossModPrototype:RemoveOption(name)
 end
 
 function bossModPrototype:GroupSpells(...)
-	local spells = { ... }
+	local spells = {...}
 	local catSpell = tostring(tremove(spells, 1))
 	if not self.groupSpells[catSpell] then
 		self.groupSpells[catSpell] = {}
@@ -11986,11 +10761,7 @@ function bossModPrototype:SetOptionCategory(name, cat, optionType)
 	for _, options in pairs(self.optionCategories) do
 		removeEntry(options, name)
 	end
-	if self.addon and not self.addon.oldOptions and DBM.Options.GroupOptionsBySpell and self.groupSpells[name] and
-		not
-		(
-			optionType == "gtfo" or optionType == "adds" or optionType == "addscustom" or optionType:find("stage") or
-			cat == "icon" and DBM.Options.GroupOptionsExcludeIcon) then
+	if self.addon and not self.addon.oldOptions and DBM.Options.GroupOptionsBySpell and self.groupSpells[name] and not (optionType == "gtfo" or optionType == "adds" or optionType == "addscount" or optionType == "addscustom" or optionType:find("stage") or cat == "icon" and DBM.Options.GroupOptionsExcludeIcon) then
 		local sSpell = self.groupSpells[name]
 		if not self.groupOptions[sSpell] then
 			self.groupOptions[sSpell] = {}
@@ -12016,7 +10787,7 @@ function bossModPrototype:RegisterCombat(cType, ...)
 		type = cType,
 		mob = self.creatureId,
 		name = self.localization.general.name or self.id,
-		msgs = (cType ~= "combat") and { ... },
+		msgs = (cType ~= "combat") and {...},
 		mod = self
 	}
 	if self.multiMobPullDetection then
@@ -12036,6 +10807,9 @@ function bossModPrototype:RegisterCombat(cType, ...)
 	end
 	if self.WBEsync then
 		info.WBEsync = self.WBEsync
+	end
+	if self.noBossDeathKill then
+		info.noBossDeathKill = self.noBossDeathKill
 	end
 	-- use pull-mobs as kill mobs by default, can be overriden by RegisterKill
 	if self.multiMobPullDetection then
@@ -12087,7 +10861,7 @@ end
 function bossModPrototype:SetCreatureID(...)
 	self.creatureId = ...
 	if select("#", ...) > 1 then
-		self.multiMobPullDetection = { ... }
+		self.multiMobPullDetection = {...}
 		if self.combatInfo then
 			self.combatInfo.multiMobPullDetection = self.multiMobPullDetection
 			self.numBoss = #self.multiMobPullDetection
@@ -12104,6 +10878,21 @@ function bossModPrototype:SetCreatureID(...)
 		local cId = ...
 		bossIds[cId] = true
 		self.numBoss = 1
+		if self.combatInfo then
+			--Called mid combat, update combatinfo mob for boss health and win detection
+			self.combatInfo.mob = self.creatureId
+		end
+	end
+end
+
+---Used to set Encounter IDs this mod will pass to ENCOUNTER_START/ENCOUNTER_END/BOSS_KILL
+function bossModPrototype:SetEncounterID(...)
+	self.encounterId = ...
+	if select("#", ...) > 1 then
+		self.multiEncounterPullDetection = {...}
+		if self.combatInfo then
+			self.combatInfo.multiEncounterPullDetection = self.multiEncounterPullDetection
+		end
 	end
 end
 
@@ -12142,8 +10931,45 @@ function bossModPrototype:EnableWBEngageSync()
 	end
 end
 
+---Used when a bosses death condition should be ignored (maybe they die repeatedly for example)
+function bossModPrototype:DisableBossDeathKill()
+	self.noBossDeathKill = true
+	if self.combatInfo then
+		self.combatInfo.noBossDeathKill = true
+	end
+end
+
+---Used when a boss is scripted in a hacky way that their creature Id changes mid fight, and we want to treat multiple IDs as a single boss
+function bossModPrototype:SetMultiIDSingleBoss()
+	self.multiIDSingleBoss = true
+end
+
+--used for knowing if a specific mod is engaged
 function bossModPrototype:IsInCombat()
 	return self.inCombat
+end
+
+--Used for knowing if any person is in any kind of combat period
+function bossModPrototype:GroupInCombat()
+	local combatFound = false
+	--Any Boss engaged
+	if DBM:IsEncounterInProgress() then
+		combatFound = true
+	end
+	--Self in Combat
+	if InCombatLockdown() or UnitAffectingCombat("player") then
+		combatFound = true
+	end
+	--Any Other group member in combat
+	if not combatFound then
+		for uId in DBM:GetGroupMembers() do
+			if UnitAffectingCombat(uId) and not UnitIsDeadOrGhost(uId) then
+				combatFound = true
+				break
+			end
+		end
+	end
+	return combatFound
 end
 
 function bossModPrototype:IsAlive()
@@ -12163,7 +10989,7 @@ function bossModPrototype:SetWipeTime(t)
 end
 
 -- fix for LFR ToES Tsulong combat detection bug after killed.
-function bossModPrototype:SetReCombatTime(t, t2) --T1, after kill. T2 after wipe
+function bossModPrototype:SetReCombatTime(t, t2)--T1, after kill. T2 after wipe
 	self.reCombatTime = t
 	self.reCombatTime2 = t2
 end
@@ -12175,10 +11001,10 @@ end
 function bossModPrototype:GetBossHPString(cId)
 	local idType = (GetNumRaidMembers() == 0 and "party") or "raid"
 	for i = 0, mmax(GetNumRaidMembers(), GetNumPartyMembers()) do
-		local unitId = ((i == 0) and "target") or idType .. i .. "target"
+		local unitId = ((i == 0) and "target") or idType..i.."target"
 		local guid = UnitGUID(unitId)
-		if guid and tonumber(guid:sub(9, 12), 16) == cId then
-			return floor(UnitHealth(unitId) / UnitHealthMax(unitId) * 100) .. "%"
+		if guid and DBM:GetCIDFromGUID(guid) == cId then
+			return floor(UnitHealth(unitId)/UnitHealthMax(unitId) * 100).."%"
 		end
 	end
 	return CL.UNKNOWN
@@ -12195,21 +11021,21 @@ function bossModPrototype:SendSync(event, ...)
 	event = event or ""
 	local arg = select("#", ...) > 0 and strjoin("\t", tostringall(...)) or ""
 	local str = ("%s\t%s\t%s\t%s"):format(self.id, self.revision or 0, event, arg)
-	local spamId = self.id ..
-		event .. arg -- *not* the same as the sync string, as it doesn't use the revision information
+	local spamId = self.id .. event .. arg -- *not* the same as the sync string, as it doesn't use the revision information
 	local time = GetTime()
 	--Mod syncs are more strict and enforce latency threshold always.
 	--Do not put latency check in main sendSync local function (line 313) though as we still want to get version information, etc from these users.
 	if not private.modSyncSpam[spamId] or (time - private.modSyncSpam[spamId]) > 8 then
-		self:ReceiveSync(event, nil, self.revision or 0, tostringall(...))
+		self:ReceiveSync(event, playerName, self.revision or 0, tostringall(...))
 		sendSync("DBMv4-Mod", str)
 	end
 end
 
 function bossModPrototype:SendBigWigsSync(msg, extra)
-	msg = "B^" .. msg
+	if not dbmIsEnabled then return end
+	msg = "B^".. msg
 	if extra then
-		msg = msg .. "^" .. extra
+		msg = msg .."^".. extra
 	end
 	if IsInGroup() then
 		SendAddonMessage("BigWigs", msg, IsInRaid() and "RAID" or "PARTY")
@@ -12219,8 +11045,7 @@ end
 function bossModPrototype:ReceiveSync(event, sender, revision, ...)
 	local spamId = self.id .. event .. strjoin("\t", ...)
 	local time = GetTime()
-	if (not private.modSyncSpam[spamId] or (time - private.modSyncSpam[spamId]) > self.SyncThreshold) and self.OnSync and
-		(not (self.blockSyncs and sender)) and (not sender or (not self.minSyncRevision or revision >= self.minSyncRevision)) then
+	if (not private.modSyncSpam[spamId] or (time - private.modSyncSpam[spamId]) > self.SyncThreshold) and self.OnSync and (not self.minSyncRevision or revision >= self.minSyncRevision) then
 		private.modSyncSpam[spamId] = time
 		-- we have to use the sender as last argument for compatibility reasons (stupid old API...)
 		-- avoid table allocations for frequently used number of arguments
@@ -12272,7 +11097,6 @@ function bossModPrototype:ScheduleMethod(t, method, ...)
 	end
 	return self:Schedule(t, self[method], self, ...)
 end
-
 bossModPrototype.ScheduleEvent = bossModPrototype.ScheduleMethod
 
 function bossModPrototype:UnscheduleMethod(method, ...)
@@ -12281,7 +11105,6 @@ function bossModPrototype:UnscheduleMethod(method, ...)
 	end
 	return self:Unschedule(self[method], self, ...)
 end
-
 bossModPrototype.UnscheduleEvent = bossModPrototype.UnscheduleMethod
 
 -------------
@@ -12292,6 +11115,14 @@ do
 
 	function bossModPrototype:SetIcon(...)
 		return iconsModule:SetIcon(self, ...)
+	end
+
+	function bossModPrototype:SetIconByTable(...)
+		return iconsModule:SetIconByTable(self, ...)
+	end
+
+	function bossModPrototype:SetUnsortedIcon(...)
+		return iconsModule:SetUnsortedIcon(self, ...)
 	end
 
 	--Backwards compat for old mods using this method, which is now merged into SetSortedIcon
@@ -12345,7 +11176,7 @@ function bossModPrototype:SetModelID(id)
 	self.modelId = id
 end
 
-function bossModPrototype:SetModelSound(long, short) --PlaySoundFile prototype for model viewer, long is long sound, short is a short clip, configurable in UI, both sound paths defined in boss mods.
+function bossModPrototype:SetModelSound(long, short)--PlaySoundFile prototype for model viewer, long is long sound, short is a short clip, configurable in UI, both sound paths defined in boss mods.
 	self.modelSoundLong = long
 	self.modelSoundShort = short
 end

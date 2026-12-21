@@ -1,14 +1,10 @@
-local mod	= DBM:NewMod(728, "DBM-Party-BC", 3, 259)
-local L		= mod:GetLocalizedStrings()
+local _, BC = ...
+local mod = BC.New("728", 3, 20923)
+mod.statTypes = "heroic,mythic"
+mod:RegisterEventsInCombat("SPELL_CAST_SUCCESS 845")
 
-mod.statTypes = "normal,heroic,mythic"
+local cleave = mod:NewSpellAnnounce(845, 2, nil, "Melee")
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(20923)
-
-mod:SetModelID(17725)
-mod:SetModelOffset(0, 0, -0.1)
-mod:RegisterCombat("combat")
-
-mod:RegisterEventsInCombat(
-)
+function mod:SPELL_CAST_SUCCESS(args)
+	if self:GetCIDFromGUID(args.sourceGUID) == 20923 then cleave:Show() end
+end

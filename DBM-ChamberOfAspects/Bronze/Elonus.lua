@@ -1,26 +1,24 @@
-local mod = DBM:NewMod("Elonus", "DBM-ChamberOfAspects", 3)
-local L   = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Elonus", addon, 3)
+local L = mod:GetLocalizedStrings()
 
 local CL  = DBM_COMMON_L
-mod:SetRevision("20220609123000") -- fxpw check 20220609123000
+mod:SetRevision("20261219000000")
 
 mod:SetCreatureID(50609, 50610)
 mod:RegisterCombat("combat", 50609)
 mod:SetUsedIcons(1, 2, 3, 4, 5, 6, 7, 8)
---mod.respawnTime = 20
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 312214 312211 312210 312204 317156",
-	-- "SPELL_CAST_SUCCESS",
+
 	"SPELL_AURA_APPLIED 312206 317158 317160 312208 312204 317156 317155 312213 317163 317165 317161 312209",
-	--"SPELL_AURA_APPLIED_DOSE 312206 317158 317160 312208 312204 317156 317155 312213 317163 317165 317161 312209",
+
 	"SPELL_AURA_REFRESH 312206 317158 317160 312208 312204 317156 317155 312213 317163 317165 317161 312209",
-	-- "UNIT_TARGET",
-	"SPELL_DAMAGE",
-	"SPELL_PERIODIC_DAMAGE",
+
 	"SPELL_AURA_REMOVED 312204 317156 312206 317158 312208 317160 312213 317163 317161 312209",
 	"UNIT_HEALTH"
--- "SWING_DAMAGE"
+
 )
 
 mod:AddTimerLine(L.name)
@@ -28,52 +26,48 @@ mod:AddTimerLine(L.name)
 local warnArcanePunishment           = mod:NewStackAnnounce(317155, 5, nil, "Tank")
 
 local specWarnArcanePunishment       = mod:NewSpecialWarningTaunt(317155, "Tank", nil, nil, 1, 2)
-local specWarnReplicaSpawnedSoon     = mod:NewSpecialWarning("WarningReplicaSpawnedSoon", 312211, nil, nil, 1, 6) -- Перефаза
--- local specWarnReturnSoon					= mod:NewSpecialWarning("WarnirnReturnSoon", 312214, nil, nil, 1, 6)
+local specWarnReplicaSpawnedSoon     = mod:NewSpecialWarning("WarningReplicaSpawnedSoon", nil, nil, nil, 1, 6, nil, nil, 312211)
 
 local ArcanePunishmentStack          = mod:NewBuffActiveTimer(30, 317155, nil, "Tank", nil, 5, nil, CL.TANK_ICON)
 
 local warned_CopSoon                 = false
 local warned_Cop                     = false
 
-------------------------------OB---------------------------------------------
 local warnTemporalCascade            = mod:NewTargetAnnounce(312206, 4)
 local warnReverseCascade             = mod:NewTargetAnnounce(312208, 3)
-local warnReplicaSpawned             = mod:NewAnnounce("WarningReplicaSpawned", 3, 312211, "Dps") --Временные линии(копии)
-local warnPowerWordErase             = mod:NewTargetAnnounce(312204, 4)                           --Слово силы: Стереть
+local warnReplicaSpawned             = mod:NewAnnounce("WarningReplicaSpawned", 3, 312211, "Dps")
+local warnPowerWordErase             = mod:NewTargetAnnounce(312204, 4)
 
---local specPowerWordErase					= mod:NewSpecialWarningDispel(312204, "Healer", nil, nil, 1, 2)
-local specWarnResonantScream         = mod:NewSpecialWarningCast(312210, "SpellCaster", nil, 2, 2, 2) --Резонирующий крик(кик)
+local specWarnResonantScream         = mod:NewSpecialWarningCast(312210, "SpellCaster", nil, 2, 2, 2)
 local specWarnReturnInterrupt        = mod:NewSpecialWarningInterrupt(312214, "HasInterrupt", nil, 2, 1, 2)
 local specWarnReturn                 = mod:NewSpecialWarningSwitch(312214, "Dps", nil, nil, 1, 2)
 local specWarnTemporalCascadeYou     = mod:NewSpecialWarningYou(312206, nil, nil, nil, 3, 2)
 local specWarnReverseCascadeMoveAway = mod:NewSpecialWarningMoveAway(312208, nil, nil, nil, 4, 3)
-local yellTemporalCascade            = mod:NewYell(312206) --317158
+local yellTemporalCascade            = mod:NewYell(312206)
 local yellReverseCascade             = mod:NewYell(312208)
 local yellTemporalCascadeFade        = mod:NewShortFadesYell(312206)
 local yellReverseCascadeFade         = mod:NewShortFadesYell(312208)
 
-local EraseCount                     = mod:NewCDCountTimer(60, 312204, nil, nil, nil, 4, nil, CL.HEALER_ICON)     --Слово силы: Стереть
-local ResonantScream                 = mod:NewCDTimer(12, 312210, nil, "SpellCaster", nil, 1, nil, nil, nil, 1)   --Резонирующий крик(кик)
-local ReplicCount                    = mod:NewCDCountTimer(120, 312211, nil, nil, nil, 2, nil, CL.IMPORTANT_ICON) --Временные линии(копии)
-local ReturnCount                    = mod:NewCDCountTimer(120, 312214, nil, nil, nil, 2)                         --Возврат
-local TemporalCascade                = mod:NewCDTimer(20, 312206, nil, nil, nil, 3, nil, CL.DEADLY_ICON)          --Темпоральный каскад
-local TemporalCascadeBuff            = mod:NewBuffFadesTimer(10, 312206, nil, nil, nil, 6, nil, CL.DEADLY_ICON)   --Темпоральный каскад
-local ReverseCascadeBuff             = mod:NewBuffFadesTimer(10, 312208, nil, nil, nil, 6, nil, CL.DEADLY_ICON)   --Обратный каскад
+local EraseCount                     = mod:NewCDCountTimer(60, 312204, nil, nil, nil, 4, nil, CL.HEALER_ICON)
+local ResonantScream                 = mod:NewCDTimer(12, 312210, nil, "SpellCaster", nil, 1, nil, nil, nil, 1)
+local ReplicCount                    = mod:NewCDCountTimer(120, 312211, nil, nil, nil, 2, nil, CL.IMPORTANT_ICON)
+local ReturnCount                    = mod:NewCDCountTimer(120, 312214, nil, nil, nil, 2)
+local TemporalCascade                = mod:NewCDTimer(20, 312206, nil, nil, nil, 3, nil, CL.DEADLY_ICON)
+local TemporalCascadeBuff            = mod:NewBuffFadesTimer(10, 312206, nil, nil, nil, 6, nil, CL.DEADLY_ICON)
+local ReverseCascadeBuff             = mod:NewBuffFadesTimer(10, 312208, nil, nil, nil, 6, nil, CL.DEADLY_ICON)
 
 mod:AddSetIconOption("SetIconTempCascIcon", 312206, true, false, { 7, 8 })
 mod:AddSetIconOption("SetIconOnRevCascTargets", 312208, true, false, { 1, 2, 3, 4, 5, 6 })
 mod:AddSetIconOption("SetIconOnErapTargets", 312204, true, false, { 1, 2, 3 })
 mod:AddInfoFrameOption(312208, true)
--- mod:AddBoolOption("BossHealthFrame", true, "misc")
+
 mod:AddBoolOption("RangeFrame", true)
 mod:AddNamePlateOption("Nameplate1", 317160, true)
 mod:AddTimerLine(DBM_CORE_L.HEROIC_MODE25)
 
 local specWarnTimelessWhirlwindsGTFO = mod:NewSpecialWarningGTFO(317165, nil, nil, nil, 1, 2)
 
-local TimelessWhirlwinds = mod:NewCDTimer(20, 317165, nil, nil, nil, 2) --Вневременные вихри
-
+local TimelessWhirlwinds = mod:NewCDTimer(20, 317165, nil, nil, nil, 2)
 
 local RevCascTargets = {}
 local TempCascTargets = {}
@@ -104,7 +98,7 @@ end
 
 local showShieldHealthBar, hideShieldHealthBar
 do
-	local frame = CreateFrame("Frame") -- using a separate frame avoids the overhead of the DBM event handlers which are not meant to be used with frequently occuring events like all damage events...
+	local frame = CreateFrame("Frame")
 	local shieldedMob
 	local absorbRemaining = 0
 	local maxAbsorb = 0
@@ -140,7 +134,7 @@ do
 		DBM.BossHealth:RemoveBoss(getShieldHP)
 	end
 end
--- mod:SetStage(0)
+
 function mod:OnCombatStart()
 	DBM:FireCustomEvent("DBM_EncounterStart", 50609 or 50610, "Elonus")
 	mod:SetStage(1)
@@ -159,10 +153,7 @@ function mod:OnCombatStart()
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Show(6)
 	end
-	-- if self.Options.BossHealthFrame then
-	-- 	DBM.BossHealth:Show(L.name)
-	-- 	DBM.BossHealth:AddBoss(50609, L.name)
-	-- end
+
 end
 
 function mod:OnCombatEnd(wipe)
@@ -214,8 +205,7 @@ function mod:SPELL_AURA_APPLIED(args)
 	elseif args:IsSpellID(312208, 317160, 317161, 312209) then
 		RevCascTargets[#RevCascTargets + 1] = args.destName
 		if self.Options.SetIconOnRevCascTargets then
-			-- self:SetIcon(args.destName, self.vb.RevCascIcons, 10)
-			-- function module:SetSortedIcon(mod, sortType, delay, target, startIcon, maxIcon, descendingIcon, returnFunc, scanId)
+
 			self:SetIcon(args.destName, self.vb.RevCascIcons)
 		end
 		ReverseCascadeBuff:Start()
@@ -245,7 +235,7 @@ function mod:SPELL_AURA_APPLIED(args)
 			self:Unschedule(warnerapTargets)
 			self:Schedule(0.3, warnerapTargets, self)
 		end
-		--specPowerWordErase:Show(args.destName)
+
 		warnPowerWordErase:Show(args.destName)
 	elseif spellId == 317155 and self:IsTank() and self:AntiSpam(2, 2) then
 		local amount = args.amount or 1
@@ -275,10 +265,6 @@ function mod:SPELL_AURA_APPLIED(args)
 end
 
 mod.SPELL_AURA_REFRESH = mod.SPELL_AURA_APPLIED
-
--- function mod:SPELL_CAST_SUCCESS(args)
--- 	local spellId = args.spellId
--- end
 
 function mod:SPELL_AURA_REMOVED(args)
 	local spellId = args.spellId

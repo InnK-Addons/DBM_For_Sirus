@@ -1,81 +1,24 @@
-local mod = DBM:NewMod("Nightbane", "DBM-Karazhan")
+local addon = ...
+local mod = DBM:NewMod("Nightbane", addon)
 local L   = mod:GetLocalizedStrings()
 local CL  = DBM_COMMON_L
 
-mod:SetRevision("20210502220000") -- fxpw check 202206151120000
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(17225)
---mod:RegisterCombat("yell", L.DBM_NB_YELL_PULL)
+
 mod:RegisterCombat("combat", 17225)
 mod:SetUsedIcons(6, 7, 8)
 
 mod:RegisterEvents(
+	"CHAT_MSG_MONSTER_EMOTE"
+)
+mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 305375 305377 305386",
 	"SPELL_CAST_SUCCESS 305380",
 	"SPELL_AURA_APPLIED 305382 305388",
-	"SPELL_AURA_REMOVED 305388",
-	"CHAT_MSG_MONSTER_EMOTE"
--- "UNIT_HEALTH"
+	"SPELL_AURA_REMOVED 305388"
 )
-
--- local warningBone			= mod:NewSpellAnnounce(37098, 3)
--- local warningFearSoon		= mod:NewSoonAnnounce(36922, 2)
--- local warningFear			= mod:NewSpellAnnounce(36922, 3)
--- local warningAsh			= mod:NewTargetAnnounce(30130, 2, nil, false)
--- local WarnAir				= mod:NewAnnounce("DBM_NB_AIR_WARN", 2, "Interface\\AddOns\\DBM-Core\\textures\\CryptFiendBurrow.blp")
--- local WarnNBDown1			= mod:NewAnnounce("DBM_NB_DOWN_WARN", 2, nil, nil, false)
--- local WarnNBDown2			= mod:NewAnnounce("DBM_NB_DOWN_WARN2", 3, nil, nil, false)
---
--- local specWarnCharred		= mod:NewSpecialWarningMove(30129)
---
--- local timerNightbane		= mod:NewTimer(34, "timerNightbane", "Interface\\Icons\\Ability_Mount_Undeadhorse")
--- local timerAirPhase			= mod:NewTimer(57, "timerAirPhase", "Interface\\AddOns\\DBM-Core\\textures\\CryptFiendBurrow.blp")
--- local timerFearCD			= mod:NewNextTimer(31.5, 36922)
--- local timerFear				= mod:NewCastTimer(1.5, 36922)
---
--- mod:AddBoolOption("PrewarnGroundPhase", true, "announce")
---
--- function mod:CHAT_MSG_MONSTER_EMOTE(msg)
--- 	if msg == L.DBM_NB_EMOTE_PULL then
--- 		timerNightbane:Start()
--- 	end
--- end
---
--- function mod:SPELL_CAST_START(args)
--- 	if args:IsSpellID(36922) then
--- 		warningFearSoon:Cancel()
--- 		warningFear:Show()
--- 		timerFear:Start()
--- 		timerFearCD:Start()
--- 		warningFearSoon:Schedule(29)
--- 	end
--- end
---
---
--- function mod:SPELL_AURA_APPLIED(args)
--- 	if args:IsSpellID(30129) and args:IsPlayer() then
--- 		specWarnCharred:Show()
--- 	elseif args:IsSpellID(30130) then
--- 		warningAsh:Show(args.destName)
--- 	end
--- end
---
--- function mod:CHAT_MSG_MONSTER_YELL(msg)
--- 	if msg == L.DBM_NB_YELL_AIR then
--- 		WarnAir:Show()
--- 		timerAirPhase:Start()
--- 		if self.Options.PrewarnGroundPhase then
--- 			WarnNBDown1:Cancel()
--- 			WarnNBDown2:Cancel()
--- 			WarnNBDown1:Schedule(42)
--- 			WarnNBDown2:Schedule(52)
--- 		end
--- --[[	elseif msg == L.DBM_NB_YELL_GROUND or msg == L.DBM_NB_YELL_GROUND2 then
--- 		timerAirPhase:Update(43, 57)--this may not be needed--]]
--- 	end
--- end
-
 local warnPyromancer = mod:NewTargetAnnounce(305382, 3)
--- local warnSound						= mod:NewSoundAnnounce()
 
 local specWarnPyromancer = mod:NewSpecialWarningYou(305382, nil, nil, nil, 1, 3)
 
@@ -84,7 +27,6 @@ local timerPyroCD         = mod:NewCDTimer(90, 305380, nil, nil, nil, 3)
 local timerConflCD        = mod:NewCDTimer(30, 305377, nil, nil, nil, 3, nil, CL.TANK_ICON)
 local timerNightbane      = mod:NewTimer(29, "timerNightbane", "Interface\\Icons\\Ability_Mount_Undeadhorse", nil, nil, 6)
 
-
 local pyromancerTargets = {}
 mod.vb.alivePyromancers = 0
 mod.vb.groundPhase      = 0
@@ -92,7 +34,6 @@ mod.vb.conflCount       = 0
 mod.vb.isPyroFirst      = true
 mod.vb.isStart          = true
 
-mod:AddBoolOption("RemoveWeaponOnMindControl", true)
 mod:AddSetIconOption("SetIconOnPyromancer", 305382, true, true, { 6, 7, 8 })
 mod:AddBoolOption("AnnouncePyromancerIcons", true)
 
@@ -119,9 +60,7 @@ function mod:SPELL_CAST_START(args)
 	if args:IsSpellID(305375) then
 		timerGrievingFireCD:Start()
 	elseif args:IsSpellID(305377) then
-		-- local name = {"orgasm", "AAAAA", "AAAA_lew"} --танец
-		-- name  = name[math.random(#name)]
-		-- warnSound:Play(name)
+
 		if self.vb.conflCount <= 1 then
 			timerConflCD:Start()
 			self.vb.conflCount = self.vb.conflCount + 1
@@ -129,18 +68,6 @@ function mod:SPELL_CAST_START(args)
 			self.vb.conflCount = 0
 		end
 	elseif args:IsSpellID(305386) then
-		if UnitAura("player", L.Pyromancer, nil, "HARMFUL") or
-			UnitAura("player", L.Hypothermia, nil, "HARMFUL") and self.Options.RemoveWeaponOnMindControl then
-			-- if self:IsWeaponDependent("player") then
-				PickupInventoryItem(16)
-				PutItemInBackpack()
-				PickupInventoryItem(17)
-				PutItemInBackpack()
-			if select(2, UnitClass("player")) == "HUNTER" then
-				PickupInventoryItem(18)
-				PutItemInBackpack()
-			end
-		end
 		table.wipe(pyromancerTargets)
 		self.vb.isPyroFirst = true
 		self.vb.groundPhase = 0
@@ -152,8 +79,7 @@ end
 function mod:SPELL_CAST_SUCCESS(args)
 	if args:IsSpellID(305380) then
 		timerPyroCD:Start()
-		-- 	elseif args:IsSpellID(37098) then
-		-- 		warningBone:Show()
+
 	end
 end
 

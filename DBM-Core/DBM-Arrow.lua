@@ -70,6 +70,7 @@ local calculateDistance
 do
 	function calculateDistance(x1, y1, x2, y2)
 		local mapX, mapY = DBM:GetMapSize()
+		if not mapX then return end
 		local dX = (x1 - x2) * mapX
 		local dY = (y1 - y2) * mapY
 		return sqrt(dX * dX + dY * dY)
@@ -182,7 +183,9 @@ do
 				angle = pi - angle  -- 0 < angle < pi
 			end
 		end
-		updateArrow(angle - GetPlayerFacing(), calculateDistance(x, y, targetX, targetY))
+		local distance = calculateDistance(x, y, targetX, targetY)
+		if not distance then self:Hide() return end
+		updateArrow(angle - GetPlayerFacing(), distance)
 	end)
 end
 

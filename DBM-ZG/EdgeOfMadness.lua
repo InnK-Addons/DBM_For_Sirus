@@ -1,7 +1,7 @@
-local mod	= DBM:NewMod("EdgeOfMadness", "DBM-ZG", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("EdgeOfMadness", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15083)
 
 mod:RegisterCombat("combat")
@@ -12,7 +12,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_SUMMON 24728 24683"
 )
 
---TODO, this mod was a huge mess, wrong spellIds, duplicate events. So It needs heavy review with logs
 local warnIllusions	= mod:NewSpellAnnounce(24728)
 local warnSleep		= mod:NewSpellAnnounce(24664)
 local warnChainBurn	= mod:NewSpellAnnounce(24684)
@@ -46,8 +45,6 @@ end
 function mod:SPELL_SUMMON(args)
 	if args.spellId == 24728 then
 		warnIllusions:Show()
-	--elseif args:IsSpellID(24683) then
-	--	warnCloud:Show()
-	--	timerCloud:Start()
+
 	end
 end

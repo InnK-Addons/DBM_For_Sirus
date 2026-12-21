@@ -1,11 +1,8 @@
-local mod	= DBM:NewMod("Venoxis", "DBM-ZG", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Venoxis", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(14507)
-
-
-
 
 mod:RegisterCombat("combat")
 

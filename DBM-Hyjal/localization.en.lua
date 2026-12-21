@@ -1,26 +1,17 @@
 local L
 
-------------------------
---  Rage Winterchill  --
-------------------------
 L = DBM:GetModLocalization("Rage")
 
 L:SetGeneralLocalization({
 	name = "Rage Winterchill"
 })
 
------------------
---  Anetheron  --
------------------
 L = DBM:GetModLocalization("Anetheron")
 
 L:SetGeneralLocalization({
 	name = "Anetheron"
 })
 
-----------------
---  Kazrogal  --
-----------------
 L = DBM:GetModLocalization("Kazrogal")
 
 L:SetGeneralLocalization({
@@ -28,31 +19,22 @@ L:SetGeneralLocalization({
 })
 
 L:SetOptionLocalization({
-	HpOff = "Если выбивает ошибки отключите данную функцию",
-	SetAbbIcon = "Ставить метки на инферналов(1 фаза)",
+	HpOff = "Disable the custom health display",
+	SetAbbIcon = "Mark infernals during stage one",
 })
 
----------------
---  Azgalor  --
----------------
 L = DBM:GetModLocalization("Azgalor")
 
 L:SetGeneralLocalization({
 	name = "Azgalor"
 })
 
-------------------
---  Archimonde  --
-------------------
 L = DBM:GetModLocalization("Archimonde")
 
 L:SetGeneralLocalization({
 	name = "Archimonde"
 })
 
-----------------
--- WaveTimers --
-----------------
 L = DBM:GetModLocalization("HyjalWaveTimers")
 
 L:SetGeneralLocalization({
@@ -82,13 +64,13 @@ L:SetMiscLocalization({
 	Anetheron		= "Anetheron incoming",
 	Kazrogal		= "Kazrogal incoming",
 	Azgalor			= "Azgalor incoming",
-	WaveCheck		= "Current Wave = (%d+) of 8",
-	WarnWave_0		= "Wave %s/8",
-	WarnWave_1		= "Wave %s/8 - %s %s",
-	WarnWave_2		= "Wave %s/8 - %s %s and %s %s",
-	WarnWave_3		= "Wave %s/8 - %s %s, %s %s and %s %s",
-	WarnWave_4		= "Wave %s/8 - %s %s, %s %s, %s %s and %s %s",
-	WarnWave_5		= "Wave %s/8 - %s %s, %s %s, %s %s, %s %s and %s %s",
+	WaveCheck		= "Current Wave.-(%d+)",
+	WarnWave_0		= "Wave %s/5",
+	WarnWave_1		= "Wave %s/5 - %s %s",
+	WarnWave_2		= "Wave %s/5 - %s %s and %s %s",
+	WarnWave_3		= "Wave %s/5 - %s %s, %s %s and %s %s",
+	WarnWave_4		= "Wave %s/5 - %s %s, %s %s, %s %s and %s %s",
+	WarnWave_5		= "Wave %s/5 - %s %s, %s %s, %s %s, %s %s and %s %s",
 	RageGossip		= "My companions and I are with you, Lady Proudmoore.",
 	AnetheronGossip	= "We are ready for whatever Archimonde might send our way, Lady Proudmoore.",
 	KazrogalGossip	= "I am with you, Thrall.",
@@ -103,3 +85,88 @@ L:SetMiscLocalization({
 	Stalker			= "Fel Stalkers",
 	Infernal		= "Infernals"
 })
+
+L = DBM:GetModLocalization("Anetheron")
+
+L:SetOptionLocalization({
+	AnnounceFails = "Report players hit by $spell:317873 to the raid"
+})
+
+L:SetMiscLocalization({
+	FearOn = "Fear on %s",
+	Fear = "Players feared during this encounter: %s"
+})
+
+L = DBM:GetModLocalization("Archimonde")
+
+L:SetOptionLocalization({
+	Boom = "Show timer for Geyser explosion"
+})
+
+L:SetTimerLocalization({
+	Boom = "Geyser explosion"
+})
+
+L = DBM:GetModLocalization("HyjalWaveTimers")
+
+L:SetMiscLocalization({
+	Pudge1 = "Sludge Belcher",
+	Pudge2 = "Monstrous Abomination"
+})
+
+L = DBM:GetModLocalization("Rage")
+L:SetWarningLocalization({
+	NoDispel = "Curse of Deception - do not dispel!"
+})
+L:SetOptionLocalization({
+	NoDispel = "Curse of Deception - do not dispel!"
+})
+
+L = DBM:GetModLocalization("Anetheron")
+L:SetWarningLocalization({
+	FearDelayed = "Fear delayed by 3 seconds"
+})
+L:SetOptionLocalization({
+	FearDelayed = "Fear delayed by 3 seconds"
+})
+
+L = DBM:GetModLocalization("Kazrogal")
+L:SetWarningLocalization({
+	InterruptAgain = "Onslaught ended - interrupt now!"
+})
+L:SetOptionLocalization({
+	InterruptAgain = "Onslaught ended - interrupt now!"
+})
+
+L = DBM:GetModLocalization("Azgalor")
+L:SetWarningLocalization({
+	TotemProtected = "Protective Shroud on the totem!",
+	MarkRun = "Mark of Doom - run to Thrall!"
+})
+L:SetOptionLocalization({
+	TotemProtected = "Protective Shroud on the totem!",
+	MarkRun = "Mark of Doom - run to Thrall!"
+})
+
+L = DBM:GetModLocalization("Azgalor")
+L:SetMiscLocalization({
+	Totem = "the totem"
+})
+
+L = DBM:GetModLocalization("Archimonde")
+L:SetMiscLocalization({
+	Water = "water"
+})
+
+L = DBM:GetModLocalization("HyjalWaveTimers")
+L:SetMiscLocalization({
+	NecromancerName = "Necromancer"
+})
+
+L = DBM:GetModLocalization("Kazrogal")
+L:SetMiscLocalization({
+	UnstableAbyssal = "Unstable Abyssal"
+})
+
+L = DBM:GetModLocalization("HyjalWaveTimers")
+L:SetOptionLocalization({SetNecromancerIcon = "Mark necromancers"})

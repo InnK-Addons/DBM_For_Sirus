@@ -1,8 +1,5 @@
 local L
 
----------------
---  Kalecgos --
----------------
 L = DBM:GetModLocalization("Kal")
 
 L:SetGeneralLocalization({
@@ -41,9 +38,6 @@ L:SetMiscLocalization({
 	FrameGUIMoveMe		= "Move me"
 })
 
-----------------
---  Brutallus --
-----------------
 L = DBM:GetModLocalization("Brutallus")
 
 L:SetGeneralLocalization({
@@ -60,9 +54,6 @@ L:SetMiscLocalization({
 	Pull			= "Ah, more lambs to the slaughter!"
 })
 
---------------
---  Felmyst --
---------------
 L = DBM:GetModLocalization("Felmyst")
 
 L:SetGeneralLocalization({
@@ -89,9 +80,6 @@ L:SetMiscLocalization({
 	Breath			= "%s takes a deep breath."
 })
 
------------------------
---  The Eredar Twins --
------------------------
 L = DBM:GetModLocalization("Twins")
 
 L:SetGeneralLocalization({
@@ -105,9 +93,6 @@ L:SetMiscLocalization({
 	Alythess		= "Grand Warlock Alythess"
 })
 
-------------
---  M'uru --
-------------
 L = DBM:GetModLocalization("Muru")
 
 L:SetGeneralLocalization({
@@ -147,9 +132,6 @@ L:SetMiscLocalization({
 	Entropius		= "Entropius"
 })
 
-----------------
---  Kil'jeden --
-----------------
 L = DBM:GetModLocalization("Kil")
 
 L:SetGeneralLocalization({

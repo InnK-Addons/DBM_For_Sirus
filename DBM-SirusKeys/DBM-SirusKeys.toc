@@ -1,0 +1,41 @@
+## Interface: 30300
+## X-Min-Interface: 30300
+## Title: |cffffe00a<|r|cffff7d0aDBM|r|cffffe00a>|r |cff69ccf0Sirus Keys|r
+## Title-ruRU: |cffffe00a<|r|cffff7d0aDBM|r|cffffe00a>|r |cff69ccf0Ключи Sirus|r
+## Dependencies: DBM-Core
+## LoadOnDemand: 1
+## DefaultState: enabled
+## SavedVariables: DBMSirusKeys_AllSavedVars
+## SavedVariablesPerCharacter: DBMSirusKeys_SavedStats
+## X-DBM-Mod: 1
+## X-DBM-Mod-Type: PARTY
+## X-DBM-Mod-Category: KEYS
+## X-DBM-StatTypes: mythic
+## X-DBM-Mod-MapID: 524,839,535,526,836,843,723
+## X-DBM-Mod-Sort: 1
+## X-DBM-Mod-Name: Sirus Keys
+## X-DBM-Mod-Name-ruRU: Ключи Sirus
+## X-DBM-Mod-LoadZone: Utgarde Keep,The Slave Pens,Drak'Tharon Keep,Halls of Lightning,The Blood Furnace,Mana-Tombs,Auchenai Crypts
+## X-DBM-Mod-LoadZone-ruRU: Крепость Утгард,Узилище,Крепость Драк'Тарон,Чертоги Молний,Кузня Крови,Гробницы Маны,Аукенайские гробницы
+## X-DBM-Mod-SubCategories: Utgarde Keep,The Slave Pens,Drak'Tharon Keep,Halls of Lightning,The Blood Furnace,Mana-Tombs,Auchenai Crypts
+## X-DBM-Mod-SubCategories-ruRU: Крепость Утгард,Узилище,Крепость Драк'Тарон,Чертоги Молний,Кузня Крови,Гробницы Маны,Аукенайские гробницы
+## Author: Accidev
+## Version: 10.1.15-Sirus
+## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
+
+localization.en.lua
+localization.ru.lua
+Keys.lua
+HallsOfLightning\Bjarngrin.lua
+HallsOfLightning\Volkhan.lua
+HallsOfLightning\Ionar.lua
+HallsOfLightning\Loken.lua
+HallsOfLightning\HoLTrash.lua
+BloodFurnace\Maker.lua
+BloodFurnace\Broggok.lua
+BloodFurnace\Kelidan.lua
+BloodFurnace\BloodFurnaceTrash.lua
+SlavePens\Mennu.lua
+SlavePens\Rokmar.lua
+SlavePens\Quagmirran.lua
+SlavePens\SlavePensTrash.lua

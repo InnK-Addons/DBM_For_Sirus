@@ -2,9 +2,6 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
--------------------
---  Anub'Rekhan  --
--------------------
 L = DBM:GetModLocalization("Anub'Rekhan")
 
 L:SetGeneralLocalization({
@@ -21,9 +18,6 @@ L:SetMiscLocalization({
 	Pull2				= "Посмотрим, какие вы на вкус!"
 })
 
-----------------------------
---  Grand Widow Faerlina  --
-----------------------------
 L = DBM:GetModLocalization("Faerlina")
 
 L:SetGeneralLocalization({
@@ -38,9 +32,11 @@ L:SetOptionLocalization({
 	WarningEmbraceExpire	= "Предупреждение, когда Объятие Вдовы исчезает"
 })
 
----------------
---  Maexxna  --
----------------
+L:SetMiscLocalization({
+	AbsorbSlime = "начинает поглощать ядовитую жижу",
+	Pull = "На колени, червь!"
+})
+
 L = DBM:GetModLocalization("Maexxna")
 
 L:SetGeneralLocalization({
@@ -66,9 +62,6 @@ L:SetMiscLocalization({
 	ArachnophobiaTimer	= "Арахнофобия"
 })
 
-------------------------------
---  Noth the Plaguebringer  --
-------------------------------
 L = DBM:GetModLocalization("Noth")
 
 L:SetGeneralLocalization({
@@ -98,9 +91,6 @@ L:SetMiscLocalization({
 	AddsTwo				= "поднимает новых скелетов!"
 })
 
---------------------------
---  Heigan the Unclean  --
---------------------------
 L = DBM:GetModLocalization("Heigan")
 
 L:SetGeneralLocalization({
@@ -126,9 +116,6 @@ L:SetMiscLocalization({
 	Pull				= "Теперь вы принадлежите мне!"
 })
 
----------------
---  Loatheb  --
----------------
 L = DBM:GetModLocalization("Loatheb")
 
 L:SetGeneralLocalization({
@@ -144,14 +131,15 @@ L:SetOptionLocalization({
 	WarningHealSoon		= "Предупреждать заранее перед 3-х секундным окном исцеления",
 	WarningHealNow		= "Предупреждение для 3-х секундного окна исцеления",
 	SporeDamageAlert	= "Сообщать шепотом и объявлять в рейд игроков, наносящих урон спорам\n(требуются права лидера или помощника)",
-	CorruptedSorting	= "Set infoframe sorting behaviour for $spell:55593", -- translation missing
-	Alphabetical		= "Sort in alphabetical order", -- translation missing
-	Duration			= "Sort by duration" -- translation missing
+	CorruptedSorting	= "Set infoframe sorting behaviour for $spell:55593",
+	Alphabetical		= "Sort in alphabetical order",
+	Duration			= "Sort by duration"
 })
 
------------------
---  Patchwerk  --
------------------
+L:SetMiscLocalization({
+	SporeDamage = "%s наносит урон споре (%d)."
+})
+
 L = DBM:GetModLocalization("Patchwerk")
 
 L:SetGeneralLocalization({
@@ -168,27 +156,18 @@ L:SetMiscLocalization({
 	HatefulStrike	= "Удар ненависти --> %s [%s]"
 })
 
------------------
---  Grobbulus  --
------------------
 L = DBM:GetModLocalization("Grobbulus")
 
 L:SetGeneralLocalization({
 	name = "Гроббулус"
 })
 
--------------
---  Gluth  --
--------------
 L = DBM:GetModLocalization("Gluth")
 
 L:SetGeneralLocalization({
 	name = "Глут"
 })
 
-----------------
---  Thaddius  --
-----------------
 L = DBM:GetModLocalization("Thaddius")
 
 L:SetGeneralLocalization({
@@ -209,6 +188,9 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
+	Active1 = "Убью...",
+	Active2 = "Я сожру... ваши... кости...",
+	Active3 = "Растерзаю!!!",
 	Yell	= "Сталагг сокрушить вас!",
 	Emote	= "%s перезагружается!",
 	Emote2	= "Катушка Теслы перезагружается!",
@@ -218,9 +200,6 @@ L:SetMiscLocalization({
 	Charge2 = "положительную"
 })
 
-----------------------------
---  Instructor Razuvious  --
-----------------------------
 L = DBM:GetModLocalization("Razuvious")
 
 L:SetGeneralLocalization({
@@ -242,9 +221,6 @@ L:SetMiscLocalization({
 	Yell4 = "Выше ногу! Или у тебя с этим проблемы?"
 })
 
-----------------------------
---  Gothik the Harvester  --
-----------------------------
 L = DBM:GetModLocalization("Gothik")
 
 L:SetGeneralLocalization({
@@ -260,11 +236,13 @@ L:SetWarningLocalization({
 })
 
 L:SetTimerLocalization({
+	TimerGate = "Открытие ворот",
 	TimerWave	= "Волна %d",
 	TimerPhase2	= "Фаза 2"
 })
 
 L:SetOptionLocalization({
+	TimerGate = "Показывать время до открытия ворот",
 	TimerWave			= "Отсчет времени до волны",
 	TimerPhase2			= "Отсчет времени до фазы 2",
 	WarningWaveSoon		= "Предупреждать перед следующей волной",
@@ -274,6 +252,7 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
+	Ground = "телепортируется в гущу боя",
 	yell			= "Глупо было искать свою смерть.",
 	WarningWave1	= "%d %s",
 	WarningWave2	= "%d %s и %d %s",
@@ -283,9 +262,6 @@ L:SetMiscLocalization({
 	Rider			= "Всадника"
 })
 
----------------------
---  Four Horsemen  --
----------------------
 L = DBM:GetModLocalization("Horsemen")
 
 L:SetGeneralLocalization({
@@ -309,9 +285,6 @@ L:SetMiscLocalization({
 	Zeliek		= "Сэр Зелиек"
 })
 
------------------
---  Sapphiron  --
------------------
 L = DBM:GetModLocalization("Sapphiron")
 
 L:SetGeneralLocalization({
@@ -344,12 +317,10 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
+	Ground = "возобновляет свою атаку",
 	EmoteBreath			= "%s глубоко вдыхает."
 })
 
-------------------
---  Kel'Thuzad  --
-------------------
 L = DBM:GetModLocalization("Kel'Thuzad")
 
 L:SetGeneralLocalization({
@@ -362,21 +333,18 @@ L:SetWarningLocalization({
 })
 
 L:SetTimerLocalization({
+	TimerSpecial = "Особая способность",
 	TimerPhase2	= "Фаза 2"
 })
 
 L:SetOptionLocalization({
+	TimerSpecial = "Показывать время до следующей особой способности",
 	TimerPhase2			= "Отсчет времени до фазы 2",
 	specwarnP2Soon		= "Спец-предупреждение за 10 секунд до вступления Кел'Тузада в бой",
-	warnAddsSoon		= "Предупреждать заранее о Стражах Ледяной Короны",
-	EqUneqWeaponsKT		= "Снимать/надевать оружия перед/после контроля по таймеру. Для надевания создайте компл. экип. \"pve\". Для снятия не нужен.",
-	EqUneqWeaponsKT2	= "Снимать/надевать оружия когда контроль кастуется в вас."
+	warnAddsSoon		= "Предупреждать заранее о Стражах Ледяной Короны"
 })
 
 L:SetMiscLocalization({
+	Engage = "Кел'Тузад вступает в бой",
 	Yell		= "Соратники, слуги, солдаты холодной тьмы! Повинуйтесь зову Кел'Тузада!",
---	YellMC1		= "Теперь твоя душа связана с моей!",
---	YellMC2		= "Тебе не уйти!",
-	setMissing	= "ВНИМАНИЕ! DBM: автоматическое снимание/надевание оружия не будет работать пока вы не создадите набор экипировки pve",
-	EqUneqLineDescription	= "Автоматическое оснащение/снятие оборудования"
 })

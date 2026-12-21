@@ -1,7 +1,8 @@
-local mod = DBM:NewMod("Felmyst", "DBM-Sunwell")
+local addon = ...
+local mod = DBM:NewMod("Felmyst", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(25038)
 mod:SetUsedIcons(8, 7)
 
@@ -35,8 +36,6 @@ local timerEncaps    = mod:NewTargetTimer(7, 45665, nil, nil, nil, 3)
 local timerEncapsCD  = mod:NewCDTimer(50, 45665, nil, nil, nil, 3)
 local timerBreath    = mod:NewCDCountTimer(17, 45717, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
 local timerPhase     = mod:NewTimer(60, "TimerPhase", 31550, nil, nil, 6)
-
---local berserkTimer			= mod:NewBerserkTimer(mod:IsTimewalking() and 500 or 600)
 
 mod:AddSetIconOption("EncapsIcon", 45665, true, false, { 7 })
 mod:AddSetIconOption("VaporIcon", 45402, true, true, { 8 })
@@ -74,14 +73,14 @@ function mod:OnCombatStart(delay)
 	self.vb.breathCounter = 0
 	timerGasCD:Start(17 - delay)
 	timerPhase:Start(-delay, L.Air)
-	--berserkTimer:Start(-delay)
+
 	timerEncapsCD:Start()
 end
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 45866 then
 		timerCorrosion:Start(args.destName)
-		if not args:IsPlayer() then -- validate
+		if not args:IsPlayer() then
 			specWarnCorrosion:Show(args.destName)
 			specWarnCorrosion:Play("tauntboss")
 		end

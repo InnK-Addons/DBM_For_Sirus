@@ -1,17 +1,11 @@
 local L
 
-------------
--- Skeram --
-------------
 L = DBM:GetModLocalization("Skeram")
 
 L:SetGeneralLocalization({
 	name = "The Prophet Skeram"
 })
 
-----------------
--- Three Bugs --
-----------------
 L = DBM:GetModLocalization("ThreeBugs")
 
 L:SetGeneralLocalization({
@@ -24,27 +18,18 @@ L:SetMiscLocalization({
 	Kri = "Lord Kri"
 })
 
--------------
--- Sartura --
--------------
 L = DBM:GetModLocalization("Sartura")
 
 L:SetGeneralLocalization({
 	name = "Battleguard Sartura"
 })
 
---------------
--- Fankriss --
---------------
 L = DBM:GetModLocalization("Fankriss")
 
 L:SetGeneralLocalization({
 	name = "Fankriss the Unyielding"
 })
 
---------------
--- Viscidus --
---------------
 L = DBM:GetModLocalization("Viscidus")
 
 L:SetGeneralLocalization({
@@ -74,18 +59,12 @@ L:SetMiscLocalization({
 	Physical	= "Physical"
 })
 
--------------
--- Huhuran --
--------------
 L = DBM:GetModLocalization("Huhuran")
 
 L:SetGeneralLocalization({
 	name = "Princess Huhuran"
 })
 
----------------
--- Twin Emps --
----------------
 L = DBM:GetModLocalization("TwinEmpsAQ")
 
 L:SetGeneralLocalization({
@@ -97,9 +76,6 @@ L:SetMiscLocalization({
 	Veknil = "Emperor Vek'nilash"
 })
 
-------------
--- C'Thun --
-------------
 L = DBM:GetModLocalization("CThun")
 
 L:SetGeneralLocalization({
@@ -111,6 +87,7 @@ L:SetWarningLocalization({
 	WarnClawTentacle2		= "Claw Tentacle",
 	WarnGiantEyeTentacle	= "Giant Eye Tentacle",
 	WarnGiantClawTentacle	= "Giant Claw Tentacle",
+	WarnWeakened = "C'Thun is weakened!",
 	SpecWarnWeakened		= "C'Thun Weaken!"
 })
 
@@ -139,14 +116,11 @@ L:SetOptionLocalization({
 L:SetMiscLocalization({
 	Stomach		= "Stomach",
 	Eye			= "Eye of C'Thun",
-	FleshTent	= "Flesh Tentacle",--Localized so it shows on frame in users language, not senders
+	FleshTent	= "Flesh Tentacle",
 	Weakened 	= "weaken",
 	NotValid	= "AQ40 partially cleared. %s optional bosses remain."
 })
 
-----------------
--- Ouro --
-----------------
 L = DBM:GetModLocalization("Ouro")
 
 L:SetGeneralLocalization({
@@ -170,9 +144,6 @@ L:SetOptionLocalization({
 	TimerEmerge			= "Show timer for emerge"
 })
 
-----------------
--- AQ40 Trash --
-----------------
 L = DBM:GetModLocalization("AQ40Trash")
 
 L:SetGeneralLocalization({

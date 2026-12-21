@@ -1,16 +1,10 @@
-﻿local L
+local L
 local LDB = DBM_CORE_L
---Attumen
+
 L = DBM:GetModLocalization("Attumen")
 
 L:SetGeneralLocalization{
 	name = "Attumen the Huntsman"
-}
-
-L:SetWarningLocalization{
-}
-
-L:SetOptionLocalization{
 }
 
 L:SetMiscLocalization{
@@ -18,8 +12,6 @@ L:SetMiscLocalization{
 	KillAttumen			= "Always knew... someday I would become... the hunted."
 }
 
-
---Moroes
 L = DBM:GetModLocalization("Moroes")
 
 L:SetGeneralLocalization{
@@ -38,26 +30,16 @@ L:SetMiscLocalization{
 	DBM_MOROES_YELL_START	= "Hm, unannounced visitors. Preparations must be made..."
 }
 
-
--- Maiden of Virtue
 L = DBM:GetModLocalization("Maiden")
 
 L:SetGeneralLocalization{
 	name = "Maiden of Virtue"
 }
 
-L:SetWarningLocalization{
-}
-
 L:SetOptionLocalization{
 	RangeFrame			= "Show range frame (10)"
 }
 
-L:SetMiscLocalization{
-}
-
-
--- Romulo and Julianne
 L = DBM:GetModLocalization("RomuloAndJulianne")
 
 L:SetGeneralLocalization{
@@ -65,7 +47,7 @@ L:SetGeneralLocalization{
 }
 
 L:SetWarningLocalization{
-	warningPosion	= "%s on >%s< (%d)",		-- Mortal Wound on >args.destName< (args.amount)
+	warningPosion	= "%s on >%s< (%d)",
 }
 
 L:SetTimerLocalization{
@@ -85,15 +67,10 @@ L:SetMiscLocalization{
 	Julianne			= "Julianne"
 }
 
-
--- Big Bad Wolf
 L = DBM:GetModLocalization("BigBadWolf")
 
 L:SetGeneralLocalization{
 	name = "The Big Bad Wolf"
-}
-
-L:SetWarningLocalization{
 }
 
 L:SetOptionLocalization{
@@ -104,18 +81,10 @@ L:SetMiscLocalization{
 	DBM_BBW_YELL_1			= "The better to own you with!"
 }
 
-
--- Curator
 L = DBM:GetModLocalization("Curator")
 
 L:SetGeneralLocalization{
 	name = "The Curator"
-}
-
-L:SetWarningLocalization{
-}
-
-L:SetTimerLocalization{
 }
 
 L:SetOptionLocalization{
@@ -127,21 +96,10 @@ L:SetMiscLocalization{
 	DBM_CURA_YELL_OOM		= "Your request cannot be processed."
 }
 
-
--- Terestian Illhoof
 L = DBM:GetModLocalization("TerestianIllhoof")
 
 L:SetGeneralLocalization{
 	name = "Terestian Illhoof"
-}
-
-L:SetWarningLocalization{
-}
-
-L:SetTimerLocalization{
-}
-
-L:SetOptionLocalization{
 }
 
 L:SetMiscLocalization{
@@ -150,8 +108,6 @@ L:SetMiscLocalization{
 	DChains					= "Demon Chains"
 }
 
-
--- Shade of Aran
 L = DBM:GetModLocalization("Aran")
 
 L:SetGeneralLocalization{
@@ -173,11 +129,6 @@ L:SetOptionLocalization{
 	WreathIcons				= LDB.AUTO_ICONS_OPTION_TARGETS:format(29946)
 }
 
-L:SetMiscLocalization{
-}
-
-
---Netherspite
 L = DBM:GetModLocalization("Netherspite")
 
 L:SetGeneralLocalization{
@@ -210,21 +161,10 @@ L:SetMiscLocalization{
 	DBM_NS_EMOTE_PHASE_1	= "%s cries out in withdrawal, opening gates to the nether."
 }
 
-
---Prince Malchezaar
 L = DBM:GetModLocalization("Prince")
 
 L:SetGeneralLocalization{
 	name = "Prince Malchezaar"
-}
-
-L:SetWarningLocalization{
-}
-
-L:SetTimerLocalization{
-}
-
-L:SetOptionLocalization{
 }
 
 L:SetMiscLocalization{
@@ -235,8 +175,6 @@ L:SetMiscLocalization{
 	DBM_PRINCE_YELL_INF2	= "You face not Malchezaar alone, but the legions I command!"
 }
 
-
--- Nightbane
 L = DBM:GetModLocalization("Nightbane")
 
 L:SetGeneralLocalization{
@@ -257,7 +195,6 @@ L:SetTimerLocalization{
 L:SetOptionLocalization{
 	SetIconOnPyromancer     = "Set icons on Pyromancers",
 	AnnouncePyromancerIcons = "Announce Pyromancers",
-	RemoveWeaponOnMindControl = "Remove weapon on mind control",
 	DBM_NB_AIR_WARN			= "Show warning for Air Phase",
 	PrewarnGroundPhase		= "Show pre-warnings for Ground Phase",
 	timerNightbane			= "Show timer for Nightbane summon",
@@ -273,18 +210,10 @@ L:SetMiscLocalization{
 	DBM_NB_YELL_GROUND2		= "Insects! Let me show you my strength up close!"
 }
 
-
--- Wizard of Oz
 L = DBM:GetModLocalization("Oz")
 
 L:SetGeneralLocalization{
 	name = "Wizard of Oz"
-}
-
-L:SetWarningLocalization{
-}
-
-L:SetTimerLocalization{
 }
 
 L:SetOptionLocalization{
@@ -293,12 +222,17 @@ L:SetOptionLocalization{
 	DBM_OZ_OPTION_1			= "Show range check frame in phase 2"
 }
 
-L:SetMiscLocalization{
+local actors = {
 	DBM_OZ_WARN_TITO		= "Tito",
 	DBM_OZ_WARN_ROAR		= "Roar",
 	DBM_OZ_WARN_STRAWMAN	= "Strawman",
 	DBM_OZ_WARN_TINHEAD		= "Tinhead",
 	DBM_OZ_WARN_CRONE		= "The Crone",
+}
+L:SetWarningLocalization(actors)
+L:SetTimerLocalization(actors)
+
+L:SetMiscLocalization{
 	DBM_OZ_YELL_DOROTHEE	= "Oh Tito, we simply must find a way home! The old wizard could be our only hope! Strawman, Roar, Tinhead, will you - wait... oh golly, look we have visitors!",
 	DBM_OZ_YELL_ROAR		= "I'm not afraid a' you! Do you wanna' fight? Huh, do ya'? C'mon! I'll fight ya' with both paws behind my back!",
 	DBM_OZ_YELL_STRAWMAN	= "Now what should I do with you? I simply can't make up my mind.",
@@ -306,8 +240,6 @@ L:SetMiscLocalization{
 	DBM_OZ_YELL_CRONE		= "Woe to each and every one of you, my pretties!"
 }
 
-
--- Named Beasts
 L = DBM:GetModLocalization("Shadikith")
 
 L:SetGeneralLocalization{
@@ -325,3 +257,129 @@ L = DBM:GetModLocalization("Rokad")
 L:SetGeneralLocalization{
 	name = "Rokad the Ravager"
 }
+
+L = DBM:GetModLocalization("Attumen")
+
+L:SetOptionLocalization({
+	InvIcons = "Mark $spell:305252 targets"
+})
+
+L = DBM:GetModLocalization("Moroes")
+
+L:SetTimerLocalization({
+	Phase2 = "Phase 2"
+})
+
+L:SetOptionLocalization({
+	Phase2 = "Show timer for Phase 2",
+	MarkIcon = "Mark $spell:305470 targets"
+})
+
+L = DBM:GetModLocalization("Maiden")
+
+L:SetOptionLocalization({
+	HealthFrame = "Show boss health and remaining shield"
+})
+
+L:SetMiscLocalization({
+	Heroic = "Heroic",
+	Normal = "Normal"
+})
+
+L = DBM:GetModLocalization("Curator")
+
+L:SetWarningLocalization({
+	WarnUnstableTar = "Unstable Energy on >%s<"
+})
+
+L:SetTimerLocalization({
+	TimerRunesBam = "Rune explosion"
+})
+
+L:SetOptionLocalization({
+	WarnUnstableTar = "Show warning for Unstable Energy on >target<",
+	TimerRunesBam = "Show timer for Rune explosion"
+})
+
+L = DBM:GetModLocalization("Aran")
+
+L:SetWarningLocalization({
+	SpecWarnFreeze = "You are about to freeze!",
+	WarnFreeze = "%s is frozen!"
+})
+
+L:SetTimerLocalization({
+	TimerSpecialHeroic = "Next special ability"
+})
+
+L:SetOptionLocalization({
+	TimerSpecialHeroic = "Show timer for Next special ability",
+	SpecWarnFreeze = "Show warning for You are about to freeze!",
+	WarnFreeze = "Show warning for target is frozen!"
+})
+
+L:SetMiscLocalization({
+	Familliar = "Familiar"
+})
+
+L = DBM:GetModLocalization("Netherspite")
+
+L:SetTimerLocalization({
+	TimerGates = "Green beams",
+	TimerGhostPhase = "Ghost phase",
+	TimerRepentance = "Repentance",
+	TimerPortals = "Portals",
+	TimerNormalPhase = "Normal phase",
+	TimerNextVoid = "Next void zone"
+})
+
+L:SetOptionLocalization({
+	TimerNextVoid = "Show timer for Next void zone",
+	TimerGates = "Show timer for Green beams",
+	TimerGhostPhase = "Show timer for Ghost phase",
+	TimerRepentance = "Show timer for Repentance",
+	TimerPortals = "Show timer for Portals",
+	TimerNormalPhase = "Show timer for Normal phase",
+	specWarnVoid = "Special warning for $spell:28865"
+})
+
+L = DBM:GetModLocalization("Prince")
+
+L:SetWarningLocalization({
+	WarnNextPhaseSoon = "Phase %s"
+})
+
+L:SetOptionLocalization({
+	WarnNextPhaseSoon = "Show warning for Phase target",
+	AnnouncePorch = "Announce $spell:305429 targets to the raid"
+})
+
+L:SetMiscLocalization({
+	FlameWorld = "Firelands",
+	IceWorld = "Frozen wasteland",
+	BlackForest = "Black Forest",
+	Porch = "Vengeful Corruption {rt%d} on %s",
+	LastPhase = "Final phase"
+})
+
+L = DBM:GetModLocalization("Zluker")
+
+L:SetGeneralLocalization({
+	name = "Zluker"
+})
+
+L:SetMiscLocalization({
+	YellZluker = "Together we are unstoppable!",
+	YellPull = "Our play... Zluker!"
+})
+
+L = DBM:GetModLocalization("Chess")
+
+L:SetGeneralLocalization({
+	name = "Chess Event"
+})
+
+L = DBM:GetModLocalization("Chess")
+L:SetMiscLocalization({EchoCheats = "Echo of Medivh cheats"})
+L:SetTimerLocalization({timerCheat = "Next cheat"})
+L:SetOptionLocalization({timerCheat = "Next cheat"})

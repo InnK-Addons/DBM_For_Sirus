@@ -1,7 +1,8 @@
-local mod	= DBM:NewMod("Ignis the Furnace Master", "DBM-Ulduar")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Ignis the Furnace Master", addon)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(33118)
 mod:SetUsedIcons(8)
 
@@ -26,7 +27,6 @@ local timerFlameJetsCooldown	= mod:NewCDCountTimer(42, 312727, nil, nil, nil, 2)
 local timerScorchCooldown		= mod:NewCDTimer(31, 312730, nil, nil, nil, 5)
 local timerScorchCast			= mod:NewCastTimer(3, 312730)
 local timerSlagPot				= mod:NewTargetTimer(10, 312731, nil, nil, nil, 3)
---local timerAchieve				= mod:NewAchievementTimer(240, 2930)
 
 mod.vb.FlameJetsCount = 0
 
@@ -35,7 +35,7 @@ mod:AddSetIconOption("SlagPotIcon", 63477, false, false, {8})
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 33118, "Ignis the Furnace Master")
 	self.vb.FlameJetsCount = 0
-	--timerAchieve:Start()
+
 	timerScorchCooldown:Start(12-delay)
 	timerFlameJetsCooldown:Start(29, self.vb.FlameJetsCount)
 end
@@ -46,7 +46,7 @@ function mod:OnCombatEnd(wipe)
 end
 function mod:SPELL_CAST_START(args)
 	local spellId = args.spellId
-	if spellId == 312727 or spellId == 312728 or spellId == 62680 or spellId == 63472 then		-- Flame Jets
+	if spellId == 312727 or spellId == 312728 or spellId == 62680 or spellId == 63472 then
 		timerFlameJetsCast:Start()
 		warnFlameJetsCast:Show()
 		warnFlameJetsCast:Play("stopcast")
@@ -57,7 +57,7 @@ end
 
 function mod:SPELL_CAST_SUCCESS(args)
 	local spellId = args.spellId
-	if spellId == 312729 or spellId == 312730 or spellId == 62548 or spellId == 63474 then	-- Scorch
+	if spellId == 312729 or spellId == 312730 or spellId == 62548 or spellId == 63474 then
 		timerScorchCast:Start()
 		timerScorchCooldown:Start()
 	end
@@ -65,7 +65,7 @@ end
 
 function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
-	if spellId == 312732 or spellId == 312731 or spellId == 62717 or spellId == 63477 then		-- Slag Pot
+	if spellId == 312732 or spellId == 312731 or spellId == 62717 or spellId == 63477 then
 		announceSlagPot:Show(args.destName)
 		timerSlagPot:Start(args.destName)
 		if self.Options.SlagPotIcon then
@@ -79,7 +79,7 @@ end
 
 function mod:SPELL_AURA_REMOVED(args)
 	local spellId = args.spellId
-	if spellId == 312732 or spellId == 312731 or spellId == 62717 or spellId == 63477 then		-- Slag Pot
+	if spellId == 312732 or spellId == 312731 or spellId == 62717 or spellId == 63477 then
 		if self.Options.SlagPotIcon then
 			self:RemoveIcon(args.destName)
 		end

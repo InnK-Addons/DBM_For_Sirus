@@ -1,7 +1,8 @@
-local mod	= DBM:NewMod("HeadlessHorseman", "DBM-WorldEvents")
+local addon = ...
+local mod	= DBM:NewMod("HeadlessHorseman", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(23682, 23775)
 
 mod:RegisterCombat("combat")
@@ -20,19 +21,19 @@ local warnHorsemanSoldiers		= mod:NewAnnounce("warnHorsemanSoldiers")
 local specWarnHorsemanHead		= mod:NewSpecialWarning("specWarnHorsemanHead")
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(42380) then											-- Conflagration
+	if args:IsSpellID(42380) then
 		warnConflag:Show(args.destName)
 		timerConflag:Start(args.destName)
-	elseif args:IsSpellID(42514) then											-- Squash Soul
+	elseif args:IsSpellID(42514) then
 		warnSquashSoul:Show(args.destName)
 		timerSquashSoul:Start(args.destName)
 	end
 end
 
 function mod:CHAT_MSG_MONSTER_SAY(msg)
-	if msg == L.HorsemanHead then											-- No combatlog event for head spawning, Emote works iffy(head doesn't emote First time, only 2nd and forward)
+	if msg == L.HorsemanHead then
 		specWarnHorsemanHead:Show()
-	elseif msg == L.HorsemanSoldiers then									-- Warning for adds spawning.
+	elseif msg == L.HorsemanSoldiers then
 		warnHorsemanSoldiers:Show()
 	end
 end

@@ -1,11 +1,12 @@
-local mod = DBM:NewMod("BigBadWolf", "DBM-Karazhan")
+local addon = ...
+local mod = DBM:NewMod("BigBadWolf", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20210502220000") -- fxpw check 202206151120000
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(17521)
 mod:RegisterCombat("yell", L.DBM_BBW_YELL_1)
 
-mod:RegisterEvents(
+mod:RegisterEventsInCombat(
 	"SPELL_AURA_APPLIED 30753 30752"
 )
 
@@ -23,9 +24,7 @@ local timerFearCD = mod:NewNextTimer(24, 30752, nil, nil, nil, 2)
 mod:AddBoolOption("RRHIcon")
 mod:AddSetIconOption("RRHIcon", 69762, true, true, { 8 })
 
-
 local lastFear = 0
-
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args:IsSpellID(30753) then

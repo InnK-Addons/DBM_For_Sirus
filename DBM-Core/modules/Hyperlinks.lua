@@ -58,7 +58,7 @@ local function CreateOurFrame()
 end
 
 local function LinkHook(self, link)
-	local  linkType, arg1, arg2, arg3, arg4, arg5, arg6 = strsplit(":", link)
+	local _, linkType, arg1, arg2, arg3, arg4, arg5, arg6 = strsplit(":", link)
 	if linkType ~= "DBM" then
 		return
 	end
@@ -75,30 +75,22 @@ local function LinkHook(self, link)
 	elseif arg1 == "update" then
 		DBM:ShowUpdateReminder(arg2, arg3) -- displayVersion, revision
 	elseif arg1 == "news" then
-		DBM:ShowUpdateReminder(nil, nil, L.COPY_URL_DIALOG_NEWS, "https://github.com/InnK-Addons/DBM_For_Sirus")
+		DBM:ShowUpdateReminder(nil, nil, L.COPY_URL_DIALOG_NEWS, L.UPDATEREMINDER_URL)
 	elseif arg1 == "noteshare" then
 		local mod = DBM:GetModByName(arg2 or "")
 		if mod then
 			DBM:ShowNoteEditor(mod, arg3, arg4, arg5, arg6)--modvar, ability, text, sender
-		else   --Should not happen, since mod was verified before getting this far, but just in case
+		else--Should not happen, since mod was verified before getting this far, but just in case
 			DBM:Debug("Bad note share, mod not valid")
 		end
 	end
 end
 
-hooksecurefunc("SetItemRef", function(link, _, _, chatFrame)
-	if link:sub(1, 14) == "BNplayer::DBM:" then
-		LinkHook(chatFrame, link:sub(11))
+DEFAULT_CHAT_FRAME:HookScript("OnHyperlinkClick", LinkHook) -- Handles the weird case that the default chat frame is not one of the normal chat frames (3rd party chat frames or whatever causes this)
+local i = 1
+while _G["ChatFrame" .. i] do
+	if _G["ChatFrame" .. i] ~= DEFAULT_CHAT_FRAME then
+		_G["ChatFrame" .. i]:HookScript("OnHyperlinkClick", LinkHook)
 	end
-end)
-
-
-
--- DEFAULT_CHAT_FRAME:HookScript("OnHyperlinkClick", LinkHook) -- Handles the weird case that the default chat frame is not one of the normal chat frames (3rd party chat frames or whatever causes this)
--- local i = 1
--- while _G["ChatFrame" .. i] do
--- 	if _G["ChatFrame" .. i] ~= DEFAULT_CHAT_FRAME then
--- 		_G["ChatFrame" .. i]:HookScript("OnHyperlinkClick", LinkHook)
--- 	end
--- 	i = i + 1
--- end
+	i = i + 1
+end

@@ -1,22 +1,24 @@
-local mod	= DBM:NewMod("Sapphiron", "DBM-Naxx", 5)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Sapphiron", addon, 5)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220702103230")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(15989)
 
 mod:RegisterCombat("combat")
 mod:SetModelScale(0.1)
 
 mod:RegisterEventsInCombat(
---	"SPELL_CAST_START 28524",
-	"SPELL_CAST_SUCCESS 28542 55665",
-	"SPELL_AURA_APPLIED 28522 55699 28547",
+	"SPELL_AURA_REMOVED 373512",
+	"SPELL_CAST_START 373510",
+
+	"SPELL_CAST_SUCCESS 28542 55665 373515",
+	"SPELL_AURA_APPLIED 28522 55699 28547 373498 373512",
 	"CHAT_MSG_MONSTER_EMOTE",
 	"CHAT_MSG_RAID_BOSS_EMOTE",
 	"UNIT_HEALTH boss1"
 )
 
---TODO, verify SPELL_CAST_START on retail to switch to it over emote, same as classicc era was done
 local warnDrainLifeNow	= mod:NewSpellAnnounce(28542, 2)
 local warnDrainLifeSoon	= mod:NewSoonAnnounce(28542, 1)
 local warnIceBlock		= mod:NewTargetAnnounce(28522, 2)
@@ -43,11 +45,33 @@ mod.vb.isFlying = false
 
 mod:AddRangeFrameOption("12")
 
+local timerDarkBreath = mod:NewCDTimer(90, 373510)
+local timerSphere = mod:NewCDTimer(21, 373515)
+local timerWaves = mod:NewCDTimer(12, 373500)
+local timerCrush = mod:NewCDTimer(30, 373499)
+local timerCloud = mod:NewTargetTimer(20, 373512)
+local warnMark = mod:NewTargetAnnounce(373498, 3)
+local specWarnMark = mod:NewSpecialWarningYou(373498, nil, nil, nil, 1, 2)
+local yellMark = mod:NewYell(373498)
+local warnSphere = mod:NewSpellAnnounce(373515, 2)
+local warnWaves = mod:NewSpellAnnounce(373500, 3)
+local warnBreath = mod:NewSpellAnnounce(373510, 3)
+
 local function resetIsFlying(self)
 	self.vb.isFlying = false
 end
 
 local function Landing(self)
+	if not self:AntiSpam(10, "landing") then return end
+	self:Unschedule(Landing)
+	timerLanding:Stop()
+	if self:IsHeroic() then
+		timerCrush:Start()
+		timerWaves:Start(34)
+		warnWaves:Cancel()
+		warnWaves:Schedule(34)
+		timerSphere:Start()
+	end
 	warnLanded:Show()
 	warnDrainLifeSoon:Schedule(5)
 	timerDrainLife:Start(10.5)
@@ -60,6 +84,10 @@ local function Landing(self)
 end
 
 function mod:OnCombatStart(delay)
+	if self:IsHeroic() then
+		timerDarkBreath:Start(40 - delay)
+		timerSphere:Start(14 - delay)
+	end
 	noTargetTime = 0
 	warned_lowhp = false
 	self.vb.isFlying = false
@@ -91,6 +119,10 @@ function mod:OnCombatStart(delay)
 			noTargetTime = 0
 			self.vb.isFlying = true
 			self:Schedule(60, resetIsFlying, self)
+			timerSphere:Stop()
+			timerCrush:Stop()
+			timerWaves:Stop()
+			warnWaves:Cancel()
 			timerDrainLife:Cancel()
 			timerAirPhase:Cancel()
 			warnAirPhaseNow:Show()
@@ -106,6 +138,16 @@ function mod:OnCombatEnd()
 end
 
 function mod:SPELL_AURA_APPLIED(args)
+	if args.spellId == 373498 then
+		warnMark:CombinedShow(0.3, args.destName)
+		if args:IsPlayer() then
+			specWarnMark:Show()
+			specWarnMark:Play("targetyou")
+			yellMark:Yell()
+		end
+	elseif args.spellId == 373512 then
+		timerCloud:Start(args.destName)
+	end
 	if args.spellId == 28522 then
 		warnIceBlock:CombinedShow(0.5, args.destName)
 		if args:IsPlayer() then
@@ -117,20 +159,15 @@ function mod:SPELL_AURA_APPLIED(args)
 	end
 end
 
---[[
-function mod:SPELL_CAST_START(args)
-	--if args:IsSpellID(28524, 29318) then--NEEDS verification before deployed
-		timerIceBlast:Start()
-		timerLanding:Update(16.3, 28.5)--Probably not even needed, if base timer is more accurate
-		self:Schedule(12.2, Landing, self)
-		warnDeepBreath:Show()
-		warnDeepBreath:Play("findshelter")
-	end
-end
---]]
-
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(28542, 55665) then -- Life Drain
+	if args.spellId == 373515 and self:AntiSpam(2, "sphere") then
+		warnSphere:Show()
+		timerSphere:Start()
+		timerWaves:Start()
+		warnWaves:Cancel()
+		warnWaves:Schedule(12)
+	end
+	if args:IsSpellID(28542, 55665) then
 		warnDrainLifeNow:Show()
 		warnDrainLifeSoon:Schedule(18.5)
 		timerDrainLife:Start()
@@ -138,11 +175,13 @@ function mod:SPELL_CAST_SUCCESS(args)
 end
 
 function mod:CHAT_MSG_MONSTER_EMOTE(msg)
-	if msg == L.EmoteBreath or msg:find(L.EmoteBreath) then
+	if msg:find(L.Ground, 1, true) then
+		Landing(self)
+	elseif msg == L.EmoteBreath or msg:find(L.EmoteBreath) then
 		self:SendSync("DeepBreath")
 	end
 end
-mod.CHAT_MSG_RAID_BOSS_EMOTE = mod.CHAT_MSG_MONSTER_EMOTE -- used to be a normal emote
+mod.CHAT_MSG_RAID_BOSS_EMOTE = mod.CHAT_MSG_MONSTER_EMOTE
 
 function mod:UNIT_HEALTH(uId)
 	if not warned_lowhp and self:GetUnitCreatureId(uId) == 15989 and UnitHealth(uId) / UnitHealthMax(uId) < 0.1 then
@@ -153,11 +192,22 @@ function mod:UNIT_HEALTH(uId)
 end
 
 function mod:OnSync(event)
-	if event == "DeepBreath" then
+	if event == "DeepBreath" and self:AntiSpam(4, "breath") then
 		timerIceBlast:Start()
 		timerLanding:Update(14)
 		self:Schedule(14.5, Landing, self)
 		specWarnDeepBreath:Show()
 		specWarnDeepBreath:Play("findshelter")
 	end
+end
+
+function mod:SPELL_CAST_START(args)
+	if args.spellId == 373510 then
+		warnBreath:Show()
+		timerDarkBreath:Start()
+	end
+end
+
+function mod:SPELL_AURA_REMOVED(args)
+	if args.spellId == 373512 then timerCloud:Stop(args.destName) end
 end

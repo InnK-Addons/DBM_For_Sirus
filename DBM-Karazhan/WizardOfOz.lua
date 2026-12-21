@@ -1,16 +1,18 @@
-local mod = DBM:NewMod("Oz", "DBM-Karazhan")
+local addon = ...
+local mod = DBM:NewMod("Oz", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20210502220000") -- fxpw check 202206151120000
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(18168)
 mod:RegisterCombat("yell", L.DBM_OZ_YELL_DOROTHEE)
 mod:SetMinCombatTime(25)
 
 mod:RegisterEvents(
-	"SPELL_CAST_START 31014",
 	"CHAT_MSG_MONSTER_YELL"
 )
-
+mod:RegisterEventsInCombat(
+	"SPELL_CAST_START 31014"
+)
 local WarnRoar     = mod:NewAnnounce("DBM_OZ_WARN_ROAR", 2, nil, nil, false)
 local WarnStrawman = mod:NewAnnounce("DBM_OZ_WARN_STRAWMAN", 2, nil, nil, false)
 local WarnTinhead  = mod:NewAnnounce("DBM_OZ_WARN_TINHEAD", 2, nil, nil, false)

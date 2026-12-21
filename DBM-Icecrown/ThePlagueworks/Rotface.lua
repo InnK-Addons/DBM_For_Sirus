@@ -1,7 +1,8 @@
-local mod	= DBM:NewMod("Rotface", "DBM-Icecrown", 2)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Rotface", addon, 2)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(36627)
 mod:SetUsedIcons(7, 8)
 mod:RegisterCombat("combat")
@@ -26,13 +27,13 @@ local warnVileGas				= mod:NewTargetAnnounce(72272, 3)
 local specWarnMutatedInfection	= mod:NewSpecialWarningYou(69674, nil, nil, nil, 1, 2)
 local specWarnStickyOoze		= mod:NewSpecialWarningMove(69774, nil, nil, nil, 1, 2)
 local specWarnOozeExplosion		= mod:NewSpecialWarningDodge(69839, nil, nil, nil, 1, 2)
-local specWarnSlimeSpray		= mod:NewSpecialWarningSpell(69508, false, nil, nil, 1, 2)--For people that need a bigger warning to move
+local specWarnSlimeSpray		= mod:NewSpecialWarningSpell(69508, false, nil, nil, 1, 2)
 local specWarnRadiatingOoze		= mod:NewSpecialWarningSpell(69760, "-Tank", nil, nil, 1, 2)
 local specWarnLittleOoze		= mod:NewSpecialWarning("SpecWarnLittleOoze", false, nil, nil, 1, 2)
 local specWarnVileGas			= mod:NewSpecialWarningYou(72272, nil, nil, nil, 1, 2)
 
 local timerStickyOoze			= mod:NewNextTimer(16, 69774, nil, "Tank", nil, 5)
-local timerWallSlime			= mod:NewNextTimer(25, 69789) -- Edited.
+local timerWallSlime			= mod:NewNextTimer(25, 69789)
 local timerSlimeSpray			= mod:NewNextTimer(21, 69508, nil, nil, nil, 3)
 local timerMutatedInfection		= mod:NewTargetTimer(12, 69674, nil, nil, nil, 3)
 local timerOozeExplosion		= mod:NewCastTimer(4, 69839, nil, nil, nil, 2, nil, DBM_COMMON_L.MYTHIC_ICON, nil, 3)
@@ -62,18 +63,18 @@ end
 
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 36627, "Rotface")
-	timerWallSlime:Start(9-delay) -- Adjust from 25 to 9 to have a correct timer from the start
-	timerSlimeSpray:Start(20-delay) -- Custom add for the first Slime Spray
-	timerVileGasCD:Start(29-delay) -- Edited.
+	timerWallSlime:Start(9-delay)
+	timerSlimeSpray:Start(20-delay)
+	timerVileGasCD:Start(29-delay)
 	self:Schedule(25-delay, WallSlime, self)
 	self.vb.InfectionIcon = 8
 	spamOoze = 0
 	if self.Options.RangeFrame then
-		DBM.RangeCheck:Show(10) -- Increased from 8 to 10
+		DBM.RangeCheck:Show(10)
 	end
 	self:RegisterShortTermEvents(
-		"SPELL_DAMAGE", -- unfiltered for DBM arrow
-		"SPELL_MISSED", -- unfiltered for DBM arrow
+		"SPELL_DAMAGE",
+		"SPELL_MISSED",
 		"SWING_DAMAGE",
 		"SWING_MISSED"
 	)
@@ -96,12 +97,12 @@ function mod:SPELL_CAST_START(args)
 	elseif spellId == 69774 then
 		timerStickyOoze:Start()
 		warnStickyOoze:Show()
-	elseif spellId == 69839 then --Unstable Ooze Explosion (Big Ooze)
-		if GetTime() - spamOoze < 4 then --This will prevent spam but breaks if there are 2 oozes. GUID work is required
+	elseif spellId == 69839 then
+		if GetTime() - spamOoze < 4 then
 			specWarnOozeExplosion:Cancel()
 			specWarnOozeExplosion:CancelVoice()
 		end
-		if GetTime() - spamOoze < 4 or GetTime() - spamOoze > 5 then --Attempt to ignore a cast that may fire as an ooze is already exploding.
+		if GetTime() - spamOoze < 4 or GetTime() - spamOoze > 5 then
 			timerOozeExplosion:Start()
 			specWarnOozeExplosion:Schedule(4)
 			specWarnOozeExplosion:ScheduleVoice(4, "watchstep")
@@ -130,19 +131,19 @@ function mod:SPELL_AURA_APPLIED(args)
 		if self.Options.InfectionIcon then
 			self:SetIcon(args.destName, self.vb.InfectionIcon, 12)
 		end
-		if self.vb.InfectionIcon == 8 then	-- After ~3mins there is a chance 2 ppl will have the debuff, so we are alternating between 2 icons
+		if self.vb.InfectionIcon == 8 then
 			self.vb.InfectionIcon = 7
 		else
 			self.vb.InfectionIcon = 8
 		end
-	elseif args:IsSpellID(72272, 72273) and args:IsDestTypePlayer() then	-- Vile Gas(Heroic Rotface only, 25 man spellid the same as 10?)
+	elseif args:IsSpellID(72272, 72273) and args:IsDestTypePlayer() then
 		RFVileGasTargets[#RFVileGasTargets + 1] = args.destName
 		if args:IsPlayer() then
 			specWarnVileGas:Show()
 			specWarnVileGas:Play("scatter")
 		end
 		self:Unschedule(warnRFVileGasTargets)
-		self:Schedule(2.5, warnRFVileGasTargets) -- Yes it does take this long to travel to all 3 targets sometimes, qq.
+		self:Schedule(2.5, warnRFVileGasTargets)
 	end
 end
 mod.SPELL_AURA_APPLIED_DOSE = mod.SPELL_AURA_APPLIED
@@ -167,7 +168,7 @@ function mod:SPELL_DAMAGE(sourceGUID, sourceName, sourceFlags, destGUID, _, _, s
 	if (spellId == 69761 or spellId == 71212 or spellId == 73026 or spellId == 73027) and destGUID == UnitGUID("player") and self:AntiSpam(3, 1) then
 		specWarnRadiatingOoze:Show()
 		specWarnRadiatingOoze:Play("runaway")
-	elseif (spellId ~= 53189 or spellId ~= 53190 or spellId ~= 53194 or spellId ~= 53195) and self:GetCIDFromGUID(destGUID) == 36899 and bit.band(sourceFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0 and self:IsInCombat() then--Any spell damage except for starfall (ranks 3 and 4)
+	elseif (spellId ~= 53189 or spellId ~= 53190 or spellId ~= 53194 or spellId ~= 53195) and self:GetCIDFromGUID(destGUID) == 36899 and bit.band(sourceFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0 and self:IsInCombat() then
 		if sourceGUID ~= UnitGUID("player") then
 			if self.Options.TankArrow then
 				DBM.Arrow:ShowRunTo(sourceName, 0, 0)
@@ -178,7 +179,7 @@ end
 mod.SPELL_MISSED = mod.SPELL_DAMAGE
 
 function mod:SWING_DAMAGE(sourceGUID, sourceName, sourceFlags, destGUID)
-	if self:GetCIDFromGUID(sourceGUID) == 36897 and destGUID == UnitGUID("player") and self:AntiSpam(3, 2) then --Little ooze hitting you
+	if self:GetCIDFromGUID(sourceGUID) == 36897 and destGUID == UnitGUID("player") and self:AntiSpam(3, 2) then
 		specWarnLittleOoze:Show()
 		specWarnLittleOoze:Play("keepmove")
 	elseif self:GetCIDFromGUID(destGUID) == 36899 and bit.band(sourceFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0 and self:IsInCombat() then

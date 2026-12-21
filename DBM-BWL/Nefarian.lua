@@ -1,12 +1,12 @@
-local mod	= DBM:NewMod("Nefarian-Classic", "DBM-BWL", 1)
+local addon = ...
+local mod	= DBM:NewMod("Nefarian-Classic", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(11583)
 
-mod:SetModelID(11380)
-mod:RegisterCombat("yell", L.YellP1)--ENCOUNTER_START appears to fire when he lands, so start of phase 2, ignoring all of phase 1
-mod:SetWipeTime(50)--guesswork
+mod:RegisterCombat("yell", L.YellP1)
+mod:SetWipeTime(50)
 
 mod:RegisterEvents(
 	"CHAT_MSG_MONSTER_YELL"
@@ -32,7 +32,7 @@ local specwarnClassCall		= mod:NewSpecialWarning("specwarnClassCall", nil, nil, 
 
 local timerPhase			= mod:NewPhaseTimer(15)
 local timerClassCall		= mod:NewTimer(30, "TimerClassCall", "136116", nil, nil, 5)
-local timerFearNext			= mod:NewCDTimer(26.7, 22686, nil, nil, 3, 2)--26-42.5
+local timerFearNext			= mod:NewCDTimer(26.7, 22686, nil, nil, 3, 2)
 
 mod.vb.addLeft = 42
 local addsGuidCheck = {}
@@ -51,15 +51,15 @@ function mod:OnCombatEnd(wipe)
 			local thisTime = time() - firstBossMod.vb.firstEngageTime
 			if thisTime and thisTime > 0 then
 				if not firstBossMod.Options.FastestClear then
-					--First clear, just show current clear time
+
 					DBM:AddMsg(DBM_CORE_L.RAID_DOWN:format("BWL", DBM:strFromTime(thisTime)))
 					firstBossMod.Options.FastestClear = thisTime
 				elseif (firstBossMod.Options.FastestClear > thisTime) then
-					--Update record time if this clear shorter than current saved record time and show users new time, compared to old time
+
 					DBM:AddMsg(DBM_CORE_L.RAID_DOWN_NR:format("BWL", DBM:strFromTime(thisTime), DBM:strFromTime(firstBossMod.Options.FastestClear)))
 					firstBossMod.Options.FastestClear = thisTime
 				else
-					--Just show this clear time, and current record time (that you did NOT beat)
+
 					DBM:AddMsg(DBM_CORE_L.RAID_DOWN_L:format("BWL", DBM:strFromTime(thisTime), DBM:strFromTime(firstBossMod.Options.FastestClear)))
 				end
 			end
@@ -92,11 +92,11 @@ end
 function mod:UNIT_DIED(args)
 	local guid = args.destGUID
 	local cid = self:GetCIDFromGUID(guid)
-	if cid == 14264 or cid == 14263 or cid == 14261 or cid == 14265 or cid == 14262 or cid == 14302 then--Red, Bronze, Blue, Black, Green, Chromatic
+	if cid == 14264 or cid == 14263 or cid == 14261 or cid == 14265 or cid == 14262 or cid == 14302 then
 		if not addsGuidCheck[guid] then
 			addsGuidCheck[guid] = true
 			self.vb.addLeft = self.vb.addLeft - 1
-			--40, 35, 30, 25, 20, 15, 12, 9, 6, 3
+
 			if self.vb.addLeft >= 15 and (self.vb.addLeft % 5 == 0) or self.vb.addLeft >= 1 and (self.vb.addLeft % 3 == 0) then
 				WarnAddsLeft:Show(self.vb.addLeft)
 			end
@@ -112,7 +112,7 @@ function mod:UNIT_HEALTH(uId)
 end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
-	if msg == L.YellDK or msg:find(L.YellDK) then--This mod will likely persist all the way til Classic WoTLK, don't remove DK
+	if msg == L.YellDK or msg:find(L.YellDK) then
 		self:SendSync("ClassCall", "DEATHKNIGHT")
 	elseif (msg == L.YellDruid or msg:find(L.YellDruid)) and self:AntiSpam(5, "ClassCall") then
 		self:SendSync("ClassCall", "DRUID")
@@ -144,14 +144,14 @@ do
 
 	function mod:OnSync(msg, arg)
 		if self:AntiSpam(5, msg) then
-			--Do nothing, this is just an antispam threshold for syncing
+
 		end
 		if msg == "Phase" and arg then
 			local phase = tonumber(arg) or 0
 			if phase == 2 then
 				self:SetStage(2)
-				timerPhase:Start(15)--15 til encounter start fires, not til actual land?
-				--timerFearNext:Start(46.6)
+				timerPhase:Start(15)
+
 			elseif phase == 3 then
 				self:SetStage(3)
 			end

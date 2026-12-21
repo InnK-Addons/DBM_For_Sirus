@@ -1,167 +1,116 @@
-local mod	= DBM:NewMod("Council", "DBM-BlackTemple")
-local L		= mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(22949, 22950, 22951, 22952)
-
-mod:SetModelID(21416)
+local _, BT = ...
+local mod, L = BT.New("Council", 22949, 22950, 22951, 22952)
 mod:SetUsedIcons(1)
-
-mod:RegisterCombat("combat")
-
+mod:SetBossHealthInfo(22949, L.Gathios, 22950, L.Zerevor, 22951, L.Malande, 22952, L.Veras)
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 41455",
 	"SPELL_CAST_SUCCESS 41455",
-	"SPELL_AURA_APPLIED 376223",
+	"SPELL_AURA_APPLIED 376223 41485 41482 41541 41476 41475 41452 41453 41450 41451",
 	"SPELL_AURA_REMOVED 41479 41485 376223",
 	"SPELL_HEAL 376235",
 	"SPELL_PERIODIC_HEAL 376235"
 )
 
-local warnPoison			= mod:NewTargetNoFilterAnnounce(41485, 3, nil, "Healer", 3)
-local warnVanish			= mod:NewTargetNoFilterAnnounce(41476, 3)
-local warnVanishEnd			= mod:NewEndAnnounce(41476, 3)
-local warnDevAura			= mod:NewSpellAnnounce(41452, 3, nil, "Physical", 2)
-local warnResAura			= mod:NewSpellAnnounce(41453, 3, nil, "-Physical", 2)
+local warnPoison = mod:NewTargetNoFilterAnnounce(41485, 3, nil, "Healer", 3)
+local warnVanish = mod:NewTargetNoFilterAnnounce(41476, 3)
+local warnVanishEnd = mod:NewEndAnnounce(41476, 3)
+local warnDevotion = mod:NewSpellAnnounce(41452, 3, nil, "Physical", 2)
+local warnResistance = mod:NewSpellAnnounce(41453, 3, nil, "-Physical", 2)
+local warnShield = mod:NewSpecialWarningReflect(41475, "Dps", nil, nil, 1, 2)
+local warnFlame = mod:NewSpecialWarningMove(376223, nil, nil, nil, 1, 2)
+local yellFlame = mod:NewYell(376223)
+local yellFades = mod:NewShortFadesYell(376223)
+local warnBlizzard = mod:NewSpecialWarningMove(41482, nil, nil, nil, 1, 2)
+local warnConsecration = mod:NewSpecialWarningMove(41541, nil, nil, nil, 1, 2)
+local warnKick = mod:NewSpecialWarningInterrupt(41455, "HasInterrupt", nil, 2, 1, 2)
+local warnImmune = mod:NewSpecialWarning("Immune", false)
+local vanish = mod:NewBuffActiveTimer(31, 41476, nil, nil, nil, 6)
+local flame = mod:NewBuffActiveTimer(14, 376223, nil, nil, nil, 6)
+local shield = mod:NewBuffActiveTimer(20, 41475, nil, nil, nil, 5, nil, DBM_COMMON_L.HEALER_ICON .. DBM_COMMON_L.DAMAGE_ICON)
+local meleeImmune = mod:NewTargetTimer(15, 41450, nil, "Physical", 2, 5, nil, DBM_COMMON_L.DAMAGE_ICON)
+local spellImmune = mod:NewTargetTimer(15, 41451, nil, "-Physical", 2, 5, nil, DBM_COMMON_L.DAMAGE_ICON)
+local devotion = mod:NewBuffActiveTimer(30, 41452, nil, "Physical", 2, 5, nil, DBM_COMMON_L.DAMAGE_ICON)
+local resistance = mod:NewBuffActiveTimer(30, 41453, nil, "-Physical", 2, 5, nil, DBM_COMMON_L.DAMAGE_ICON)
+local heal = mod:NewCDTimer(14, 41455, nil, nil, nil, 4, nil, DBM_COMMON_L.INTERRUPT_ICON)
+local berserk = mod:NewBerserkTimer(900)
+mod:AddSetIconOption("PoisonIcon", 41485, true, 0, {1})
+BT.TrackHealing(mod)
 
-local specWarnShield		= mod:NewSpecialWarningReflect(41475, "Dps", nil, nil, 1, 2)
-local specWarnFlame			= mod:NewSpecialWarningMove(376223, nil, nil, nil, 1, 2)
-local yellFlame            	= mod:NewYell(376223)
-local yellFlameFades		= mod:NewShortFadesYell(376223)
-local specWarnBlizzard		= mod:NewSpecialWarningMove(41482, nil, nil, nil, 1, 2)
-local specWarnConsecration	= mod:NewSpecialWarningMove(41541, nil, nil, nil, 1, 2)
-local specWarnCoH			= mod:NewSpecialWarningInterrupt(41455, "HasInterrupt", nil, 2, 1, 2)
-local specWarnImmune		= mod:NewSpecialWarning("Immune", false)
-
-local timerVanish			= mod:NewBuffActiveTimer(31, 41476, nil, nil, nil, 6)
-local timerFlame			= mod:NewBuffActiveTimer(14, 376223, nil, nil, nil, 6)
-local timerShield			= mod:NewBuffActiveTimer(20, 41475, nil, nil, nil, 5, nil, DBM_COMMON_L.HEALER_ICON..DBM_COMMON_L.DAMAGE_ICON)
-local timerMeleeImmune		= mod:NewTargetTimer(15, 41450, nil, "Physical", 2, 5, nil, DBM_COMMON_L.DAMAGE_ICON)
-local timerSpellImmune		= mod:NewTargetTimer(15, 41451, nil, "-Physical", 2, 5, nil, DBM_COMMON_L.DAMAGE_ICON)
-local timerDevAura			= mod:NewBuffActiveTimer(30, 41452, nil, "Physical", 2, 5, nil, DBM_COMMON_L.DAMAGE_ICON)
-local timerResAura			= mod:NewBuffActiveTimer(30, 41453, nil, "-Physical", 2, 5, nil, DBM_COMMON_L.DAMAGE_ICON)
-local timerNextCoH			= mod:NewCDTimer(14, 41455, nil, nil, nil, 4, nil, DBM_COMMON_L.INTERRUPT_ICON)
-
-local berserkTimer			= mod:NewBerserkTimer(900)
-
-mod:AddSetIconOption("PoisonIcon", 41485)
-mod:AddBoolOption("RaidReportHeal", false)
-mod:AddBoolOption("RaidReportHealEnd", false)
-mod.vb.bossMaxHealth = 172125000
-mod.vb.totalHeal	= 0
-mod.vb.totalHealEnd	= 0
-
-function mod:HealReport()
-	local pctHeal = 0
-    pctHeal = (self.vb.totalHeal / self.vb.bossMaxHealth) * 100
-	if self.Options.RaidReportHeal then
-		SendChatMessage(string.format("DBM: %s исцелило на %s (%.1ff%% от макс. HP)", self.vb.healSpellName,  self.vb.totalHeal, pctHeal), "RAID")
-	self.vb.totalHeal = 0
-	end
+local function resetState(self)
+	BT.ResetHealing(self, 172125000)
 end
 
-function mod:HealReportEnd()
-    local pctHealEnd = 0
-    pctHealEnd = (self.vb.totalHealEnd / self.vb.bossMaxHealth) * 100
-		SendChatMessage(string.format("DBM: %s исцелило за весь бой на %s (%.1ff%% от макс. HP)", self.vb.healSpellName,  self.vb.totalHealEnd, pctHealEnd), "RAID")
-end
+mod.OnTimerRecovery = resetState
 
 function mod:OnCombatStart(delay)
-	self.vb.totalHeal = 0
-	self.vb.totalHealEnd = 0
-	berserkTimer:Start(berserkTimer.timer - delay)
-	timerFlame:Start(16-delay)
+	resetState(self)
+	BT.Open(berserk, 900, delay)
+	BT.Open(flame, 16, delay)
 end
 
-function mod:OnCombatEnd(wipe)
-	DBM:FireCustomEvent("DBM_EncounterEnd", 22949 or 22950 or 22951 or 22952, "Council", wipe)
-	if self.Options.RaidReportHealEnd then
-		self:ScheduleMethod(0.1, "HealReportEnd")
-	end
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
+	DBM:FireCustomEvent("DBM_EncounterEnd", 22949, "Council", wipe)
+	BT.EndHealing(self)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	local spellId = args.spellId
-	if spellId == 41485 then
-		warnPoison:Show(args.destName)
-		if self.Options.PoisonIcon then
-			self:SetIcon(args.destName, 1)
-		end
-	elseif spellId == 376223 then
-		timerFlame:Start()
-		if args:IsPlayer() and self:AntiSpam(3, 1) then
+	local id = args.spellId
+	if id == 376223 then
+		if self:AntiSpam(1, 376223) then flame:Start() end
+		if args:IsPlayer() and self:AntiSpam(3, "bomb") then
 			yellFlame:Yell()
-			yellFlameFades:Countdown(spellId)
-			specWarnFlame:Show()
-			specWarnFlame:Play("runaway")
+			yellFades:Countdown(id)
+			warnFlame:Show()
+			warnFlame:Play("runaway")
 		end
-	elseif spellId == 41482 and args:IsPlayer() and self:AntiSpam(3, 2) and not self:IsTrivial() then
-		 specWarnBlizzard:Show()
-		 specWarnBlizzard:Play("runaway")
-	elseif spellId == 41541 and args:IsPlayer() and self:AntiSpam(3, 3) and not self:IsTrivial() then
-		 specWarnConsecration:Show()
-		 specWarnConsecration:Play("runaway")
-	elseif spellId == 41476 then
+	elseif id == 41485 then
+		warnPoison:Show(args.destName)
+		if self.Options.PoisonIcon then self:SetIcon(args.destName, 1) end
+	elseif (id == 41482 or id == 41541) and args:IsPlayer() and self:AntiSpam(3, id) and not self:IsTrivial() then
+		local warning = id == 41482 and warnBlizzard or warnConsecration
+		warning:Show()
+		warning:Play("runaway")
+	elseif id == 41476 then
 		warnVanish:Show(args.destName)
-		timerVanish:Start(args.destName)
-	elseif spellId == 41475 and not self:IsTrivial() then
-		specWarnShield:Show(args.destName)
-		specWarnShield:Play("stopattack")
-		timerShield:Start(args.destName)
-	elseif spellId == 41452 and self:GetCIDFromGUID(args.destGUID) == 22949 then
-		warnDevAura:Show()
-		timerDevAura:Start()
-	elseif spellId == 41453 and self:GetCIDFromGUID(args.destGUID) == 22949 then
-		warnResAura:Show()
-		timerResAura:Start()
-	elseif spellId == 41450 and self:GetCIDFromGUID(args.destGUID) == 22951 then
-		timerMeleeImmune:Start(args.destName)
-		specWarnImmune:Show(L.Melee)
-	elseif spellId == 41451 and self:GetCIDFromGUID(args.destGUID) == 22951 then
-		timerSpellImmune:Start(args.destName)
-		specWarnImmune:Show(L.Spell)
+		vanish:Start()
+	elseif id == 41475 and not self:IsTrivial() then
+		warnShield:Show(args.destName)
+		warnShield:Play("stopattack")
+		shield:Start()
+	elseif id == 41452 and args:GetDestCreatureID() == 22949 then
+		warnDevotion:Show()
+		devotion:Start()
+	elseif id == 41453 and args:GetDestCreatureID() == 22949 then
+		warnResistance:Show()
+		resistance:Start()
+	elseif id == 41450 and args:GetDestCreatureID() == 22951 then
+		meleeImmune:Start(args.destName)
+		warnImmune:Show(L.Melee)
+	elseif id == 41451 and args:GetDestCreatureID() == 22951 then
+		spellImmune:Start(args.destName)
+		warnImmune:Show(L.Spell)
 	end
 end
 
 function mod:SPELL_AURA_REMOVED(args)
-	local spellId = args.spellId
-	if spellId == 41479 then
+	if args.spellId == 41479 then
+		vanish:Stop()
 		warnVanishEnd:Show()
-	elseif spellId == 41485 then
-		if self.Options.PoisonIcon then
-			self:RemoveIcon(args.destName)
-		end
-	elseif spellId == 376223 then
-		if args:IsPlayer() then
-			yellFlameFades:Cancel()
-		end
+	elseif args.spellId == 41485 and self.Options.PoisonIcon then
+		self:RemoveIcon(args.destName)
+	elseif args.spellId == 376223 and args:IsPlayer() then
+		yellFades:Cancel()
 	end
 end
 
 function mod:SPELL_CAST_START(args)
-	if args.spellId == 41455 then
-		if self:CheckInterruptFilter(args.sourceGUID) then
-			specWarnCoH:Show(args.sourceName)
-			specWarnCoH:Play("kickcast")
-		end
+	if self:CheckInterruptFilter(args.sourceGUID) then
+		warnKick:Show(args.sourceName)
+		warnKick:Play("kickcast")
 	end
 end
 
-function mod:SPELL_CAST_SUCCESS(args)
-	if args.spellId == 41455 then
-		timerNextCoH:Start(13.3)
-	end
+function mod:SPELL_CAST_SUCCESS()
+	heal:Start(13.3)
 end
-
-function mod:SPELL_HEAL(_, _, _, _, _, _, spellId, _, _, amount)
-	--local spellId = args.spellId
-	--local amount = args.amount
-	self.vb.healSpellName = GetSpellInfo(spellId)
-	if spellId == 376235 then
-		self.vb.totalHeal     = self.vb.totalHeal + (amount or 0)
-		self.vb.totalHealEnd = self.vb.totalHealEnd + (amount or 0)
-		self:UnscheduleMethod("HealReport")
-        self:ScheduleMethod(2.0, "HealReport")
-	end
-end
-mod.SPELL_PERIODIC_HEAL = mod.SPELL_HEAL

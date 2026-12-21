@@ -1,6 +1,7 @@
 local L = DBM_GUI_L
 
 local coreoptions = DBM_GUI.Cat_General:CreateNewPanel(L.Core_GUI, "option")
+DBM_GUI.coreOptionsFrame = coreoptions.frame
 
 local generaloptions = coreoptions:CreateArea(L.General)
 
@@ -34,9 +35,9 @@ local bmrange = generaloptions:CreateButton(L.Button_RangeFrame, 120, 30)
 bmrange:SetPoint("TOPLEFT", SoundChannelDropdown, "BOTTOMLEFT", 15, -5)
 bmrange:SetScript("OnClick", function()
 	if DBM.RangeCheck:IsShown() then
-		DBM.RangeCheck:Hide(--[[true]])
+		DBM.RangeCheck:Hide(true)
 	else
-		DBM.RangeCheck:Show(--[[nil, nil, true]])
+		DBM.RangeCheck:Show(nil, nil, true)
 	end
 end)
 
@@ -129,6 +130,7 @@ resetbutton2:SetScript("OnClick", function()
 end)
 
 local minWidth, minHeight = optionsFrame:GetMinResize()
+local maxWidth, maxHeight = optionsFrame:GetMaxResize()
 
 local resizeWidth = resizeOptions:CreateEditBox(L.Editbox_WindowWidth, math.floor(DBM.Options.GUIWidth * 10 ^ 2 + 0.5) / 10 ^ 2)
 resizeWidth:SetPoint("TOPLEFT", 20, -40)
@@ -141,8 +143,8 @@ resizeWidth:SetScript("OnEnterPressed", function(self)
 		self:SetText(minWidth)
 		return
 	end
-	if value > UIParent:GetWidth() then
-		self:SetText(UIParent:GetWidth())
+	if value > maxWidth then
+		self:SetText(maxWidth)
 	end
 	DBM.Options.GUIWidth = value
 	optionsFrame:SetSize(DBM.Options.GUIWidth, DBM.Options.GUIHeight)
@@ -160,8 +162,8 @@ resizeHeight:SetScript("OnEnterPressed", function(self)
 		self:SetText(minHeight)
 		return
 	end
-	if value > UIParent:GetHeight() then
-		self:SetText(UIParent:GetHeight())
+	if value > maxHeight then
+		self:SetText(maxHeight)
 	end
 	DBM.Options.GUIHeight = value
 	optionsFrame:SetSize(DBM.Options.GUIWidth, DBM.Options.GUIHeight)

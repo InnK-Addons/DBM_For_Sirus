@@ -74,11 +74,11 @@ local function CreateOurFrame()
 end
 
 function DBM:ShowUpdateReminder(newVersion, newRevision, text, url)
-	urlText = url or "https://github.com/DeadlyBossMods/DeadlyBossMods/wiki"
+	urlText = url or L.UPDATEREMINDER_URL
 	if not frame then
 		CreateOurFrame()
 	end
-	editBox:SetText(url or "https://github.com/DeadlyBossMods/DeadlyBossMods/wiki")
+	editBox:SetText(urlText)
 	editBox:HighlightText()
 	frame:Show()
 	if newVersion then

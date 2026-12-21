@@ -1,17 +1,11 @@
 local L
 
-----------------------
---  Lord Marrowgar  --
-----------------------
 L = DBM:GetModLocalization("LordMarrowgar")
 
 L:SetGeneralLocalization({
 	name = "Lord Marrowgar"
 })
 
--------------------------
---  Lady Deathwhisper  --
--------------------------
 L = DBM:GetModLocalization("Deathwhisper")
 
 L:SetGeneralLocalization({
@@ -23,39 +17,30 @@ L:SetTimerLocalization({
 })
 
 L:SetWarningLocalization({
-	WarnReanimating				= "Add reviving",	-- Reanimating an adherent or fanatic
+	WarnReanimating				= "Add reviving",
 	WarnAddsSoon				= "New adds soon",
-	SpecWarnVengefulShade		= "Vengeful Shade attacking you - Run Away",--creatureid 38222
-	WeaponsStatus				= "Auto Unequipping enabled"
+	SpecWarnVengefulShade		= "Vengeful Shade attacking you - Run Away"
 })
 
 L:SetOptionLocalization({
+	AnnounceVengefulShadeTargets = "Announce likely Vengeful Shade targets",
 	WarnAddsSoon				= "Show pre-warning for adds spawning",
-	WarnReanimating				= "Show warning when an add is being revived",	-- Reanimated Adherent/Fanatic spawning
+	WarnReanimating				= "Show warning when an add is being revived",
 	TimerAdds					= "Show timer for new adds",
-	SpecWarnVengefulShade		= "Show special warning when you are attacked by Vengeful Shade",--creatureid 38222
-	WeaponsStatus				= "Special warning at combat start if unequip/equip function is enabled",
+	SpecWarnVengefulShade		= "Show special warning when you are attacked by Vengeful Shade",
 	ShieldHealthFrame			= "Show boss health with a health bar for $spell:70842",
-	SoundWarnCountingMC			= "Play a 5 second audio countdown for Mind Control",
-	RemoveDruidBuff				= "Remove MotW / GotW 24 seconds into the fight",
-	EqUneqWeapons				= "Unequip/equip weapons if MC is cast on you. For equipping to work, create an equipment set called 'pve'.",
-	EqUneqTimer					= "Remove weapons by timer ALWAYS, not on cast (if ping is high). The option above must be enabled.",
-	BlockWeapons				= "Completely block the unequip/equip functions above"
+	SoundWarnCountingMC			= "Play a 5 second audio countdown for Mind Control"
 })
 
 L:SetMiscLocalization({
+	YellPull = "What is this disturbance? You dare trespass upon this hallowed ground? This shall be your final resting place!",
 	YellReanimatedFanatic	= "Arise, and exult in your pure form!",
-	ShieldPercent			= "Mana Barrier",--Translate Spell id 70842
+	ShieldPercent			= "Mana Barrier",
 	Fanatic1				= "Cult Fanatic",
 	Fanatic2				= "Deformed Fanatic",
-	Fanatic3				= "Reanimated Fanatic",
-	setMissing				= "ATTENTION! DBM automatic weapon unequipping/equipping will not work until you create a equipment set named pve",
-	EqUneqLineDescription	= "Automatic Equip/Unequip"
+	Fanatic3				= "Reanimated Fanatic"
 })
 
-----------------------
---  Gunship Battle  --
-----------------------
 L = DBM:GetModLocalization("GunshipBattle")
 
 L:SetGeneralLocalization({
@@ -78,8 +63,7 @@ L:SetTimerLocalization({
 L:SetMiscLocalization({
 	PullAlliance	= "Fire up the engines! We got a meetin' with destiny, lads!",
 	PullHorde		= "Rise up, sons and daughters of the Horde! Today we battle a hated enemy of the Horde! LOK'TAR OGAR!",
-	--CombatAlliance	= "Cowardly dogs! Ye blindsided us!",
-	--CombatHorde		= "You answer to Saurfang now!",
+
 	AddsAlliance	= "Reavers, Sergeants, attack",
 	AddsHorde		= "Marines, Sergeants, attack",
 	MageAlliance	= "We're taking hull damage, get a battle-mage out here to shut down those cannons!",
@@ -88,9 +72,6 @@ L:SetMiscLocalization({
 	KillHorde		= "The Alliance falter. Onward to the Lich King!"
 })
 
------------------------------
---  Deathbringer Saurfang  --
------------------------------
 L = DBM:GetModLocalization("Deathbringer")
 
 L:SetGeneralLocalization({
@@ -98,19 +79,18 @@ L:SetGeneralLocalization({
 })
 
 L:SetOptionLocalization({
+	RemoveHOP = "Cancel $spell:10278 when used to prevent $spell:72385",
 	RunePowerFrame		= "Show Boss Health + $spell:72371 bar",
 	RemoveDI			= "Remove $spell:19752 if used to prevent $spell:72293 cast"
 })
 
 L:SetMiscLocalization({
+	RemoveDIOff = "Divine Intervention removal disabled by %s",
 	RunePower			= "Blood Power",
 	PullAlliance		= "For every Horde soldier that you killed -- for every Alliance dog that fell, the Lich King's armies grew. Even now the val'kyr work to raise your fallen as Scourge.",
 	PullHorde			= "Kor'kron, move out! Champions, watch your backs. The Scourge have been..."
 })
 
------------------
---  Festergut  --
------------------
 L = DBM:GetModLocalization("Festergut")
 
 L:SetGeneralLocalization({
@@ -127,9 +107,6 @@ L:SetMiscLocalization({
 	AchievementFailed	= ">> ACHIEVEMENT FAILED: %s has %d stacks of Inoculated <<"
 })
 
----------------
---  Rotface  --
----------------
 L = DBM:GetModLocalization("Rotface")
 
 L:SetGeneralLocalization({
@@ -138,32 +115,30 @@ L:SetGeneralLocalization({
 
 L:SetWarningLocalization({
 	WarnOozeSpawn				= "Little Ooze spawning",
-	SpecWarnLittleOoze			= "Little Ooze attacking you - Run Away"--creatureid 36897
+	SpecWarnLittleOoze			= "Little Ooze attacking you - Run Away"
 })
 
 L:SetOptionLocalization({
 	WarnOozeSpawn				= "Show warning for Little Ooze spawning",
-	SpecWarnLittleOoze			= "Show special warning when you are attacked by Little Ooze",--creatureid 36897
+	SpecWarnLittleOoze			= "Show special warning when you are attacked by Little Ooze",
 	TankArrow					= "Show DBM arrow for Big Ooze kiter (Experimental)"
 })
 
 L:SetMiscLocalization({
-	YellSlimePipes1	= "Good news, everyone! I've fixed the poison slime pipes!",	-- Professor Putricide
-	YellSlimePipes2	= "Great news, everyone! The slime is flowing again!"	-- Professor Putricide
+	YellSlimePipes1	= "Good news, everyone! I've fixed the poison slime pipes!",
+	YellSlimePipes2	= "Great news, everyone! The slime is flowing again!"
 })
 
----------------------------
---  Professor Putricide  --
----------------------------
 L = DBM:GetModLocalization("Putricide")
 
 L:SetGeneralLocalization({
 	name = "Professor Putricide"
 })
 
-----------------------------
---  Blood Prince Council  --
-----------------------------
+L:SetMiscLocalization({
+	EmoteMalleable = "Malleable Goo"
+})
+
 L = DBM:GetModLocalization("BPCouncil")
 
 L:SetGeneralLocalization({
@@ -180,8 +155,9 @@ L:SetTimerLocalization({
 })
 
 L:SetOptionLocalization({
-	WarnTargetSwitch		= "Show warning to switch targets",-- Warn when another Prince needs to be damaged
-	WarnTargetSwitchSoon	= "Show pre-warning to switch targets",-- Every ~47 secs, you have to dps a different Prince
+	ShadowPrisonMetronome = "Play a tick every second while affected by $spell:72999",
+	WarnTargetSwitch		= "Show warning to switch targets",
+	WarnTargetSwitchSoon	= "Show pre-warning to switch targets",
 	TimerTargetSwitch		= "Show timer for target switch cooldown",
 	ActivePrinceIcon		= "Set icon on the empowered Prince (skull)"
 })
@@ -194,9 +170,6 @@ L:SetMiscLocalization({
 	EmpoweredFlames		= "Empowered Flames speed toward (%S+)!"
 })
 
------------------------------
---  Blood-Queen Lana'thel  --
------------------------------
 L = DBM:GetModLocalization("Lanathel")
 
 L:SetGeneralLocalization({
@@ -208,9 +181,6 @@ L:SetMiscLocalization({
 	YellFrenzy				= "I'm hungry!"
 })
 
------------------------------
---  Valithria Dreamwalker  --
------------------------------
 L = DBM:GetModLocalization("Valithria")
 
 L:SetGeneralLocalization({
@@ -240,9 +210,6 @@ L:SetMiscLocalization({
 	YellPortals		= "I have opened a portal into the Dream. Your salvation lies within, heroes..."
 })
 
-------------------
---  Sindragosa  --
-------------------
 L = DBM:GetModLocalization("Sindragosa")
 
 L:SetGeneralLocalization({
@@ -275,16 +242,13 @@ L:SetOptionLocalization({
 L:SetMiscLocalization({
 	YellAirphase		= "Your incursion ends here! None shall survive!",
 	YellPhase2			= "Now, feel my master's limitless power and despair!",
-	YellAirphaseDem		= "Rikk zilthuras rikk zila Aman adare tiriosh ",--Demonic, since curse of tonges is used by some guilds and it messes up yell detection.
-	YellPhase2Dem		= "Zar kiel xi romathIs zilthuras revos ruk toralar ",--Demonic, since curse of tonges is used by some guilds and it messes up yell detection.
+	YellAirphaseDem		= "Rikk zilthuras rikk zila Aman adare tiriosh ",
+	YellPhase2Dem		= "Zar kiel xi romathIs zilthuras revos ruk toralar ",
 	BeaconIconSet		= "Frost Beacon icon {rt%d} set on %s",
 	AchievementWarning	= "Warning: %s has 5 stacks of Mystic Buffet",
 	AchievementFailed	= ">> ACHIEVEMENT FAILED: %s has %d stacks of Mystic Buffet <<"
 })
 
----------------------
---  The Lich King  --
----------------------
 L = DBM:GetModLocalization("LichKing")
 
 L:SetGeneralLocalization({
@@ -305,12 +269,13 @@ L:SetTimerLocalization({
 })
 
 L:SetOptionLocalization({
+	DefileArrow = "Show an arrow for $spell:72762",
 	TimerRoleplay				= "Show timer for roleplay event",
 	WarnNecroticPlagueJump		= "Announce $spell:73912 jump targets",
 	TimerNecroticPlagueCleanse	= "Show timer to cleanse Necrotic Plague before\nthe first tick",
 	PhaseTransition				= "Show time for phase transitions",
 	ValkyrWarning				= "Announce who has been grabbed by Val'kyr Shadowguards",
-	SpecWarnYouAreValkd			= "Show special warning when you have been grabbed by a Val'kyr Shadowguard",--npc36609
+	SpecWarnYouAreValkd			= "Show special warning when you have been grabbed by a Val'kyr Shadowguard",
 	AnnounceValkGrabs			= "Announce Val'kyr Shadowguard grab targets to raid chat\n(requires announce to be enabled and promoted status)",
 	SpecWarnValkyrLow			= "Show special warning when Valkyr is below 55% HP",
 	AnnouncePlagueStack			= "Announce $spell:73912 stacks to raid (10 stacks, every 5 after 10)\n(requires promoted status)",
@@ -338,9 +303,6 @@ L:SetMiscLocalization({
 	FrameGUIMoveMe			= "Move Val'Kyr Frame"
 })
 
--------------
---  Trash  --
--------------
 L = DBM:GetModLocalization("ICCTrash")
 
 L:SetGeneralLocalization({
@@ -348,8 +310,8 @@ L:SetGeneralLocalization({
 })
 
 L:SetWarningLocalization({
-	SpecWarnTrapL		= "Trap Activated! - Deathbound Ward released", -- creatureid 37007
-	SpecWarnTrapP		= "Trap Activated! - Vengeful Fleshreapers incoming", --creatureid 37038
+	SpecWarnTrapL		= "Trap Activated! - Deathbound Ward released",
+	SpecWarnTrapP		= "Trap Activated! - Vengeful Fleshreapers incoming",
 	SpecWarnGosaEvent	= "Sindragosa gauntlet started!"
 })
 
@@ -367,4 +329,38 @@ L:SetMiscLocalization({
 	FleshreaperTrap2	= "You... cannot escape us!",
 	FleshreaperTrap3	= "The living... here?!",
 	SindragosaEvent		= "You must not approach the Frost Queen. Quickly, stop them!"
+})
+
+L = DBM:GetModLocalization("Jaina")
+
+L:SetGeneralLocalization({
+	name = "Lady Jaina Proudmoore"
+})
+
+L:SetWarningLocalization({
+	WarnNextPhase = "Stage %s",
+	SpecWarnIceWrath = "Dome – move to the edge",
+	SpecWarnWildFlameNear = "Wild Flame nearby – move away"
+})
+
+L:SetTimerLocalization({
+	TimerCombatStart = "Combat starts",
+	TimerFreezing = "Marks freeze"
+})
+
+L:SetOptionLocalization({
+	TimerCombatStart = "Show time until combat begins",
+	TimerFreezing = "Show time until $spell:306523 freezes",
+	WarnNextPhase = "Announce stage changes",
+	SpecWarnIceWrath = "Warn when the dome appears",
+	SpecWarnWildFlameNear = "Warn when $spell:306502 is nearby",
+	AnnounceExplosive = "Announce $spell:306487 targets in raid chat",
+	RangeFrame = "Show the range frame"
+})
+
+L:SetMiscLocalization({
+	YellStart = "Jaina? What are you doing? Leave him alone, that's not the Arthas you knew!",
+	YellPull = "Jaina... Why...",
+	blackIce = "Black Ice",
+	ExplosiveIcon = "Flame {rt%d} on %s"
 })

@@ -1,9 +1,10 @@
-local mod	= DBM:NewMod("Jaina", "DBM-Icecrown", 5)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Jaina", addon, 5)
+local L = mod:GetLocalizedStrings()
 local CL = DBM_COMMON_L
-mod:SetRevision("20220612100000")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(200000)
-mod:RegisterCombat("yell", L.YellPull)
+mod:RegisterCombat("combat_yell", L.YellPull)
 mod:SetUsedIcons(2, 3, 4, 5, 6, 7, 8)
 
 mod:RegisterEvents(
@@ -15,26 +16,26 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_APPLIED 306464 306495 306487 306502 306535 306523 306524 306455 306504",
 	"SPELL_AURA_APPLIED_DOSE 306464 306495 306487 306502 306535 306523 306524 306455 306504",
 	"SPELL_AURA_REMOVED 306464 306549 306502 306487"
-	-- "CHAT_MSG_MONSTER_YELL"
+
 )
 local timerCombatStart		= mod:NewTimer(54, "TimerCombatStart", 2457, nil, nil, 6)
-local timerSummonElemenCD	= mod:NewCDTimer(46, 306454, nil, nil, nil, 1, nil, CL.TANK_ICON) --1я фаза элементали
-local timerArcaneStormCD	= mod:NewCDTimer(62, 306464, nil, nil, nil, 2, nil, CL.MAGIC_ICON) --шторм кд
-local timerArcaneStorm 		= mod:NewCastTimer(10, 306464, nil, nil, nil, 2, nil, CL.MAGIC_ICON) --шторм каст
-local timerUnstableMagicCD	= mod:NewCDTimer(22, 306468, nil, nil, nil, 4, nil, CL.DISEASE_ICON)--нестабилка коректить
-local timerRaysCD	        = mod:NewCDTimer(28, 306485, nil, nil, nil, 2, nil, CL.INTERRUPT_ICON) --лучи
-local timerMeteorCD	        = mod:NewCDTimer(35, 306491, nil, nil, nil, 2, nil, CL.MAGIC_ICON)--метеор
+local timerSummonElemenCD	= mod:NewCDTimer(46, 306454, nil, nil, nil, 1, nil, CL.TANK_ICON)
+local timerArcaneStormCD	= mod:NewCDTimer(62, 306464, nil, nil, nil, 2, nil, CL.MAGIC_ICON)
+local timerArcaneStorm 		= mod:NewCastTimer(10, 306464, nil, nil, nil, 2, nil, CL.MAGIC_ICON)
+local timerUnstableMagicCD	= mod:NewCDTimer(22, 306468, nil, nil, nil, 4, nil, CL.DISEASE_ICON)
+local timerRaysCD	        = mod:NewCDTimer(28, 306485, nil, nil, nil, 2, nil, CL.INTERRUPT_ICON)
+local timerMeteorCD	        = mod:NewCDTimer(35, 306491, nil, nil, nil, 2, nil, CL.MAGIC_ICON)
 local timerFirewhirlCD	    = mod:NewCDTimer(65, 306495, nil, nil, nil, 3, nil)
-local timerCollapse 		= mod:NewCastTimer(20, 306500, nil, nil, nil, 2, nil) --коллапс
-local timerPhase2 		    = mod:NewCastTimer(10, 306483, nil, nil, nil, 6, nil) --фаза 2
-local timerIceWrathCD       = mod:NewCDTimer(180, 306545, nil, nil, nil, 6, nil, CL.MAGIC_ICON) --купол
+local timerCollapse 		= mod:NewCastTimer(20, 306500, nil, nil, nil, 2, nil)
+local timerPhase2 		    = mod:NewCastTimer(10, 306483, nil, nil, nil, 6, nil)
+local timerIceWrathCD       = mod:NewCDTimer(180, 306545, nil, nil, nil, 6, nil, CL.MAGIC_ICON)
 local timerFreezing 		= mod:NewTimer(6, "TimerFreezing", 306523, nil, nil, 3)
 local timerFire  	     	= mod:NewTargetTimer(10, 306504, nil, "Tank", nil, 4, nil, CL.TANK_ICON)
 
 local warnNextPhase         = mod:NewAnnounce("WarnNextPhase", 1)
 local warnUnstableMagicSoon = mod:NewSoonAnnounce(306468, 2)
 local warnArcaneStormSoon   = mod:NewSoonAnnounce(306464, 2)
--- local warnIceWrath          = mod:NewSoonAnnounce(306549, 4)
+
 local warnFirewhirl         = mod:NewSpellAnnounce(306495, 2)
 local warnExplosiveFlame	= mod:NewTargetAnnounce(306487, 4)
 local warnWildFlame         = mod:NewTargetAnnounce(306502, 4)
@@ -43,17 +44,16 @@ local warnIceMark           = mod:NewTargetAnnounce(306523, 4)
 local warnStak              = mod:NewStackAnnounce(306455, 4)
 local warnFire              = mod:NewStackAnnounce(306504, 3, nil, "Tank")
 
-local specWarnArcaneStorm   = mod:NewSpecialWarningMoveAway(306464, nil, nil, nil, 3, 5) --шторм разбегитесь
-local specWarnUnstableMagic = mod:NewSpecialWarningYou(306468, nil, nil, nil, 2, 2) --нестабильная магия
+local specWarnArcaneStorm   = mod:NewSpecialWarningMoveAway(306464, nil, nil, nil, 3, 5)
+local specWarnUnstableMagic = mod:NewSpecialWarningYou(306468, nil, nil, nil, 2, 2)
 local specWarnRays          = mod:NewSpecialWarningSpell(306485, nil, nil, nil, 2, 2)
-local specWarnExplosive     = mod:NewSpecialWarningRun(306487, nil, nil, nil, 4, 5)-- взрывоопасный пламень
-local specWarnWildFlame     = mod:NewSpecialWarningMove(306502, nil, nil, nil, 4, 5)--Дикое пламя
-local specWarnWildFlameNear = mod:NewSpecialWarning("SpecWarnWildFlameNear", 306545, nil, nil, 1, 2)
+local specWarnExplosive     = mod:NewSpecialWarningRun(306487, nil, nil, nil, 4, 5)
+local specWarnWildFlame     = mod:NewSpecialWarningMove(306502, nil, nil, nil, 4, 5)
+local specWarnWildFlameNear = mod:NewSpecialWarning("SpecWarnWildFlameNear", nil, nil, nil, 1, 2, nil, nil, 306545)
 local specWarnVengefulIce   = mod:NewSpecialWarningMove(306535, nil, nil, nil, 1, 2)
 local specWarnIceWrath      = mod:NewSpecialWarning("SpecWarnIceWrath", nil, nil, nil, 1, 2)
 local specWarnIceMark       = mod:NewSpecialWarningRun(306523, nil, nil, nil, 1, 2)
 local specWarnIceRush       = mod:NewSpecialWarningMove(306531, "Melee", nil, nil, 1, 2)
--- local specWarnIceSpears     = mod:NewSpecialWarningSpell(306537, "Ranged", nil, nil, 1, 2)
 
 local berserkTimer			= mod:NewBerserkTimer(1802)
 
@@ -62,9 +62,6 @@ mod:AddBoolOption("AnnounceExplosive", false)
 mod:AddBoolOption("RangeFrame")
 mod:AddNamePlateOption("Nameplate1", 306487, true)
 mod:AddNamePlateOption("Nameplate2", 306502, true)
---mod:AddBoolOption("Knop")
-
-local myRealm = select(4, DBM:GetMyPlayerInfo())
 
 mod.vb.phase = 1
 local ExplosiveTargets = {}
@@ -73,10 +70,6 @@ local wildFlameTargets = {}
 local vengerfulIceTargets = {}
 local iceMarkTargets = {}
 
--- function mod:OnCombat()
--- end
-
--- mod:SetStage(0)
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 3392, "Lady Jaina Proudmoore")
 	self:SetStage(1)
@@ -102,9 +95,7 @@ function mod:WildFlame()
 end
 
 do
-	-- local function sort_by_group(v1, v2)
-	-- 	return DBM:GetRaidSubgroup(UnitName(v1)) < DBM:GetRaidSubgroup(UnitName(v2))
-	-- end
+
 	function mod:SetExplosiveIcons()
 		table.sort(ExplosiveTargets, function(v1,v2) return DBM:GetRaidSubgroup(v1) < DBM:GetRaidSubgroup(v2) end)
 		for _, v in ipairs(ExplosiveTargets) do
@@ -128,10 +119,9 @@ do
 	end
 end
 
-
 function mod:SPELL_CAST_START(args)
 	if args:IsSpellID(306464) then
-		specWarnArcaneStorm:Show() -- Шторм
+		specWarnArcaneStorm:Show()
 		if self.Options.RangeFrame then
 			DBM.RangeCheck:Show(10)
 			self:ScheduleMethod(11, "Range")
@@ -142,7 +132,7 @@ function mod:SPELL_CAST_START(args)
 		warnUnstableMagicSoon:Schedule(21)
 	elseif args:IsSpellID(306454) then
 		timerSummonElemenCD:Start()
-	elseif args:IsSpellID(306483) then  -- Phase 2
+	elseif args:IsSpellID(306483) then
 		warnNextPhase:Show(2 .. ": " .. args.spellName)
 		self:SetStage(2)
 		timerArcaneStormCD:Cancel()
@@ -153,17 +143,15 @@ function mod:SPELL_CAST_START(args)
 		timerMeteorCD:Start(29)
 		timerFirewhirlCD:Start(60)
 		timerPhase2:Start()
-		--[[if self.Options.Knop then
-			self:ScheduleMethod(1, "Timer")
-		end]]
+
 	elseif args:IsSpellID(306485) then
 		timerRaysCD:Start()
 		specWarnRays:Show()
 	elseif args:IsSpellID(306491) then
-		timerMeteorCD:Start() -- Метеор
+		timerMeteorCD:Start()
 	elseif args:IsSpellID(306531) then
-		specWarnIceRush:Show() -- Натиск
-	elseif args:IsSpellID(306545) then  -- Dome phase
+		specWarnIceRush:Show()
+	elseif args:IsSpellID(306545) then
 		specWarnIceWrath:Show()
 	end
 end
@@ -171,10 +159,6 @@ end
 function mod:Range()
 	DBM.RangeCheck:Hide()
 end
-
---[[function mod:Timer()
-	SendChatMessage(L.Knop, "SAY")
-end]]
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args:IsSpellID(306464) then
@@ -203,7 +187,7 @@ function mod:SPELL_AURA_APPLIED(args)
 			DBM.Nameplate:Show(args.destGUID, 306487)
 		end
 		self:ScheduleMethod(0.1, "SetExplosiveIcons")
-	elseif args:IsSpellID(306502) then -- дикое пламя
+	elseif args:IsSpellID(306502) then
 		if args:IsPlayer() then
 			specWarnWildFlame:Show()
 		else
@@ -245,16 +229,16 @@ function mod:SPELL_AURA_APPLIED(args)
 			table.wipe(iceMarkTargets)
 		end
 		timerFreezing:Start()
-	elseif args:IsSpellID(306455) then -- Стаки на 1 фазе
+	elseif args:IsSpellID(306455) then
 		warnStak:Show(args.destName, args.amount or 1)
-	elseif args:IsSpellID(306504) then -- Стаки на танке
+	elseif args:IsSpellID(306504) then
 		warnFire:Show(args.destName, args.amount or 1)
 		timerFire:Start(args.destName)
 	end
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(306516) then  -- Phase 3
+	if args:IsSpellID(306516) then
 		warnNextPhase:Show(3 .. ": " .. L.blackIce)
 		self:SetStage(3)
 		timerRaysCD:Cancel()
@@ -267,13 +251,8 @@ end
 
 function mod:SPELL_AURA_REMOVED(args)
 	if args:IsSpellID(306464) then
-		if myRealm == 2 then
-			timerArcaneStormCD:Start()
-			warnArcaneStormSoon:Schedule(62)
-		else
-			timerArcaneStormCD:Start(52)
-			warnArcaneStormSoon:Schedule(42)
-		end
+		timerArcaneStormCD:Start(52)
+		warnArcaneStormSoon:Schedule(42)
 	elseif args:IsSpellID(306549) then
 		timerIceWrathCD:Start()
 	elseif args:IsSpellID(306502) then
@@ -293,6 +272,5 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 		timerCombatStart:Start()
 	end
 end
-
 
 mod.SPELL_AURA_APPLIED_DOSE = mod.SPELL_AURA_APPLIED

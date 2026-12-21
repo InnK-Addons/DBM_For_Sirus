@@ -1,21 +1,16 @@
-local mod	= DBM:NewMod("ConstructorAndController", "DBM-Party-WotLK", 10)
-local L		= mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(24200, 24201)
-
-mod:RegisterCombat("combat", 24200, 24201)
-
+local _, P = ...
+local mod = P.New("ConstructorAndController", 10, 24200, 24201)
+mod:RegisterCombat("combat")
 mod:RegisterEventsInCombat(
 	"SPELL_AURA_APPLIED 43650",
 	"SPELL_AURA_REMOVED 43650",
 	"SPELL_SUMMON 52611"
 )
 
-local warningEnfeeble	= mod:NewTargetNoFilterAnnounce(43650, 2)
-local warningSummon		= mod:NewSpellAnnounce(52611, 3)
+local warningEnfeeble = mod:NewTargetNoFilterAnnounce(43650, 2)
+local warningSummon = mod:NewSpellAnnounce(52611, 3)
 
-local timerEnfeeble		= mod:NewTargetTimer(6, 43650)
+local timerEnfeeble = mod:NewTargetTimer(6, 43650)
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 43650 then
@@ -26,7 +21,7 @@ end
 
 function mod:SPELL_AURA_REMOVED(args)
 	if args.spellId == 43650 then
-		timerEnfeeble:Cancel(args.destName)
+		timerEnfeeble:Stop(args.destName)
 	end
 end
 

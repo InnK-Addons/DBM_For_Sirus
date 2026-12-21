@@ -16,7 +16,7 @@
 --    * zhTW: Hman						herman_c1@hotmail.com
 --    * zhTW: Azael/kc10577				paul.poon.kw@gmail.com
 --    * koKR: BlueNyx/nBlueWiz			bluenyx@gmail.com / everfinale@gmail.com
---    * esES: Snamor/1nn7erpLaY      	romanscat@hotmail.com
+--    * esES: Snamor/1nn7erpLaY     	romanscat@hotmail.com
 --
 -- Special thanks to:
 --    * Arta
@@ -46,18 +46,8 @@ DBT = {
 }
 local DBT = DBT
 
-
-
-
-
 local standardFont
-if LOCALE_koKR then
-	standardFont = "Fonts\\2002.TTF"
-elseif LOCALE_zhCN then
-	standardFont = "Fonts\\ARKai_T.ttf"
-elseif LOCALE_zhTW then
-	standardFont = "Fonts\\blei00d.TTF"
-elseif LOCALE_ruRU then
+if GetLocale() == "ruRU" then
 	standardFont = "Fonts\\FRIZQT___CYR.TTF"
 else
 	standardFont = "Fonts\\FRIZQT__.TTF"
@@ -121,6 +111,10 @@ DBT.DefaultOptions = {
 	EndColorUIB = 0.0117647058823529,
 	Bar7ForceLarge = false,
 	Bar7CustomInline = true,
+	-- Variance
+	VarianceEnabled = true,
+	VarianceAlpha = 0.5,
+	VarianceBehavior = "ZeroAtMinTimerAndNeg",
 	-- Small bar
 	BarXOffset = 0,
 	BarYOffset = 0,
@@ -166,6 +160,7 @@ DBT.DefaultOptions = {
 	IconLocked = true,
 	DynamicColor = true,
 	ClickThrough = false,
+	DisableRightClick = false,
 	StripCDText = false,
 	KeepBars = true,
 	FadeBars = true,
@@ -176,8 +171,16 @@ DBT.DefaultOptions = {
 	Skin = ""
 }
 
-
 local barPrototype, unusedBarObjects, barIsAnimating = {}, {}, false
+local hiddenBars, hiddenCount = {}, 0
+local hiddenClock
+
+local function releaseHidden(bar)
+	if not hiddenBars[bar] then return end
+	hiddenBars[bar] = nil
+	hiddenCount = hiddenCount - 1
+	if hiddenCount == 0 then hiddenClock:Hide() end
+end
 local smallBars, largeBars = {}, {}
 
 local smallBarsAnchor, largeBarsAnchor = CreateFrame("Frame", nil, UIParent), CreateFrame("Frame", nil, UIParent)
@@ -197,11 +200,10 @@ local UIParent = UIParent
 
 function DBT:AddDefaultOptions(t1, t2)
 	for i, v in pairs(t2) do
-		if type(v) == "table" and (t1[i] == nil or type(t1[i]) == "table") then
-			t1[i] = t1[i] or {}
+		if t1[i] == nil then
+			t1[i] = type(v) == "table" and CopyTable(v) or v
+		elseif type(v) == "table" and type(t1[i]) == "table" then
 			self:AddDefaultOptions(t1[i], v)
-		elseif t1[i] == nil then
-			t1[i] = v
 		end
 	end
 end
@@ -220,6 +222,33 @@ do
 		end
 	end
 
+	function barPrototype:SetBarHidden(hide)
+		hide = not not hide
+		if self.dead or self.dummy or hide == (hiddenBars[self] or false) then return end
+		if hide then
+			if not hiddenClock then
+				hiddenClock = CreateFrame("Frame")
+				hiddenClock:SetScript("OnUpdate", function()
+					for bar in pairs(hiddenBars) do onUpdate(bar.frame) end
+				end)
+			end
+			self:RemoveFromList()
+			if self.moving then barIsAnimating = false end
+			self.moving, self.fadingIn, self.flashing = nil, nil, nil
+			self.frame:Hide()
+			hiddenBars[self] = true
+			hiddenCount = hiddenCount + 1
+			hiddenClock:Show()
+		else
+			releaseHidden(self)
+			local remaining = self.timer - (self.varianceDuration or 0)
+			local large = self.huge or self.colorType == 7 and DBT.Options.Bar7ForceLarge or remaining <= (DBT.Options.EnlargeBarTime or 11)
+			self:ResetAnimations(not self.paused and not self.small and large)
+			self:Update(0)
+		end
+		DBT:UpdateBars(true)
+	end
+
 	local function onMouseDown(self, btn)
 		if self.obj and btn == "LeftButton" and DBT.movable then
 			if self.obj.enlarged then
@@ -235,7 +264,7 @@ do
 			smallBarsAnchor:StopMovingOrSizing()
 			largeBarsAnchor:StopMovingOrSizing()
 			DBT:SavePosition()
-			if btn == "RightButton" then
+			if btn == "RightButton" and not DBT.Options.DisableRightClick then
 				self.obj:Cancel()
 			elseif btn == "LeftButton" and IsShiftKeyDown() then
 				self.obj:Announce()
@@ -286,7 +315,21 @@ do
 		local icon2 = bar:CreateTexture("$parentIcon2", "OVERLAY")
 		icon2:SetPoint("LEFT", bar, "RIGHT")
 		icon2:SetSize(20, 20)
+		local varianceTex = bar:CreateTexture("$parentVariance", "OVERLAY")
+		varianceTex:SetPoint("RIGHT", bar, "RIGHT")
+		varianceTex:SetPoint("TOPRIGHT", bar, "TOPRIGHT")
+		varianceTex:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT")
+		varianceTex:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
+		varianceTex:SetWidth(20)
+		varianceTex:SetBlendMode("ADD")
+		varianceTex:SetAlpha(0.5)
 
+		local varianceTexBorder = bar:CreateTexture("$parentVarianceBorder", "OVERLAY")
+		varianceTexBorder:SetVertexColor(0, 0, 0, 1)
+		varianceTexBorder:SetPoint("TOPLEFT", varianceTex, "TOPLEFT", -1, 0)
+		varianceTexBorder:SetPoint("BOTTOMLEFT", varianceTex, "BOTTOMLEFT", -1, 0)
+		varianceTexBorder:SetTexture("Interface\\Buttons\\WHITE8X8")
+		varianceTexBorder:SetWidth(1)
 		fCounter = fCounter + 1
 
 		frame:EnableMouse(not self.Options.ClickThrough or self.movable)
@@ -295,108 +338,83 @@ do
 
 	local mt = {__index = barPrototype}
 
+	local function parseTimer(timer)
+		if type(timer) == "number" then
+			if timer > 0 then return timer end
+			return
+		end
+		if type(timer) ~= "string" then return end
+		local minimum, maximum = timer:match("^v(%d+%.?%d*)%-(%d+%.?%d*)$")
+		if not minimum then return end
+		minimum, maximum = tonumber(minimum), tonumber(maximum)
+		if maximum >= minimum and maximum > 0 then
+			return maximum, minimum, maximum - minimum
+		end
+	end
+	DBT.parseTimer = parseTimer
+
 	function DBT:CreateBar(timer, id, icon, huge, small, color, isDummy, colorType, inlineIcon, keep, fade, countdown, countdownMax)
-		if type(timer) ~= "number" or timer <= 0 then
+		local maximum, varianceMinTimer, varianceDuration = parseTimer(timer)
+		timer = maximum
+		if not self.Options.VarianceEnabled and varianceMinTimer then
+			timer, varianceMinTimer, varianceDuration = varianceMinTimer, nil, nil
+		end
+		local newBar = self:GetBar(id)
+		if not timer or timer <= 0 or (self.numBars - hiddenCount >= 15 and not newBar and not isDummy) then
 			return
 		end
 		-- Most efficient place to block it, nil colorType instead of checking option every update
 		if not self.Options.ColorByType then
 			colorType = nil
 		end
-		local newBar = self:GetBar(id)
-		if newBar then -- Update an existing bar
-			newBar.lastUpdate = GetTime()
-			newBar.huge = huge or nil
-			newBar.paused = nil
-			newBar:SetTimer(timer) -- This can kill the timer and the timer methods don't like dead timers
-			if newBar.dead then
-				return
+		local enlarged = self.Options.HugeBarsEnabled and not small and
+			(huge or (colorType == 7 and self.Options.Bar7ForceLarge) or (varianceMinTimer or timer) <= (self.Options.EnlargeBarTime or 11)) or nil
+		local insert = true
+		if newBar then
+			if hiddenBars[newBar] then
+				insert = false
+			elseif newBar.enlarged ~= enlarged or newBar.moving == "enlarge" or newBar.moving == "nextEnlarge" then
+				newBar:RemoveFromList()
+			else
+				insert = false
 			end
-			newBar:SetElapsed(0)
-			if newBar.dead then
-				return
-			end
-			newBar:ApplyStyle()
-			newBar:SetText(id)
-			newBar:SetIcon(icon)
-		else -- Create a new bar
-			if self.numBars >= 15 and not isDummy then return end
+		else
 			newBar = next(unusedBarObjects)
 			if newBar then
-				newBar.lastUpdate = GetTime()
 				unusedBarObjects[newBar] = nil
-				newBar.dead = nil -- Resurrected it :)
-				newBar.paused = nil
-				newBar.id = id
-				newBar.timer = timer
-				newBar.totalTime = timer
-				newBar.moving = nil
-				newBar.enlarged = nil
-				newBar.fadingIn = 0
-				newBar.small = small
-				newBar.color = color
-				newBar.colorType = colorType
-				newBar.flashing = nil
-				newBar.inlineIcon = inlineIcon
-				newBar.keep = keep
-				newBar.fade = fade
-				newBar.countdown = countdown
-				newBar.countdownMax = countdownMax
-			else -- Duplicate code ;(
-				local newFrame = createBarFrame(self)
-				newBar = setmetatable({
-					frame = newFrame,
-					id = id,
-					timer = timer,
-					totalTime = timer,
-					owner = self,
-					moving = nil,
-					enlarged = nil,
-					fadingIn = 0,
-					small = small,
-					color = color,
-					flashing = nil,
-					colorType = colorType,
-					inlineIcon = inlineIcon,
-					keep = keep,
-					fade = fade,
-					countdown = countdown,
-					countdownMax = countdownMax,
-					lastUpdate = GetTime()
-				}, mt)
-				newFrame.obj = newBar
+			else
+				local frame = createBarFrame(self)
+				newBar = setmetatable({frame = frame, owner = self}, mt)
+				frame.obj = newBar
 			end
 			self.numBars = self.numBars + 1
-			if ((colorType and colorType == 7 and self.Options.Bar7ForceLarge) or (timer <= (self.Options.EnlargeBarTime or 11) or huge)) and self.Options.HugeBarsEnabled then -- Start enlarged
-				newBar.enlarged = true
-				newBar.huge = true
-				tinsert(largeBars, newBar)
-			else
-				newBar.huge = nil
-				tinsert(smallBars, newBar)
-			end
-			newBar:SetText(id)
-			newBar:SetIcon(icon)
 			self.bars[newBar] = true
-			self:UpdateBars(true)
-			newBar:ApplyStyle()
-			newBar:Update(0)
+			newBar.fadingIn = 0
 		end
+
+		newBar.id = id
+		newBar.dead, newBar.paused, newBar.moving = nil, nil, nil
+		newBar.flashing, newBar.ftimer = nil, nil
+		newBar.lastUpdate = GetTime()
+		newBar.timer, newBar.totalTime = timer, timer
+		newBar.small, newBar.huge, newBar.enlarged = small, enlarged, enlarged
+		newBar.color, newBar.colorType, newBar.inlineIcon = color, colorType, inlineIcon
+		newBar.keep, newBar.fade = keep, fade
+		newBar.countdown, newBar.countdownMax = countdown, countdownMax
+		newBar.minTimer = varianceMinTimer
+		newBar.varianceDuration = varianceDuration or 0
+		newBar.hasVariance = varianceMinTimer ~= nil
+		if insert then tinsert(enlarged and largeBars or smallBars, newBar) end
+		newBar:SetText(id, inlineIcon)
+		newBar:SetIcon(icon)
+		self:UpdateBars(true)
+		newBar:ApplyStyle()
+		newBar:Update(0)
 		return newBar
 	end
 end
 
 do
-	-- local gsub = string.gsub
-
-	-- local function fixElv(optionName)
-	-- 	if DBT.Options[optionName]:lower():find("interface\\addons\\elvui\\media\\") then
-	-- 		DBT.Options[optionName] = gsub(DBT.Options[optionName], gsub("Interface\\AddOns\\ElvUI\\Media\\", "(%a)", function(v)
-	-- 			return "[" .. v:upper() .. v:lower() .. "]"
-	-- 		end), "Interface\\AddOns\\ElvUI\\Core\\Media\\")
-	-- 	end
-	-- end
-
 	function DBT:LoadOptions(id)
 		if not DBT_AllPersistentOptions then
 			DBT_AllPersistentOptions = {}
@@ -421,9 +439,6 @@ do
 		if self.Options.Sort == true then
 			self.Options.Sort = "Sort"
 		end
-		-- Migrate ElvUI changes
-		-- fixElv("Texture")
-		-- fixElv("Font")
 	end
 
 	function DBT:CreateProfile(id)
@@ -486,9 +501,7 @@ do
 		if not DBT_AllPersistentOptions[name] then
 			DBT_AllPersistentOptions[name] = {}
 		end
-		local copy = {}
-		self:AddDefaultOptions(copy, DBT_AllPersistentOptions[name][id] or {})
-		DBT_AllPersistentOptions[DBM_UsedProfile][id] = copy
+		DBT_AllPersistentOptions[DBM_UsedProfile][id] = CopyTable(DBT_AllPersistentOptions[name][id] or {})
 		self:AddDefaultOptions(DBT_AllPersistentOptions[DBM_UsedProfile][id], self.DefaultOptions)
 		self.Options = DBT_AllPersistentOptions[DBM_UsedProfile][id]
 		self:Rearrange()
@@ -505,9 +518,7 @@ do
 			return
 		end
 		DBT_AllPersistentOptions[name] = nil
-		local DBM_UsedProfile = DBM_UsedProfile or "Default"
-		self.Options = DBT_AllPersistentOptions[DBM_UsedProfile][id]
-		self:Rearrange()
+		self:LoadOptions(id)
 	end
 
 	function DBT:Rearrange()
@@ -596,7 +607,7 @@ do
 
 	function DBT:CreateDummyBar(colorType, inlineIcon, text)
 		dummyBars = dummyBars + 1
-		local dummy = self:CreateBar(25, "dummy" .. dummyBars, "Interface\\Icons\\Spell_Nature_WispSplode", nil, true, nil, true, colorType, inlineIcon)
+		local dummy = self:CreateBar("v20-25", "dummy" .. dummyBars, "Interface\\Icons\\Spell_Nature_WispSplode", nil, true, nil, true, colorType, inlineIcon)
 		dummy:SetText(text or "Dummy", inlineIcon)
 		dummy:Cancel()
 		self.bars[dummy] = true
@@ -621,53 +632,76 @@ end
 
 function DBT:GetBar(id)
 	for bar in self:GetBarIterator() do
-		if id == bar.id then
+		if not bar.dummy and id == bar.id then
 			return bar
 		end
 	end
 end
 
 function DBT:CancelBar(id)
-	for bar in self:GetBarIterator() do
-		if id == bar.id then
-			bar.paused = nil
-			bar:Cancel()
-			return true
-		end
+	local bar = self:GetBar(id)
+	if not bar then return false end
+	bar:Cancel()
+	return true
+end
+
+function DBT:ResetBarVariance(bar)
+	if bar.hasVariance then
+		bar.minTimer = nil
+		bar.varianceDuration = 0
+		bar.hasVariance = false
+		bar:ApplyStyle()
 	end
-	return false
 end
 
 function DBT:UpdateBar(id, elapsed, totalTime)
-	for bar in self:GetBarIterator() do
-		if id == bar.id then
-			elapsed = elapsed or bar.totalTime - bar.timer
-			bar:SetTimer(totalTime or bar.totalTime)
-			if not bar.dead then bar:SetElapsed(elapsed) end
-			return true
+	local bar = self:GetBar(id)
+	if not bar then return false end
+	elapsed = elapsed or bar.totalTime - bar.timer
+	if type(elapsed) ~= "number" then return false end
+	if totalTime ~= nil then
+		local maximum, minimum, duration = self.parseTimer(totalTime)
+		if not maximum then return false end
+		if not self.Options.VarianceEnabled and minimum then
+			maximum, minimum, duration = minimum, nil, nil
+			if maximum <= 0 then return false end
+		end
+		bar.totalTime = maximum
+		if minimum then
+			bar.minTimer, bar.varianceDuration, bar.hasVariance = minimum, duration, true
+			bar:ApplyStyle()
+		else
+			self:ResetBarVariance(bar)
 		end
 	end
-	return false
+	bar:SetElapsed(elapsed)
+	return true
 end
 
 function DBT:SetAnnounceHook(f)
 	self.announceHook = f
 end
 
-local function shorterFirst(x, y)
-	return x.timer < y.timer
+local function shorterFirst(a, b)
+	return a.timer < b.timer
 end
 
-local function longerFirst(x, y)
-	return x.timer > y.timer
+local function longerFirst(a, b)
+	return a.timer > b.timer
+end
+
+local function sortBarsByTime(bars, mode)
+	if mode == "Sort" then
+		tsort(bars, longerFirst)
+	elseif mode == "Invert" then
+		tsort(bars, shorterFirst)
+	end
 end
 
 function DBT:UpdateBars(sortBars)
-	if sortBars and self.Options.HugeSort ~= "None" then
-		tsort(largeBars, self.Options.HugeSort == "Invert" and shorterFirst or longerFirst)
-	end
-	if sortBars and self.Options.Sort ~= "None" then
-		tsort(smallBars, self.Options.Sort == "Invert" and shorterFirst or longerFirst)
+	if sortBars then
+		sortBarsByTime(largeBars, self.Options.HugeSort)
+		sortBarsByTime(smallBars, self.Options.Sort)
 	end
 	for i, bar in ipairs(largeBars) do
 		bar.frame:ClearAllPoints()
@@ -710,6 +744,7 @@ function barPrototype:SetTimer(timer)
 end
 
 function barPrototype:ResetAnimations(makeBig)
+	if hiddenBars[self] then return end
 	self:RemoveFromList()
 	self.moving = nil
 	if DBT.Options.HugeBarsEnabled and makeBig then
@@ -745,7 +780,7 @@ function barPrototype:SetElapsed(elapsed)
 		self:ResetAnimations()
 	-- Bar was small, or moving from small to large when time was removed
 	-- Also force reset animation but this time move it from small anchor into large one
-	elseif (not self.enlarged or self.moving == "enlarge") and self.timer <= enlargeTime then
+	elseif not self.paused and (not self.enlarged or self.moving == "enlarge") and self.timer <= enlargeTime then
 		self:ResetAnimations(true)
 	end
 	self:Update(0)
@@ -781,15 +816,71 @@ function barPrototype:SetColor(color)
 	_G[frame_name .. "BarSpark"]:SetVertexColor(color.r, color.g, color.b)
 end
 
+function barPrototype:SetVariance()
+	local frame_name = self.frame:GetName()
+	local varianceTex = _G[frame_name.."BarVariance"]
+	local varianceTexBorder = _G[frame_name.."BarVarianceBorder"]
+	if DBT.Options.VarianceEnabled and self.hasVariance then
+		local isEnlarged = self.enlarged and not self.paused
+		local varianceScaleTime = self.totalTime
+		if isEnlarged and not self.huge and DBT.Options.BarStyle == "NoAnim" and not (self.dummyEnlarge or self.colorType == 7 and DBT.Options.Bar7ForceLarge) then
+			local enlargeRebaseTime = (DBT.Options.EnlargeBarTime or 11) + self.varianceDuration
+			if enlargeRebaseTime < varianceScaleTime then
+				varianceScaleTime = enlargeRebaseTime
+			end
+		end
+		local varianceWidth = self.frame:GetWidth() * (self.varianceDuration / varianceScaleTime)
+		varianceTex:SetWidth(varianceWidth)
+
+		-- change SetPoints based on fillUpBars
+		local bar = _G[frame_name.."Bar"]
+		varianceTex:ClearAllPoints()
+		varianceTexBorder:ClearAllPoints()
+		local fillUpBars = isEnlarged and DBT.Options.FillUpLargeBars or not isEnlarged and DBT.Options.FillUpBars
+
+		if fillUpBars then
+			varianceTex:SetPoint("RIGHT", bar, "RIGHT")
+			varianceTex:SetPoint("TOPRIGHT", bar, "TOPRIGHT")
+			varianceTex:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT")
+			varianceTexBorder:SetPoint("TOPLEFT", varianceTex, "TOPLEFT", -1, 0)
+			varianceTexBorder:SetPoint("BOTTOMLEFT", varianceTex, "BOTTOMLEFT", -1, 0)
+		else
+			varianceTex:SetPoint("LEFT", bar, "LEFT")
+			varianceTex:SetPoint("TOPLEFT", bar, "TOPLEFT")
+			varianceTex:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT")
+			varianceTexBorder:SetPoint("TOPRIGHT", varianceTex, "TOPRIGHT", 1, 0)
+			varianceTexBorder:SetPoint("BOTTOMRIGHT", varianceTex, "BOTTOMRIGHT", 1, 0)
+		end
+
+		varianceTex:SetAlpha(DBT.Options.VarianceAlpha)
+
+		varianceTex:Show()
+		varianceTexBorder:Show()
+	else
+		varianceTex:Hide()
+		varianceTexBorder:Hide()
+	end
+end
+
 local colorVariables = {
+	[0] = "",--Generic
 	[1] = "A",--Add
 	[2] = "AE",--AoE
 	[3] = "D",--Debuff/Targeted attack
 	[4] = "I",--Interrupt
 	[5] = "R",--Role
 	[6] = "P",--Phase
-	[7] = "UI",--User
+	[7] = "UI",--Important 1
+--	[8] = "I2",--Important 2 (NYI)
 }
+
+function DBT:GetColorForType(colorType)
+	if not colorVariables[colorType] then
+		return nil
+	end
+	local colorVar = colorVariables[colorType]
+	return DBT.Options["StartColor"..colorVar.."R"], DBT.Options["StartColor"..colorVar.."G"], DBT.Options["StartColor"..colorVar.."B"]
+end
 
 local function stringFromTimer(t)
 	if t <= DBT.Options.TDecimal then
@@ -802,14 +893,19 @@ local function stringFromTimer(t)
 end
 
 function barPrototype:Update(elapsed)
+	local paused = self.paused
+	self.timer = self.timer - (paused and 0 or elapsed)
+	local timerValue = self.timer
+	if hiddenBars[self] then
+		if timerValue <= 0 and not (DBT.Options.KeepBars and self.keep) then self:Cancel() end
+		return
+	end
 	local frame = self.frame
 	local frame_name = frame:GetName()
 	local bar = _G[frame_name .. "Bar"]
 	local spark = _G[frame_name .. "BarSpark"]
 	local timer = _G[frame_name .. "BarTimer"]
-	local paused = self.paused
-	self.timer = self.timer - (paused and 0 or elapsed)
-	local timerValue = self.timer
+	local timerLowestValueFromVariance = self.hasVariance and self.varianceDuration and timerValue - self.varianceDuration or timerValue
 	local totaltimeValue = self.totalTime
 	local barOptions = DBT.Options
 	local currentStyle = barOptions.BarStyle
@@ -823,9 +919,15 @@ function barPrototype:Update(elapsed)
 	local isEnlarged = self.enlarged and not paused
 	local fillUpBars = isEnlarged and barOptions.FillUpLargeBars or not isEnlarged and barOptions.FillUpBars
 	local ExpandUpwards = isEnlarged and barOptions.ExpandUpwardsLarge or not isEnlarged and barOptions.ExpandUpwards
+	local varianceEnabled = barOptions.VarianceEnabled
+	--	local varianceBehaviorZeroMax = varianceEnabled self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMaxTimer"
+	local varianceBehaviorNeg = varianceEnabled and self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMinTimerAndNeg"
+	local timerCorrectedNegative = varianceBehaviorNeg and timerLowestValueFromVariance or timerValue
+	local enlargeRebaseTime = varianceEnabled and self.hasVariance and enlargeTime + self.varianceDuration or enlargeTime
+	local rebaseFill = currentStyle == "NoAnim" and isEnlarged and not self.huge and not enlargeHack
 	if barOptions.DynamicColor and not self.color then
 		local r, g, b
-		if colorCount and colorCount ~= "" and(tonumber(colorCount) >= 1) then
+		if colorCount and colorCount >= 1 then
 			local colorVar = colorVariables[colorCount]
 			if barOptions.NoBarFade then
 				r = isEnlarged and barOptions["EndColor"..colorVar.."R"] or barOptions["StartColor"..colorVar.."R"]
@@ -855,29 +957,25 @@ function barPrototype:Update(elapsed)
 			spark:SetVertexColor(r, g, b)
 		end
 	end
-	if timerValue <= 0 and not (barOptions.KeepBars and self.keep) then
+	if timerValue <= 0 and not (barOptions.KeepBars and self.keep) and not (varianceBehaviorNeg and self.varianceDuration and (timerValue < -self.varianceDuration)) then
 		return self:Cancel()
 	else
 		if fillUpBars then
-			if currentStyle == "NoAnim" and timerValue <= enlargeTime and not enlargeHack then
+			if rebaseFill and timerValue <= enlargeRebaseTime then
 				-- Simple/NoAnim Bar mimics BW in creating a new bar on large bar anchor instead of just moving the small bar
-				bar:SetValue(1 - timerValue/(totaltimeValue < enlargeTime and totaltimeValue or enlargeTime))
+				bar:SetValue(1 - timerValue/(totaltimeValue < enlargeRebaseTime and totaltimeValue or enlargeRebaseTime))
 			else
 				bar:SetValue(1 - timerValue/totaltimeValue)
 			end
 		else
-			if currentStyle == "NoAnim" and timerValue <= enlargeTime and not enlargeHack then
+			if rebaseFill and timerValue <= enlargeRebaseTime then
 				-- Simple/NoAnim Bar mimics BW in creating a new bar on large bar anchor instead of just moving the small bar
-				bar:SetValue(timerValue/(totaltimeValue < enlargeTime and totaltimeValue or enlargeTime))
+				bar:SetValue(timerValue/(totaltimeValue < enlargeRebaseTime and totaltimeValue or enlargeRebaseTime))
 			else
 				bar:SetValue(timerValue/totaltimeValue)
 			end
 		end
-		local timerText = stringFromTimer(timerValue)
-		if self.timerText ~= timerText then
-			timer:SetText(timerText)
-			self.timerText = timerText
-		end
+		timer:SetText(stringFromTimer(timerCorrectedNegative))
 	end
 	if isFadingIn and isFadingIn < 0.5 and currentStyle ~= "NoAnim" then
 		self.fadingIn = isFadingIn + elapsed
@@ -961,7 +1059,7 @@ function barPrototype:Update(elapsed)
 		self:ApplyStyle()
 		DBT:UpdateBars(true)
 	end
-	if not paused and (timerValue <= enlargeTime) and not self.small and not isEnlarged and isMoving ~= "enlarge" and enlargeEnabled then
+	if not paused and ((barOptions.VarianceEnabled and timerLowestValueFromVariance or timerValue) <= enlargeTime) and not self.small and not isEnlarged and isMoving ~= "enlarge" and enlargeEnabled then
 		self:RemoveFromList()
 		self:Enlarge()
 	end
@@ -976,15 +1074,19 @@ end
 
 function barPrototype:Cancel()
 	if self.dead then return end
+	releaseHidden(self)
+	self.keyPlate = nil
 	self.frame:Hide()
 	self:RemoveFromList()
 	DBT.bars[self] = nil
 	unusedBarObjects[self] = self
 	self.dead = true
+	self.paused = nil
 	DBT.numBars = DBT.numBars - 1
 end
 
 function barPrototype:ApplyStyle()
+	if hiddenBars[self] then return end
 	local frame = self.frame
 	local frame_name = frame:GetName()
 	local bar = _G[frame_name.."Bar"]
@@ -1004,7 +1106,7 @@ function barPrototype:ApplyStyle()
 		end
 	else
 		local barStartRed, barStartGreen, barStartBlue
-		if self.colorType and self.colorType ~= "" and (tonumber(self.colorType) >= 1) then
+		if self.colorType and self.colorType >= 1 then
 			local colorCount = self.colorType
 			if colorCount == 1 then--Add
 				barStartRed, barStartGreen, barStartBlue = barOptions.StartColorAR, barOptions.StartColorAG, barOptions.StartColorAB
@@ -1058,6 +1160,7 @@ function barPrototype:ApplyStyle()
 		icon1:SetSize(sizeHeight, sizeHeight)
 		icon2:SetSize(sizeHeight, sizeHeight)
 	end
+	self:SetVariance()
 	self.frame:Show()
 	if sparkEnabled then
 		spark:SetAlpha(1)
@@ -1087,11 +1190,12 @@ do
 		if chatWindow then
 			chatWindow:Insert(msg)
 		else
-			SendChatMessage(msg, (select(2, IsInInstance()) == "pvp" and "BATTLEGROUND") or (IsInRaid() and "RAID") or "PARTY")
+			SendChatMessage(msg, (select(2, IsInInstance()) == "pvp" and "BATTLEGROUND") or (GetNumRaidMembers() > 0 and "RAID") or "PARTY")
 		end
 	end
 end
 
+-- MoveToNextPosition: Animates the bars up and down when a timer is added or deleted.
 function barPrototype:MoveToNextPosition()
 	if self.moving == "enlarge" or not self.frame then
 		return
@@ -1122,6 +1226,7 @@ function barPrototype:MoveToNextPosition()
 	self.moveElapsed = 0
 end
 
+-- Enlarge: Fires once when a Small Bar starts to move towards the Huge Bar anchor
 function barPrototype:Enlarge()
 	local oldX = self.frame:GetRight() - self.frame:GetWidth()/2
 	local oldY = self.frame:GetTop()
@@ -1146,6 +1251,7 @@ function barPrototype:Enlarge()
 	self.moveElapsed = 0
 end
 
+-- AnimateEnlarge: Moves a Small Bar to the Huge Bar anchor
 function barPrototype:AnimateEnlarge(elapsed)
 	self.moveElapsed = self.moveElapsed + elapsed
 	local melapsed = self.moveElapsed
@@ -1178,8 +1284,6 @@ do
 
 	function DBT:RegisterSkin(id)
 		if id == "DefaultSkin" then
-			DBM:AddMsg("DBM-DefaultSkin no longer used, please remove")
-			DBM:AddMsg("DBM-DefaultSkin no longer used, please remove")
 			DBM:AddMsg("DBM-DefaultSkin no longer used, please remove")
 			return {}
 		end

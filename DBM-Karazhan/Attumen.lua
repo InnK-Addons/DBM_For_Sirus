@@ -1,26 +1,18 @@
-local mod = DBM:NewMod("Attumen", "DBM-Karazhan")
+local addon = ...
+local mod = DBM:NewMod("Attumen", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20210502220000") -- fxpw check 202206151120000
-mod:SetCreatureID(15550, 34972, 34972, 100507)
+mod:SetRevision("20261220000000")
+mod:SetCreatureID(15550, 34972, 100507)
 mod:RegisterCombat("combat")
-mod:RegisterKill("kill")
 
---[[mod:RegisterEvents(
-	"PLAYER_REGEN_DISABLED"
-)]]
-mod:RegisterEvents(
+mod:RegisterEventsInCombat(
 	"SPELL_AURA_APPLIED 43127 29833 305265 305253",
-	"SPELL_AURA_REMOVED 305265",
+	"SPELL_AURA_REMOVED 305265 305253",
 	"CHAT_MSG_MONSTER_YELL",
 	"SPELL_CAST_START 305258 305263 305251 305259 305264",
-	"UNIT_HEALTH",
-	-- "UNIT_DIED",
-	"PLAYER_REGEN_DISABLED",
-	"SPELL_CAST_SUCCESS 305253"
+	"UNIT_HEALTH"
 )
-
-------------------ОБ------------------
 
 local warnPhase2     = mod:NewPhaseAnnounce(2)
 local warnPhase3     = mod:NewPhaseAnnounce(3)
@@ -31,17 +23,15 @@ local warningCurse     = mod:NewSpellAnnounce(43127, 3)
 
 local timerCurseCD = mod:NewNextTimer(31, 43127, nil, nil, nil, 3)
 
-------------------ХМ------------------
-
 local specWarnMezair 	= mod:NewSpecialWarningDodge(305258, nil, nil, nil, 2, 2)
 local warningTramp		= mod:NewCastAnnounce(305264, 3)
 
-local timerInvCD       = mod:NewCDTimer(21, 305251, nil, nil, nil, 3) -- Незримое присутствие
-local timerChargeCD    = mod:NewCDTimer(11, 305258, nil, nil, nil, 2) -- Галоп фаза 2
-local timerCharge2CD   = mod:NewCDTimer(15, 305263, nil, nil, nil, 2) -- Галоп фаза 3
-local timerChargeCast  = mod:NewCastTimer(3, 305258, nil, nil, nil, 2) -- Галоп каст
-local timerSufferingCD = mod:NewCDTimer(21, 305259, nil, nil, nil, 3) -- Разделенные муки
-local timerTrampCD     = mod:NewCDTimer(15, 305264, nil, nil, nil, 3) -- Могучий топот
+local timerInvCD       = mod:NewCDTimer(21, 305251, nil, nil, nil, 3)
+local timerChargeCD    = mod:NewCDTimer(11, 305258, nil, nil, nil, 2)
+local timerCharge2CD   = mod:NewCDTimer(15, 305263, nil, nil, nil, 2)
+local timerChargeCast  = mod:NewCastTimer(3, 305258, nil, nil, nil, 2)
+local timerSufferingCD = mod:NewCDTimer(21, 305259, nil, nil, nil, 3)
+local timerTrampCD     = mod:NewCDTimer(15, 305264, nil, nil, nil, 3)
 
 local TrampTimers = {
 	[2] = 17,
@@ -53,8 +43,6 @@ local TrampTimers = {
 	[8] = 13
 }
 
--- local warnSound						= mod:NewSoundAnnounce()
-
 mod:AddSetIconOption("InvIcons", 305253, true, true, { 8 })
 
 mod.vb.phase = 0
@@ -62,50 +50,15 @@ mod.vb.lastCurse = 0
 mod.vb.phaseCounter = true
 local cast = 1
 
-function mod:PLAYER_REGEN_DISABLED()
-	if not mod.inCombat then
-		mod:OnCombatStart()
-	end
-end
-
--- local f = CreateFrame("Frame", nil, UIParent)
--- f:RegisterEvent("PLAYER_REGEN_DISABLED")
--- f:SetScript("OnEvent", function()
--- 	for i = 1, MAX_RAID_MEMBERS do
--- 		local pt = UnitName("raid"..i.."-target")
--- 			if pt and pt == "Ловчий Аттумен" then
--- 					DBM:FireCustomEvent("DBM_EncounterStart", 100507, "Attumen the Huntsman")
--- 					mod.vb.phase = 1
--- 					mod.vb.phaseCounter = true
--- 				if mod:IsDifficulty("heroic10") then
--- 					timerInvCD:Start(20)
--- 				end
--- 			end
--- 		end
--- end)
-
 function mod:OnCombatStart(delay)
-	-- DBM:FireCustomEvent("DBM_EncounterStart", 100507, "Attumen the Huntsman")
-	-- self.vb.phase = 1
-	-- self.vb.cena = true
-	-- self.vb.phaseCounter = true
-	-- if mod:IsDifficulty("heroic10") then
-	-- 	-- print(47)
-	-- 	timerInvCD:Start(20)
-	-- end
-	for i = 1, 10 do
-		if UnitExists("raid" .. i) then
-			local pt = UnitName("raid" .. i .. "-target")
-			if pt and pt == "Ловчий Аттумен" then
-				DBM:FireCustomEvent("DBM_EncounterStart", 100507, "Attumen the Huntsman")
-				self:SetStage(1)
-				mod.vb.phaseCounter = true
-				if self:IsDifficulty("heroic10") then
-					timerInvCD:Start(20)
-					cast = 2
-				end
-			end
-		end
+	self:RegisterKill("kill", self:IsHeroic() and 100507 or 15550)
+	DBM:FireCustomEvent("DBM_EncounterStart", 100507, "Attumen the Huntsman")
+	self:SetStage(1)
+	self.vb.phaseCounter = true
+	cast = 1
+	if self:IsHeroic() then
+		if delay < 20 then timerInvCD:Start(20 - delay) end
+		cast = 2
 	end
 end
 
@@ -114,9 +67,10 @@ function mod:OnCombatEnd(wipe)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(43127, 29833) and GetTime() - self.vb.lastCurse > 5 then -- Обычка
+	if args.spellId == 305253 and self.Options.InvIcons then
+		self:SetIcon(args.destName, 8)
+	elseif args:IsSpellID(43127, 29833) and GetTime() - self.vb.lastCurse > 5 then
 		warningCurse:Show()
-		timerCurseCD:Show()
 		warningCurseSoon:Cancel()
 		if self.vb.phase == 2 then
 			timerCurseCD:Start(41)
@@ -126,62 +80,49 @@ function mod:SPELL_AURA_APPLIED(args)
 			warningCurseSoon:Schedule(26)
 		end
 		mod.vb.lastCurse = GetTime()
-	elseif args:IsSpellID(305265) then -- что-то типо 2 фазы
+	elseif args:IsSpellID(305265) then
 		timerChargeCD:Start()
 		timerSufferingCD:Start()
 		timerInvCD:Cancel()
 		warnPhase2:Show()
-	-- elseif args:IsSpellID(305253) then -- попытка при получении скрытого дебафа игроком оповещение на экран кто полутал дебаф
-	-- 	WarInv:Show(args.destName)
-	-- 	if self.Options.SetIconOnTouchTarget then
-	-- 		self:SetIcon(args.destName, 8, 5)
-	-- 	end
-	-- elseif args:IsSpellID(305253) and args:IsPlayer() then -- попытка при получении скрытого дебафа крикнуть что он на тебе updt. пидоры на сирусчае
-	-- 	SendChatMessage(L.YellInv, "SAY")
+
 	end
 end
 
-function mod:SPELL_AURA_REMOVED(args) -- Присутствие Аттумена, баф пропал - 3 фаза пошла
-	if args:IsSpellID(305265) then
+function mod:SPELL_AURA_REMOVED(args)
+	if args.spellId == 305253 and self.Options.InvIcons then
+		self:RemoveIcon(args.destName)
+	elseif args:IsSpellID(305265) then
 		timerCharge2CD:Start()
 		timerTrampCD:Start(20)
 		warnPhase3:Show()
 	end
 end
 
--- function mod:SPELL_CAST_SUCCESS(args) -- попытка №6
--- 	if args:IsSpellID(305253) then -- попытка при получении скрытого дебафа игроком оповещение на экран кто полутал дебаф
--- 		WarInv:Show(args.destName)
--- 		if self.Options.SetIconOnTouchTarget then
--- 			self:SetIcon(args.destName, 8, 5)
--- 		end
--- 	end
--- end -- есть предположение что дебаф призрака накладывается на последнего члена рейда(исключение петы) нужно больше логов.
-
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(305258) then	-- галоп
+	if args:IsSpellID(305258) then
 		timerChargeCD:Start()
 		timerChargeCast:Start()
 		specWarnMezair:Show()
-	elseif args:IsSpellID(305263) then	-- галоп2
+	elseif args:IsSpellID(305263) then
 		timerCharge2CD:Start()
 		timerChargeCast:Start()
 		specWarnMezair:Show()
-	elseif args:IsSpellID(305264) then	-- могучий топот тестовый, имхо видно всё.
+	elseif args:IsSpellID(305264) then
 		warningTramp:Show()
 		if cast >= 2 then
 			timerTrampCD:Start(TrampTimers[cast])
-			cast = cast + 1
+			cast = math.min(cast + 1, 8)
 		end
-	elseif args:IsSpellID(305251) then	-- незримое присутствие
+	elseif args:IsSpellID(305251) then
 		timerInvCD:Start()
-	elseif args:IsSpellID(305259) then	-- муки
+	elseif args:IsSpellID(305259) then
 		timerSufferingCD:Start()
 	end
 end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
-	if msg == L.DBM_ATH_YELL_1 then -- 2 фаза
+	if msg == L.DBM_ATH_YELL_1 then
 		self.vb.phase = 2
 		warnPhase2:Show()
 		warningCurseSoon:Cancel()
@@ -190,7 +131,7 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 end
 
 function mod:UNIT_HEALTH(uId)
-	if (self:GetUnitCreatureId(uId) == 15550 and UnitHealth(uId) / UnitHealthMax(uId) <= 0.52 and self.vb.phaseCounter) then -- фаза
+	if (self:GetUnitCreatureId(uId) == 15550 and UnitHealth(uId) / UnitHealthMax(uId) <= 0.52 and self.vb.phaseCounter) then
 		self.vb.phaseCounter = false
 		warnPhase2Soon:Show()
 	end

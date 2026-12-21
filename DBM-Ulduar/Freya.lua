@@ -1,8 +1,9 @@
-local mod	= DBM:NewMod("Freya", "DBM-Ulduar")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Freya", addon)
+local L = mod:GetLocalizedStrings()
 local CL = DBM_COMMON_L
 
-mod:SetRevision("20210501000000")
+mod:SetRevision("20261219000000")
 
 mod:SetCreatureID(32906)
 mod:RegisterCombat("combat", 32906)
@@ -28,12 +29,12 @@ local warnFury				= mod:NewTargetAnnounce(312880, 2)
 local warnRoots				= mod:NewTargetAnnounce(312860, 2)
 
 local specWarnnLifebinderSoon = mod:NewAnnounce("WarnLifebinderSoon", 2, 62568)
-local specWarnEonarsGift    = mod:NewSpecialWarning("EonarsGift", 3)
+local specWarnEonarsGift    = mod:NewSpecialWarning("EonarsGift", nil, nil, nil, 3, 2, nil, nil, 62568)
 local specWarnFury			= mod:NewSpecialWarningMoveAway(312880, nil, nil, nil, 1, 2)
 local yellFury				= mod:NewYell(312880)
 local yellRoots				= mod:NewYell(312860)
-local specWarnTremor		= mod:NewSpecialWarningCast(312842, nil, nil, 2, 1, 2)	-- Hard mode
-local specWarnBeam			= mod:NewSpecialWarningMove(312888, nil, nil, nil, 1, 2)	-- Hard mode
+local specWarnTremor		= mod:NewSpecialWarningCast(312842, nil, nil, 2, 1, 2)
+local specWarnBeam			= mod:NewSpecialWarningMove(312888, nil, nil, nil, 1, 2)
 
 local enrage 				= mod:NewBerserkTimer(600)
 local timerAlliesOfNature	= mod:NewNextTimer(60, 62678, nil, nil, nil, 1, nil, CL.DAMAGE_ICON)
@@ -41,9 +42,8 @@ local timerSimulKill		= mod:NewTimer(12, "TimerSimulKill", nil, nil, nil, 5, CL.
 local timerFury				= mod:NewTargetTimer(10, 312880, nil, nil, nil, 2)
 local timerTremorCD 		= mod:NewCDTimer(28, 312842, nil, nil, nil, 2)
 local timerBoom 		    = mod:NewCDTimer(31, 312883, nil, nil, nil, 2)
-local timerLifebinderCD 	= mod:NewTimer(40, "Дар Эонара", nil, nil, nil, 1)
+local timerLifebinderCD 	= mod:NewCDTimer(40, 62568, nil, nil, nil, 1)
 local timerRootsCD 			= mod:NewCDTimer(29.6, 312856, nil, nil, nil, 3)
-
 
 mod:AddSetIconOption("SetIconOnFury", 312881, false, false, {7, 8})
 mod:AddSetIconOption("SetIconOnRoots", 312860, false, false, {6, 5, 4})
@@ -53,7 +53,7 @@ local adds	= {}
 local killTime	= 0
 mod.vb.iconId = 6
 mod.vb.altIcon = true
--- mod:SetStage(0)
+
 function mod:OnCombatStart()
 	DBM:FireCustomEvent("DBM_EncounterStart", 32906, "Freya")
 	self.vb.altIcon = true
@@ -85,12 +85,12 @@ end
 function mod:SPELL_CAST_SUCCESS(args)
 	if args:IsSpellID(312883) then
 		timerBoom:Start(8)
-	elseif args:IsSpellID(63571, 62589, 312527, 312880, 62566) then -- Nature's Fury
+	elseif args:IsSpellID(63571, 62589, 312527, 312880, 62566) then
 		if self.Options.SetIconOnFury then
-			self.vb.altIcon = not self.vb.altIcon	--Alternates between Skull and X
+			self.vb.altIcon = not self.vb.altIcon
 			self:SetIcon(args.destName, self.vb.altIcon and 7 or 8, 10)
 		end
-		if args:IsPlayer() then -- only cast on players; no need to check destFlags
+		if args:IsPlayer() then
 			specWarnFury:Show()
 			specWarnFury:Play("runout")
 			yellFury:Yell()
@@ -137,9 +137,9 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L.SpawnYell then
 		timerAlliesOfNature:Start()
 		if self.Options.MobsHealthFrame then
-			if not adds[33202] then DBM.BossHealth:AddBoss(33202, L.WaterSpirit) end -- ancient water spirit
-			if not adds[32916] then DBM.BossHealth:AddBoss(32916, L.Snaplasher) end  -- snaplasher
-			if not adds[32919] then DBM.BossHealth:AddBoss(32919, L.StormLasher) end -- storm lasher
+			if not adds[33202] then DBM.BossHealth:AddBoss(33202, L.WaterSpirit) end
+			if not adds[32916] then DBM.BossHealth:AddBoss(32916, L.Snaplasher) end
+			if not adds[32919] then DBM.BossHealth:AddBoss(32919, L.StormLasher) end
 		end
 		adds[33202] = true
 		adds[32916] = true

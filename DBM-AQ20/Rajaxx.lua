@@ -1,13 +1,13 @@
-local mod	= DBM:NewMod("Rajaxx", "DBM-AQ20", 1)
+local addon = ...
+local mod	= DBM:NewMod("Rajaxx", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15341)
 
-mod:SetModelID(15341)
 mod:RegisterCombat("combat")
 
-mod:RegisterEvents(--An exception to not use incombat events, cause boss might not engage until after his waves
+mod:RegisterEvents(
 	"SPELL_AURA_APPLIED 25471",
 	"SPELL_CAST_SUCCESS 26550 25599",
 	"CHAT_MSG_MONSTER_YELL"
@@ -22,7 +22,7 @@ local specWarnOrder		= mod:NewSpecialWarningYou(25471, nil, nil, nil, 1, 2)
 local yellOrder			= mod:NewYell(25471)
 
 local timerOrder		= mod:NewTargetTimer(10, 25471, nil, nil, nil, 3)
-local timerCloud		= mod:NewBuffActiveTimer(15, 26550, nil, nil, nil, 3)--? Good color?
+local timerCloud		= mod:NewBuffActiveTimer(15, 26550, nil, nil, nil, 3)
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 25471 then
@@ -46,7 +46,7 @@ function mod:SPELL_CAST_SUCCESS(args)
 	end
 end
 
-function mod:CHAT_MSG_MONSTER_YELL(msg)--some of these yells have line breaks that message match doesn't grab, so will try find.
+function mod:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L.Wave12 or msg:find(L.Wave12) or msg == L.Wave12Alt or msg:find(L.Wave12Alt) then
 		self:SendSync("Wave", "1, 2")
 	elseif msg == L.Wave3 or msg:find(L.Wave3) then
@@ -65,7 +65,7 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)--some of these yells have line breaks th
 end
 
 function mod:OnSync(msg, count)
-	if DBM:GetCurrentArea() ~= 509 then return end--Block syncs if not in the zone
+	if DBM:GetCurrentArea() ~= 882 then return end
 	if msg == "Wave" then
 		warnWave:Show(count)
 	end

@@ -1,10 +1,11 @@
-local mod = DBM:NewMod("Algalon", "DBM-Ulduar")
-local L   = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Algalon", addon)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20210501000000")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(32871)
 
-mod:RegisterCombat("combat", "yell", L.YellPull)
+mod:RegisterCombat("combat_yell", L.YellPull)
 mod:RegisterKill("yell", L.YellKill)
 mod:SetWipeTime(20)
 
@@ -13,7 +14,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_CAST_SUCCESS 313039 64122 65108 64598 62301 313037 313036",
 	"SPELL_AURA_APPLIED 313033 64412",
 	"SPELL_AURA_APPLIED_DOSE 313033 64412",
-	"UNIT_SPELLCAST_SUCCEEDED",
 	"UNIT_HEALTH"
 )
 mod:RegisterEvents(
@@ -67,7 +67,7 @@ function mod:startTimers()
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(313034, 64443, 64584) then -- Суровый удар
+	if args:IsSpellID(313034, 64443, 64584) then
 		timerBigBangCast:Start()
 		timerNextBigBang:Start()
 		announceBigBang:Show()
@@ -79,10 +79,10 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(313039, 64122, 65108) then -- Взрыв чёрной дыры
+	if args:IsSpellID(313039, 64122, 65108) then
 		announceBlackHole:Show()
 		warned_star = false
-	elseif args:IsSpellID(64598, 62301, 313037, 313036) then -- Кара небесная
+	elseif args:IsSpellID(64598, 62301, 313037, 313036) then
 		self.vb.SmashCount = self.vb.SmashCount + 1
 		timerCastCosmicSmash:Start()
 		timerCDCosmicSmash:Start(nil, self.vb.SmashCount + 1)
@@ -122,21 +122,6 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 	end
 end
 
---[[
-function mod:UNIT_SPELLCAST_SUCCEEDED(uId, _, spellId)
-	if spellId == 65311 then--Supermassive Fail (fires when he becomes actually active)
-		timerNextCollapsingStar:Start(16)
-		timerCDCosmicSmash:Start(26)
-		announcePreBigBang:Schedule(80)
-		timerNextBigBang:Start(90)
-		enrageTimer:Start(360)
-	elseif spellId == 65256 then--Self Stun (phase 2)
-		warned_preP2 = true
-		timerNextCollapsingStar:Stop()
-		warnPhase2:Show()
-	end
-end
-]]
 function mod:UNIT_HEALTH(uId)
 	if not warned_preP2 and self:GetUnitCreatureId(uId) == 32871 and UnitHealth(uId) / UnitHealthMax(uId) <= 0.23 then
 		warned_preP2 = true

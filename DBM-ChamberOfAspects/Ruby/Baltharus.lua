@@ -1,7 +1,8 @@
-local mod	= DBM:NewMod("Baltharus", "DBM-ChamberOfAspects", 2)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Baltharus", addon, 2)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(39751)
 mod:SetUsedIcons(1, 2, 3, 4, 5, 6, 7, 8)
 
@@ -21,7 +22,7 @@ local specWarnBrand			= mod:NewSpecialWarningYou(74505, nil, nil, nil, 3, 2)
 local specWarnRepellingWave	= mod:NewSpecialWarningSpell(74509, nil, nil, nil, 2, 2)
 
 local timerWhirlwind		= mod:NewBuffActiveTimer(4, 75125, nil, "Tank|Healer", nil, 3)
-local timerRepellingWave	= mod:NewCastTimer(4, 74509, nil, nil, nil, 2)--1 second cast + 3 second stun
+local timerRepellingWave	= mod:NewCastTimer(4, 74509, nil, nil, nil, 2)
 local timerBrand			= mod:NewBuffActiveTimer(10, 74505, nil, nil, nil, 5)
 
 mod:AddRangeFrameOption(12, 74505)
@@ -69,7 +70,7 @@ function mod:SPELL_AURA_APPLIED(args)
 	if spellId == 75125 then
 		warnWhirlwind:Show()
 		timerWhirlwind:Show()
-	elseif spellId == 74505 and self:IsInCombat() then--Only do this when boss is actually engaged, otherwise it doesn't really matter and just spams.
+	elseif spellId == 74505 and self:IsInCombat() then
 		brandTargets[#brandTargets + 1] = args.destName
 		if args:IsPlayer() then
 			specWarnBrand:Show()

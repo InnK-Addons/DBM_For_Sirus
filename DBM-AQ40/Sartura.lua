@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Sartura", "DBM-AQ40", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Sartura", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15516)
 
-mod:SetModelID(15516)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
@@ -12,7 +11,6 @@ mod:RegisterEventsInCombat(
 	"UNIT_HEALTH mouseover focus target"
 )
 
---Add sundering cleave?
 local warnEnrageSoon	= mod:NewSoonAnnounce(8269, 2)
 local warnEnrage		= mod:NewSpellAnnounce(8269, 4)
 local warnWhirlwind		= mod:NewSpellAnnounce(26083, 3)

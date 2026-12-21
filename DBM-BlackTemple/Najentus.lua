@@ -1,152 +1,116 @@
-local mod = DBM:NewMod("Najentus", "DBM-BlackTemple")
-local L   = mod:GetLocalizedStrings()
-
-mod:SetRevision("2023" .. "11" .. "22" .. "10" .. "00" .. "00") --fxpw check
-mod:SetCreatureID(22887)
-
-mod:SetUsedIcons(8)
-
-mod:RegisterCombat("combat")
-
+local _, BT = ...
+local mod, L = BT.New("Najentus", 22887)
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 321595 321598",
 	"SPELL_CAST_SUCCESS 321599 321596",
 	"SPELL_AURA_APPLIED 321599",
 	"SPELL_AURA_REMOVED 321599",
-	"UNIT_HEALTH"
+	"UNIT_HEALTH boss1 target focus"
 )
 
--- local warnShield		= mod:NewSpellAnnounce(39872, 4)
--- local warnShieldSoon	= mod:NewSoonAnnounce(39872, 10, 3)
--- local warnSpine			= mod:NewTargetNoFilterAnnounce(39837, 3)
+local warnCurse = mod:NewTargetAnnounce(321599, 5)
+local warnStrike = mod:NewSpecialWarningCount(321598, "Melee", nil, nil, 2, 2)
+local warnDispel = mod:NewSpecialWarningDispel(321599, "RemoveCurse", nil, nil, 1, 5)
+local strike = mod:NewCDCountTimer(9, 321598, nil, nil, nil, 1)
+local tide = mod:NewCDCountTimer(20.5, 321595, nil, nil, nil, 5)
+local curse = mod:NewCDTimer(30, 321599, nil, nil, nil, 2)
+local spine = mod:NewCDTimer(19, 321596, nil, nil, nil, 5)
+local berserk = mod:NewBerserkTimer(360)
+local thresholds = {85, 70, 55, 40, 25}
 
--- local specWarnSpineTank	= mod:NewSpecialWarningTaunt(39837, nil, nil, nil, 1, 2)
--- local yellSpine			= mod:NewYell(39837)
+mod:SetUsedIcons(8, 7, 6, 5, 4, 3, 2, 1)
+mod:AddSetIconOption("SetIconCurseTargets", 321599, false, 0, {8, 7, 6, 5, 4, 3, 2, 1})
+mod:AddRangeFrameOption(8)
 
--- local timerShield		= mod:NewCDTimer(56, 39872, nil, nil, nil, 5)
-
-local warnCurse           = mod:NewTargetAnnounce(321599, 5)
-local specudar            = mod:NewSpecialWarningCount(321598, "Melee", nil, nil, 2, 2)
-local specWarnCurse       = mod:NewSpecialWarningDispel(321599, "RemoveCurse", nil, nil, 1, 5)
-
-local berserkTimer        = mod:NewBerserkTimer(360)
-
-local kolossalnyi_udar    = mod:NewCDCountTimer(9, 321598, nil, nil, nil, 1)    --SPELL_CAST_START
-local grohot_priliva      = mod:NewCDCountTimer(20.5, 321595, nil, nil, nil, 5) --SPELL_CAST_START
-local vodyanoe_proklyatie = mod:NewCDTimer(30, 321599, nil, nil, nil, 2)        --SPELL_CAST_SUCCESS
-local pronzayous_ship     = mod:NewCDTimer(19, 321596, nil, nil, nil, 5)        --SPELL_CAST_SUCCESS
-
-mod.vb.MiniStage          = 1
-mod.vb.Urad               = 1
-mod.vb.GrohotCounter      = 1
---local CurseStages = {}
---local PrilivStages = {}
---local ShipStages = {19, 20}
-local StageUp             = false
-
--- mod:AddSetIconOption("SpineIcon", 39837)
-mod:AddInfoFrameOption(39878, true)
-local CurseTargets = {}
-mod.vb.CurseIcon = 8
-mod:AddRangeFrameOption("8")
-
-local function CurseIcons(self)
-	warnCurse:Show(table.concat(CurseTargets, "<, >"))
-	table.wipe(CurseTargets)
-	self.vb.CurseIcon = 8
+local function resetStrike(self)
+	self.vb.strike = 1
 end
 
-local function StagesUdar(self)
-	self.vb.Urad = 1
+local function resetIcon(self)
+	self.vb.curseIcon = 8
 end
+
+local function resetState(self)
+	self.vb.strikes = 1
+	self.vb.tide = 1
+	self.vb.canAdvance = false
+	resetStrike(self)
+	resetIcon(self)
+end
+
+mod.OnTimerRecovery = resetState
 
 function mod:OnCombatStart(delay)
+	resetState(self)
 	DBM:FireCustomEvent("DBM_EncounterStart", 22887, "High Warlord Naj'entus")
-	self.vb.MiniStage = 1
-	self.vb.Urad = 1
-	self.vb.GrohotCounter = 1
-	StageUp = false
-	berserkTimer:Start(berserkTimer.timer - delay)
-	kolossalnyi_udar:Start(5.5 - delay, self.vb.Urad)
-	grohot_priliva:Start(21 - delay, self.vb.GrohotCounter)
-	vodyanoe_proklyatie:Start(-delay)
-	pronzayous_ship:Start(-delay)
-	if self.Options.RangeFrame then
-		DBM.RangeCheck:Show(8)
-	end
+	BT.Open(berserk, 360, delay)
+	BT.Open(strike, 5.5, delay, 1)
+	BT.Open(tide, 21, delay, 1)
+	BT.Open(curse, 30, delay)
+	BT.Open(spine, 19, delay)
+	if self.Options.RangeFrame then DBM.RangeCheck:Show(8) end
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 22887, "High Warlord Naj'entus", wipe)
-	if self.Options.RangeFrame then
-		DBM.RangeCheck:Hide()
-	end
-	if self.Options.InfoFrame then
-		DBM.InfoFrame:Hide()
-	end
+	if self.Options.RangeFrame then DBM.RangeCheck:Hide() end
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(kolossalnyi_udar.spellId) then
-		specudar:Show(self.vb.Urad .. " из " .. self.vb.MiniStage)
-		if self.vb.MiniStage ~= self.vb.Urad then
-			StageUp = false
-			local Test2 = ((self.vb.MiniStage - self.vb.Urad) * 3.7) + 2
-			kolossalnyi_udar:Start(3.7, self.vb.Urad + 1)
-			self:Unschedule(StagesUdar)
-			self:Schedule(4.5, StagesUdar, self)
-			if vodyanoe_proklyatie:GetRemaining() > Test2 and self.vb.Urad == 1 then -- #TODO Тест нужно проверить - 1 кд в неделю :)
-				vodyanoe_proklyatie:Stop()
-				vodyanoe_proklyatie:Start(Test2)
+	if args.spellId == 321598 then
+		local count = self.vb.strike
+		local remaining = self.vb.strikes - count
+		warnStrike:Show(L.Strike:format(count, self.vb.strikes))
+		self:Unschedule(resetStrike)
+		self.vb.canAdvance = remaining == 0
+		if remaining > 0 then
+			self.vb.strike = count + 1
+			strike:Start(3.7, count + 1)
+			self:Schedule(4.5, resetStrike, self)
+			local due = remaining * 3.7 + 2
+			if count == 1 and curse:GetRemaining() > due then
+				curse:Stop()
+				curse:Start(due)
 			end
-			self.vb.Urad = self.vb.Urad + 1
 		else
-			self.vb.Urad = 1
-			StageUp = true
+			resetStrike(self)
 		end
-	elseif args:IsSpellID(grohot_priliva.spellId) then
-		self.vb.GrohotCounter = self.vb.GrohotCounter + 1
-		grohot_priliva:Start(nil, self.vb.GrohotCounter)
+	elseif args.spellId == 321595 then
+		self.vb.tide = self.vb.tide + 1
+		tide:Start(nil, self.vb.tide)
 	end
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(vodyanoe_proklyatie.spellId) then
-		vodyanoe_proklyatie:Start()
-		specWarnCurse:Show(args.spellName)
-	elseif args:IsSpellID(pronzayous_ship.spellId) and self:AntiSpam(3, 1) then
-		pronzayous_ship:Start()
+	if args.spellId == 321599 then
+		curse:Start()
+	elseif args.spellId == 321596 and self:AntiSpam(3, 321596) then
+		spine:Start()
 	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(321599) then
-		CurseTargets[#CurseTargets + 1] = args.destName
-		if self.Options.SetIconCurseTargets and self.vb.CurseIcon > 0 then
-			self:SetIcon(args.destName, self.vb.CurseIcon)
-		end
-		self.vb.CurseIcon = self.vb.CurseIcon - 1
-		self:Unschedule(CurseIcons)
-		self:Schedule(0.1, CurseIcons, self)
+	warnCurse:CombinedShow(0.1, args.destName)
+	warnDispel:Show(args.destName)
+	if self.Options.SetIconCurseTargets and self.vb.curseIcon > 0 then
+		self:SetIcon(args.destName, self.vb.curseIcon)
+		self.vb.curseIcon = self.vb.curseIcon - 1
+		self:Unschedule(resetIcon)
+		self:Schedule(0.1, resetIcon, self)
 	end
 end
 
 function mod:SPELL_AURA_REMOVED(args)
-	if args:IsSpellID(321599) then
-		if self.Options.SetIconCurseTargets then
-			self:RemoveIcon(args.destName)
-		end
-	end
+	if self.Options.SetIconCurseTargets then self:RemoveIcon(args.destName) end
 end
 
-local thresholds = { 85, 70, 55, 40, 25 }
-
-function mod:UNIT_HEALTH(uId)
-	local threshold = thresholds[self.vb.MiniStage]
-	if StageUp and threshold and self:GetUnitCreatureId(uId) == 22887 then
-		local hp = DBM:GetBossHP(22887)
-		if hp and hp < threshold then
-			self.vb.MiniStage = self.vb.MiniStage + 1
+function mod:UNIT_HEALTH(unit)
+	local threshold = thresholds[self.vb.strikes]
+	if self.vb.canAdvance and threshold and self:GetUnitCreatureId(unit) == 22887 then
+		local maximum = UnitHealthMax(unit)
+		if maximum > 0 and UnitHealth(unit) * 100 < threshold * maximum then
+			self.vb.strikes = self.vb.strikes + 1
 		end
 	end
 end

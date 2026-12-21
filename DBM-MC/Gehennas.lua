@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Gehennas", "DBM-MC", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Gehennas", addon)
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(12259)--, 11661
+mod:SetRevision("20261220000000")
+mod:SetCreatureID(12259)
 
-mod:SetModelID(13030)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
@@ -12,9 +11,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_APPLIED 20277"
 )
 
---[[
-(ability.id = 19716 or ability.id = 19717) and type = "cast"
---]]
 local warnRainFire	= mod:NewSpellAnnounce(19717, 2, nil, false)
 local warnCurse		= mod:NewSpellAnnounce(19716, 3)
 local warnFist		= mod:NewTargetAnnounce(20277, 2, nil, false, 2)
@@ -22,7 +18,7 @@ local warnFist		= mod:NewTargetAnnounce(20277, 2, nil, false, 2)
 local specWarnGTFO	= mod:NewSpecialWarningGTFO(19717, nil, nil, nil, 1, 8)
 
 local timerRoF		= mod:NewCDTimer(6, 19717, nil, false, nil, 3)
-local timerCurse	= mod:NewCDTimer(26.7, 19716, nil, nil, nil, 3, nil, DBM_COMMON_L.CURSE_ICON)--26.7-30
+local timerCurse	= mod:NewCDTimer(26.7, 19716, nil, nil, nil, 3, nil, DBM_COMMON_L.CURSE_ICON)
 local timerFist		= mod:NewBuffActiveTimer(4, 20277, nil, false, 2, 3)
 
 function mod:OnCombatStart(delay)
@@ -52,6 +48,7 @@ end
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 20277 and args:IsDestTypePlayer() then
 		warnFist:CombinedShow(0.3, args.destName)
+		timerFist:Start()
 	end
 end
 

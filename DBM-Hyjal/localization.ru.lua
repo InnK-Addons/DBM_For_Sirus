@@ -2,20 +2,12 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
-------------------------
---  Rage Winterchill  --
-------------------------
 L = DBM:GetModLocalization("Rage")
 
 L:SetGeneralLocalization({
 	name = "Лютый Хлад"
 })
-L:SetOptionLocalization {
-	AnnounceVoicePhase = "Озвучка фаз тралом :)"
-}
------------------
---  Anetheron  --
------------------
+
 L = DBM:GetModLocalization("Anetheron")
 
 L:SetGeneralLocalization({
@@ -31,9 +23,6 @@ L:SetMiscLocalization {
 	Fear   = "Кто попал под Фир (в этом бою): %s"
 }
 
-----------------
---  Kazrogal  --
-----------------
 L = DBM:GetModLocalization("Kazrogal")
 
 L:SetGeneralLocalization({
@@ -43,25 +32,14 @@ L:SetGeneralLocalization({
 L:SetOptionLocalization({
 	HpOff = "Если выбивает ошибки отключите данную функцию",
 	SetAbbIcon = "Ставить метки на инферналов(1 фаза)",
-	AnnounceVoicePhase = "Озвучка фазы тралом :)"
 })
 
----------------
---  Azgalor  --
----------------
 L = DBM:GetModLocalization("Azgalor")
 
 L:SetGeneralLocalization({
 	name = "Азгалор"
 })
 
-L:SetOptionLocalization {
-	AnnounceVoicePhase = "Озвучка фаз тралом :)"
-}
-
-------------------
---  Archimonde  --
-------------------
 L = DBM:GetModLocalization("Archimonde")
 
 L:SetGeneralLocalization({
@@ -69,7 +47,6 @@ L:SetGeneralLocalization({
 })
 
 L:SetOptionLocalization {
-	AnnounceVoicePhase = "Озвучка фаз тралом :)",
 	Boom = "Таймер Взрыва гейзера"
 }
 
@@ -77,9 +54,6 @@ L:SetTimerLocalization({
 	Boom = "Взрыв гейзера"
 })
 
-----------------
--- WaveTimers --
-----------------
 L = DBM:GetModLocalization("HyjalWaveTimers")
 
 L:SetGeneralLocalization({
@@ -96,10 +70,10 @@ L:SetTimerLocalization({
 })
 
 L:SetOptionLocalization({
-	WarnWave     = "Warn when a new wave is incoming",                       --Translate
-	WarnWaveSoon = "Warn when a new wave is incoming soon",                  --Translate
-	DetailedWave = "Detailed warning when a new wave is incoming (which mobs)", --Translate
-	TimerWave    = "Show a timer for next wave"                              --Translate
+	WarnWave     = "Warn when a new wave is incoming",
+	WarnWaveSoon = "Warn when a new wave is incoming soon",
+	DetailedWave = "Detailed warning when a new wave is incoming (which mobs)",
+	TimerWave    = "Show a timer for next wave"
 })
 
 L:SetMiscLocalization({
@@ -112,7 +86,8 @@ L:SetMiscLocalization({
 	Azgalor          = "Азгалор",
 	WaveCheck        = "Текущая атака: (%d+) из 5",
 	WarnWave_0       = "Волна %s/5",
-	WarnWave_1       = "Волна %s/5 - %s %s",
+	GeneralBoss = "Скоро босс",
+	WarnWave_1 = "Волна %s/5 - %s %s",
 	WarnWave_2       = "Волна %s/5 - %s %s и %s %s",
 	WarnWave_3       = "Волна %s/5 - %s %s, %s %s и %s %s",
 	WarnWave_4       = "Волна %s/5 - %s %s, %s %s, %s %s и %s %s",
@@ -138,3 +113,60 @@ L:SetMiscLocalization({
 	Stalker          = "Ловчих Скверны",
 	Infernal         = "Инфернала"
 })
+
+L = DBM:GetModLocalization("Rage")
+L:SetWarningLocalization({
+	NoDispel = "|cff71d5ff|Hspell:317799|hПроклятие обмана|h|r НЕ ДИСПЕЛИТЬ!"
+})
+L:SetOptionLocalization({
+	NoDispel = "|cff71d5ff|Hspell:317799|hПроклятие обмана|h|r НЕ ДИСПЕЛИТЬ!"
+})
+
+L = DBM:GetModLocalization("Anetheron")
+L:SetWarningLocalization({
+	FearDelayed = "|cff71d5ff|Hspell:317873|hФир|h|r СМЕСТИЛСЯ НА 3 СЕК!"
+})
+L:SetOptionLocalization({
+	FearDelayed = "|cff71d5ff|Hspell:317873|hФир|h|r СМЕСТИЛСЯ НА 3 СЕК!"
+})
+
+L = DBM:GetModLocalization("Kazrogal")
+L:SetWarningLocalization({
+	InterruptAgain = "|cff71d5ff|Hspell:318822|hНеудержимый натиск|h|r Закончился можно сбивать касты!"
+})
+L:SetOptionLocalization({
+	InterruptAgain = "|cff71d5ff|Hspell:318822|hНеудержимый натиск|h|r Закончился можно сбивать касты!"
+})
+
+L = DBM:GetModLocalization("Azgalor")
+L:SetWarningLocalization({
+	TotemProtected = "|cff71d5ff|Hspell:319010|hПокров Охраны|h|r На тотеме!",
+	MarkRun = "|cff71d5ff|Hspell:319029|hМетка Рока|h|r Беги к тралу чтобы не умереть!"
+})
+L:SetOptionLocalization({
+	TotemProtected = "|cff71d5ff|Hspell:319010|hПокров Охраны|h|r На тотеме!",
+	MarkRun = "|cff71d5ff|Hspell:319029|hМетка Рока|h|r Беги к тралу чтобы не умереть!"
+})
+
+L = DBM:GetModLocalization("Azgalor")
+L:SetMiscLocalization({
+	Totem = "Тотему"
+})
+
+L = DBM:GetModLocalization("Archimonde")
+L:SetMiscLocalization({
+	Water = "Беги в воду!"
+})
+
+L = DBM:GetModLocalization("HyjalWaveTimers")
+L:SetMiscLocalization({
+	NecromancerName = "Некромант"
+})
+
+L = DBM:GetModLocalization("Kazrogal")
+L:SetMiscLocalization({
+	UnstableAbyssal = "Нестабильный абиссал"
+})
+
+L = DBM:GetModLocalization("HyjalWaveTimers")
+L:SetOptionLocalization({SetNecromancerIcon = "Отмечать некромантов"})

@@ -1,21 +1,20 @@
-local mod = DBM:NewMod("Imporus", "DBM-ChamberOfAspects", 3)
-local L   = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Imporus", addon, 3)
+local L = mod:GetLocalizedStrings()
 
 local CL = DBM_COMMON_L
-mod:SetRevision("20220609123000") -- fxpw check 20220609123000
+mod:SetRevision("20261219000000")
 
 mod:SetCreatureID(50608)
 mod:RegisterCombat("combat", 50608)
 mod:SetUsedIcons(8)
---mod.respawnTime = 20
-
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 316523 316526 312197 312194",
-	"SPELL_CAST_SUCCESS 316519 316520 316523 316526 312199",
+	"SPELL_CAST_SUCCESS 316519 316520 312199",
 	"SPELL_AURA_APPLIED 312199 316508",
 	"SPELL_AURA_APPLIED_DOSE 316508"
-	-- "SPELL_AURA_REMOVED"
+
 )
 
 local warnRezonansCast    = mod:NewSpellAnnounce(316523, 3)
@@ -50,14 +49,10 @@ local TemporalArrow     = mod:NewCDTimer(20, 316519, nil, nil, nil, 3)
 
 mod:AddBoolOption("YellOnTemporalCrash", true, "announce")
 mod:AddBoolOption("RangeFrame", true)
--- mod:AddBoolOption("BossHealthFrame", true, "misc") --- TODO: чекнуть работает ли стандартное хп
 
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 50608, "Imporus")
-	-- if self.Options.BossHealthFrame then
-	-- 	DBM.BossHealth:Show(L.name)
-	-- 	DBM.BossHealth:AddBoss(50608, L.name)
-	-- end
+
 	IadCD:Start(10)
 	if mod:IsDifficulty("heroic25") then
 		enrage:Start()
@@ -75,14 +70,14 @@ end
 
 function mod:OnCombatEnd(wipe)
 	DBM:FireCustomEvent("DBM_EncounterEnd", 50608, "Imporus", wipe)
-	-- DBM.BossHealth:Clear()
+
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Hide()
 	end
 end
 
 function mod:SPELL_CAST_START(args)
-	-- local spellId = args.spellId
+
 	if args:IsSpellID(316523) then
 		warnRezonansCast:Show()
 		RezonansCast:Start()
@@ -115,7 +110,7 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	-- local spellId = args.spellId
+
 	if args:IsSpellID(312199) and self:AntiSpam(3, 1) then
 		IadCD:Start()
 	elseif args:IsSpellID(316508) then
@@ -143,20 +138,10 @@ function mod:SPELL_CAST_SUCCESS(args)
 	if args:IsSpellID(316519,316520) then
 		TemporalArrow:Start()
 		self:ScheduleMethod(0.1, "TemporalBeatTarget")
-	elseif args:IsSpellID(316523) then
-	--	BurningTimeCD:Start()
-	--	specWarnnBurningTimeSoon:Schedule(45)
-	elseif args:IsSpellID(16526) then
-	--	RezonansCD:Start()
-	--	specWarnnRezonansSoon:Schedule(45)
 	elseif args:IsSpellID(312199) then
 		IadCD:Start()
 	end
 end
-
--- function mod:SPELL_AURA_REMOVED(args)
--- 	local spellId = args.spellId
--- end
 
 function mod:TemporalBeatTarget()
 	local target = self:GetBossTarget(50608)
@@ -172,7 +157,7 @@ function mod:OnSync(msg, target)
 		warnTemporalArrow:Show(target)
 		if self.Options.SetIconOnTemporalBeat then
 			self:SetIcon(target, 8, 5)
-			-- print(target, 8, 5)
+
 		end
 		if target == UnitName("player") then
 			warnTemporalArrow:Show()

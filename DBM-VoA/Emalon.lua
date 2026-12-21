@@ -1,7 +1,8 @@
-local mod	= DBM:NewMod("Emalon", "DBM-VoA")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Emalon", addon)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(33993)
 mod:SetUsedIcons(8)
 
@@ -19,7 +20,7 @@ local warnOverCharge		= mod:NewSpellAnnounce(64218, 4)
 local specWarnNova			= mod:NewSpecialWarningRun(65279, nil, nil, nil, 4, 2)
 
 local timerNova				= mod:NewCastTimer(65279, nil, nil, nil, 2)
-local timerNovaCD			= mod:NewCDTimer(40, 65279, nil, nil, nil, 2)--Varies, 45-60seconds in between nova's. FM reported possible 5s less
+local timerNovaCD			= mod:NewCDTimer(40, 65279, nil, nil, nil, 2)
 local timerOvercharge		= mod:NewNextTimer(45, 64218, nil, nil, nil, 5, nil, DBM_COMMON_L.DAMAGE_ICON)
 local timerMobOvercharge	= mod:NewTimer(20, "timerMobOvercharge", 64217, nil, nil, 5, DBM_COMMON_L.DAMAGE_ICON)
 
@@ -55,14 +56,7 @@ function mod:SPELL_CAST_START(args)
 		timerNovaCD:Start()
 		specWarnNova:Show()
 		if self.Options.RangeFrame then
-			-- On 10m you receive no damage outside 20 yards,
-			-- on 25m you receive damage either way but 25 yards should be safe
-			-- DBM.RangeCheck:SetBossRange(
-			-- 	self:IsDifficulty("normal10", "heroic10") and 20 or 25,
-			-- 	self:GetBossUnitByCreatureId(33993)
-			-- )
-			-- 5s cast
-			-- self:Schedule(5.5, ResetRange, self)
+
 		end
 	end
 end
@@ -78,7 +72,7 @@ function mod:SPELL_HEAL(_, _, _, destGUID, _, _, spellId)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args.spellId == 64217 then	-- 1 of 10 stacks (+1 each 2 seconds)
+	if args.spellId == 64217 then
 		timerMobOvercharge:Start()
 	end
 end

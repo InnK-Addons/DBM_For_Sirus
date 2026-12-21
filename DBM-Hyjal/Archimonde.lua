@@ -1,10 +1,12 @@
-local mod = DBM:NewMod("Archimonde", "DBM-Hyjal")
-local L   = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Archimonde", addon)
 
-mod:SetRevision("20220518110528")
+local L = mod:GetLocalizedStrings()
+
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(17968)
 mod:SetZone()
--- mod:SetUsedIcons(8)
+
 mod:SetUsedIcons(1, 2, 3, 4, 5, 7, 8)
 mod:RegisterCombat("combat")
 
@@ -12,10 +14,9 @@ mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 319910 319906 319917 319922 319920",
 	"SPELL_AURA_APPLIED 319907 319917 319931",
 	"SPELL_AURA_REMOVED 319907 319917 319931",
-	-- "SPELL_CAST_SUCCESS "
+
 	"UNIT_HEALTH"
 )
-
 
 local warnLeg                 = mod:NewTargetNoFilterAnnounce(319907, 3)
 local warnSoulAbductionTarget = mod:NewTargetAnnounce(319917, 1)
@@ -27,22 +28,20 @@ local specWarnMarkofLegion    = mod:NewSpecialWarningYou(319907, nil, nil, nil, 
 local specWarnHarassment      = mod:NewSpecialWarningMoveAway(319931, nil, nil, nil, 4, 4)
 local specWarnGeyser          = mod:NewSpecialWarningGTFO(319922, nil, nil, nil, 1, 2)
 
--- 10/20 19:48:32.669  SPELL_CAST_START,0xF130004630000052,"Архимонд",0xa48,0x0000000000000000,nil,0x80000000,319910,"Пламя Рока",0x8
-local markOfRockCD            = mod:NewCDCountTimer(40, 319910, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON, nil, 1) -- Пламя рока кд
-local markOfLegDur            = mod:NewTargetTimer(10, 319907, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)          -- метка легиона
-local sosCD                   = mod:NewCDTimer(40, 319917, nil, nil, nil, 3)                                             -- состалка кд
-local markOfLegCD             = mod:NewCDTimer(22, 319907, nil, nil, nil, 2)                                             -- метка легиона кд
-local ShadowGeyserCD          = mod:NewCDTimer(20, 319922, nil, nil, nil, 4)                                             -- Гейзер
+local markOfRockCD            = mod:NewCDCountTimer(40, 319910, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON, nil, 1)
+local markOfLegDur            = mod:NewTargetTimer(10, 319907, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
+local sosCD                   = mod:NewCDTimer(40, 319917, nil, nil, nil, 3)
+local markOfLegCD             = mod:NewCDTimer(22, 319907, nil, nil, nil, 2)
+local ShadowGeyserCD          = mod:NewCDTimer(20, 319922, nil, nil, nil, 4)
 local ShadowGeyserBoom        = mod:NewCastTimer(6, 319922, nil, nil, nil, 1, nil, DBM_COMMON_L.TANK_ICON)
-local perstCD                 = mod:NewNextTimer(8, 319906, nil, "Tank", nil, 4, nil, DBM_COMMON_L.TANK_ICON)            -- перст кд
-local StageTimer              = mod:NewPhaseTimer(120, nil, "Фаза: %d", nil, nil, 4)
+local perstCD                 = mod:NewNextTimer(8, 319906, nil, "Tank", nil, 4, nil, DBM_COMMON_L.TANK_ICON)
+local StageTimer              = mod:NewPhaseTimer(120, nil, nil, nil, nil, 4)
 local AddsTimer               = mod:NewNextTimer(70, 319915, nil, "-Healer", nil, 1, nil, DBM_COMMON_L.DAMAGE_ICON)
 local berserkTimer            = mod:NewBerserkTimer(600)
 local yellMark                = mod:NewYell(319907)
 local yellMarkFade            = mod:NewShortFadesYell(319907)
 local yellHaras               = mod:NewYell(319931)
 local markOfRockBuffFade      = mod:NewBuffFadesTimer(20, 319931)
-
 
 mod:AddNamePlateOption("markOfLegPlate", 319907, true)
 mod:AddNamePlateOption("SoulAbductionPlate", 319917, true)
@@ -54,7 +53,6 @@ local SoulTargets = {}
 local HarasmTargets = {}
 local warned_F1 = false
 local warned_F2 = false
-mod:AddBoolOption("AnnounceVoicePhase", true, "misc")
 mod.vb.markLegion = 8
 mod.vb.markSos = 5
 mod.vb.FlameCount = 0
@@ -70,7 +68,6 @@ local function warnSoulTargets(self)
 	table.wipe(SoulTargets)
 end
 
-
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 17968, "Archimonde")
 	self:SetStage(1)
@@ -78,7 +75,7 @@ function mod:OnCombatStart(delay)
 	warned_F2 = false
 	perstCD:Start(16)
 	markOfLegCD:Start()
-	AddsTimer:Start(22) --нужно посмотреть логи мб каст есть
+	AddsTimer:Start(22)
 	AddsTimer:Schedule(22)
 	markOfRockCD:Start(40, self.vb.FlameCount)
 	StageTimer:Start(nil, 2)
@@ -101,7 +98,7 @@ function mod:SPELL_CAST_START(args)
 		markOfRockBuffFade:Schedule(2)
 	elseif args:IsSpellID(sosCD.spellId) then
 		sosCD:Start()
-	elseif args:IsSpellID(319922) then -- 3 фаза
+	elseif args:IsSpellID(319922) then
 		ShadowGeyserCD:Start()
 		ShadowGeyserBoom:Schedule(1)
 		specWarnGeyser:Show(args.spellName)
@@ -140,7 +137,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		self:Unschedule(warnSoulTargets)
 		self:Schedule(0.1, warnSoulTargets, self)
 		if args:IsPlayer() then
-			specWarnSoulAbduction:Show("Беги в воду!")
+			specWarnSoulAbduction:Show(L.Water)
 		end
 		if self.Options.SoulAbductionPlate then
 			DBM.Nameplate:Show(args.destGUID, 319917)

@@ -1,40 +1,30 @@
-local mod	= DBM:NewMod("Galgolmar", "DBM-Party-BC", 1, 248)
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(17306)
-
-mod:SetModelID(18236)
+local _, BC = ...
+local mod = BC.New("Galgolmar", 1, 17306)
 mod:SetModelOffset(-0.2, 0, -0.3)
-mod:RegisterCombat("combat")
-
 mod:RegisterEventsInCombat(
-    "SPELL_CAST_SUCCESS 34645 22857",
-	"SPELL_AURA_APPLIED_DOSE 36814",
-	"SPELL_AURA_APPLIED 36814"
+	"SPELL_CAST_SUCCESS 34645 19196 22857",
+	"SPELL_AURA_APPLIED 36814 30641",
+	"SPELL_AURA_APPLIED_DOSE 36814 30641"
 )
 
-local timerWound			= mod:NewCDTimer(10, 36814, nil, nil, nil, 1)
-local timerChargeCD			= mod:NewCDTimer(7, 34645, nil, nil, nil, 2)
-local timerRetribution		= mod:NewBuffFadesTimer(17, 22857, nil, "Melee", nil, nil, nil, 5) -- время дейстия обратки, сколько он длится не знаю =)
-local warnRetirbution		= mod:NewSpellAnnounce(22857, nil, nil, "Melee", 4, 2)
+local wound = mod:NewCDTimer(10, 36814, nil, nil, nil, 1)
+local charge = mod:NewCDTimer(7, 34645, nil, nil, nil, 2)
+local retaliation = mod:NewBuffActiveTimer(17, 22857, nil, "Melee", nil, 5)
+local stacks = mod:NewStackAnnounce(36814, 2, nil, "Tank|Healer")
+local stop = mod:NewSpecialWarningReflect(22857, "Melee", nil, nil, 1, 2)
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(36814) then
-		timerWound:Start()
-	end
+	wound:Start()
+	if args.amount then stacks:Show(args.destName, args.amount) end
 end
-
-function mod:SPELL_AURA_APPLIED_DOSE(args)
-	if args:IsSpellID(36814) then
-		timerWound:Start(args.amount*5 .. "%")
-	end
-end
+mod.SPELL_AURA_APPLIED_DOSE = mod.SPELL_AURA_APPLIED
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(34645) then
-		timerChargeCD:Start()
-	elseif args:IsSpellID(22857) then
-		timerRetribution:Start(args.sourceName)
-		warnRetirbution:Show()
+	if args.spellId == 22857 then
+		retaliation:Start()
+		stop:Show(args.sourceName)
+		stop:Play("stopattack")
+	else
+		charge:Start()
 	end
 end

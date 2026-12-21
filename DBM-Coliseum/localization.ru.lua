@@ -2,9 +2,6 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
-------------------------
---  Northrend Beasts  --
-------------------------
 L = DBM:GetModLocalization("NorthrendBeasts")
 
 L:SetGeneralLocalization({
@@ -43,9 +40,6 @@ L:SetMiscLocalization({
 	Icehowl     = "Ледяной Рев"
 })
 
----------------------
---  Lord Jaraxxus  --
----------------------
 L = DBM:GetModLocalization("Jaraxxus")
 
 L:SetGeneralLocalization({
@@ -62,9 +56,6 @@ L:SetMiscLocalization({
 	Pull20           = "АГА! Получилось! Трепещи перед всевластным Вилфредом Непопамсом, мастером призыва! Ты покорен мне, демон!"
 })
 
--------------------------
---  Faction Champions  --
--------------------------
 L = DBM:GetModLocalization("Champions")
 
 L:SetGeneralLocalization({
@@ -72,47 +63,44 @@ L:SetGeneralLocalization({
 })
 
 L:SetMiscLocalization({
-	--Horde NPCs
-	Gorgrim         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:64:64:96|t Горгрим Темный Раскол", -- 34458
-	Birana          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:0:32|t Бирана Штормовое Копыто", -- 34451
-	Erin            = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:0:32|t Эрин Мглистое Копыто", -- 34459
-	Rujkah          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:32:64|t Руж'ка", -- 34448
+
+	Gorgrim         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:64:64:96|t Горгрим Темный Раскол",
+	Birana          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:0:32|t Бирана Штормовое Копыто",
+	Erin            = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:0:32|t Эрин Мглистое Копыто",
+	Rujkah          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:32:64|t Руж'ка",
 	Ginselle        =
-	"|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:0:32|t Гинзелль Отразительница Гнили", -- 34449
-	Liandra         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:64:96|t Лиандра Зовущая Солнце", -- 34445
-	Malithas        = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:64:96|t Малитас Сияющий Клинок", -- 34456
-	Caiphus         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:32:64|t Каифа Неумолимый", -- 34447
-	Vivienne        = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:32:64|t Вивьен Шепот Тьмы", -- 34441
-	Mazdinah        = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:0:32|t Маз'дина", -- 34454
-	Thrakgar        = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:32:64|t Тракгар", -- 34444
-	Broln           = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:32:64|t Бролн Крепкий Рог", -- 34455
-	Harkzog         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:32:64|t Харкзог", -- 34450
-	Narrhok         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:0:32|t Наррок Крушитель Стали", -- 34453
-	--Alliance NPCs
-	Tyrius          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:64:64:96|t Тирий Клинок Сумерек", -- 34461
-	Kavina          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:0:32|t Кавина Песня Рощи", -- 34460
-	Melador         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:0:32|t Меладор Дальний Гонец", -- 34469
-	Alyssia         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:32:64|t Алисса Лунопард", -- 34467
-	Noozle          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:0:32|t Нуззл Чудодей", -- 34468
-	Baelnor         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:64:96|t Бельнор Светоносный", -- 34471
-	Velanaa         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:64:96|t Веланаа", -- 34465
-	Anthar          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:32:64|t Антар Очистительный Горн", -- 34466
-	Brienna         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:32:64|t Бриенна Приход Ночи", -- 34473
-	Irieth          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:0:32|t Ириэт Шаг Сквозь Тень", -- 34472
-	Saamul          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:32:64|t Саамул", -- 34470
-	Shaabad         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:32:64|t Шаабад", -- 34463
+	"|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:0:32|t Гинзелль Отразительница Гнили",
+	Liandra         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:64:96|t Лиандра Зовущая Солнце",
+	Malithas        = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:64:96|t Малитас Сияющий Клинок",
+	Caiphus         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:32:64|t Каифа Неумолимый",
+	Vivienne        = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:32:64|t Вивьен Шепот Тьмы",
+	Mazdinah        = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:0:32|t Маз'дина",
+	Thrakgar        = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:32:64|t Тракгар",
+	Broln           = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:32:64|t Бролн Крепкий Рог",
+	Harkzog         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:32:64|t Харкзог",
+	Narrhok         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:0:32|t Наррок Крушитель Стали",
+
+	Tyrius          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:64:64:96|t Тирий Клинок Сумерек",
+	Kavina          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:0:32|t Кавина Песня Рощи",
+	Melador         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:0:32|t Меладор Дальний Гонец",
+	Alyssia         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:32:64|t Алисса Лунопард",
+	Noozle          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:0:32|t Нуззл Чудодей",
+	Baelnor         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:64:96|t Бельнор Светоносный",
+	Velanaa         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:64:96|t Веланаа",
+	Anthar          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:32:64|t Антар Очистительный Горн",
+	Brienna         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:32:64|t Бриенна Приход Ночи",
+	Irieth          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:63.5:95:0:32|t Ириэт Шаг Сквозь Тень",
+	Saamul          = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:32:64|t Саамул",
+	Shaabad         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:32:63.5:32:64|t Шаабад",
 	Serissa         =
-	"|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:32:64|t Серисса Мрачная Кропильщица", -- 34474
-	Shocuul         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:0:32|t Шокул", -- 34475
+	"|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:95:126.5:32:64|t Серисса Мрачная Кропильщица",
+	Shocuul         = "|TInterface\\WorldStateFrame\\Icons-Classes.blp:24:24:0:0:128:128:0:32:0:32|t Шокул",
 
 	AllianceVictory = "СЛАВА АЛЬЯНСУ!",
 	HordeVictory    = "Это было лишь пробой того, что ждет нас в будущем! ЗА ОРДУ!"
-	--YellKill			= "Пустая и горькая победа. После сегодняшних потерь мы стали слабее как целое. Кто еще, кроме Короля-лича, выиграет от подобной глупости? Пали великие воины. И ради чего? Истинная опасность еще впереди – нас ждет битва с Королем-личом."
+
 })
 
----------------------
---  Val'kyr Twins  --
----------------------
 L = DBM:GetModLocalization("The Twin Val'kyr")
 
 L:SetGeneralLocalization({
@@ -134,8 +122,7 @@ L:SetWarningLocalization({
 })
 
 L:SetMiscLocalization({
-	--	YellPull	= "Во имя темного повелителя. Во имя Короля-лича. Вы. Умрете.",
-	--	CombatStart	= "Лишь сплотившись, вы сможете пройти последнее испытание. Из глубин Ледяной Короны навстречу вам подымаются две могучие воительницы Плети: жуткие валь'киры, крылатые вестницы Короля-лича!",
+
 	Fjola  = "Фьола Погибель Света",
 	Eydis  = "Эйдис Погибель Тьмы",
 	AnubRP =
@@ -155,9 +142,6 @@ L:SetOptionLocalization({
 	WarningPoweroftheTwins2 = "Объявлять цель под воздействем Силы близнецов",
 })
 
------------------
---  Anub'arak  --
------------------
 L = DBM:GetModLocalization("Anub'arak_Coliseum")
 
 L:SetGeneralLocalization({
@@ -179,7 +163,7 @@ L:SetWarningLocalization({
 })
 
 L:SetMiscLocalization({
-	--	YellPull			= "Это место станет вашей могилой!",
+
 	Emerge           = "вылезает на поверхность!",
 	Burrow           = "зарывается в землю!",
 	YellBurrow       = "Ауум на-л ак-к-к-к, ишшш. Вставайте, слуги мои. Время пожирать...",

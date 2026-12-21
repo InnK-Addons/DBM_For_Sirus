@@ -2,9 +2,6 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
------------------------
---  Flame Leviathan  --
------------------------
 L = DBM:GetModLocalization("FlameLeviathan")
 
 L:SetGeneralLocalization({
@@ -30,18 +27,12 @@ L:SetMiscLocalization({
 	Emote    = "%%s наводится на (%S+)%."
 })
 
---------------------------------
---  Ignis the Furnace Master  --
---------------------------------
 L = DBM:GetModLocalization("Ignis the Furnace Master")
 
 L:SetGeneralLocalization({
 	name = "Повелитель Горнов Игнис"
 })
 
-------------------
---  Razorscale  --
-------------------
 L = DBM:GetModLocalization("Razorscale")
 
 L:SetGeneralLocalization({
@@ -78,9 +69,6 @@ L:SetMiscLocalization({
 	EmotePhase2 = "%%s обессилела и больше не может летать!"
 })
 
-----------------------------
---  XT-002 Deconstructor  --
-----------------------------
 L = DBM:GetModLocalization("XT002")
 
 L:SetGeneralLocalization {
@@ -91,12 +79,6 @@ L:SetMiscLocalization {
 	YellPull = "Новые игрушки ? Для меня ? Обещаю, в этот раз я их не поломаю!"
 }
 
-L:SetTimerLocalization {
-}
-
-L:SetWarningLocalization {
-}
-
 L:SetOptionLocalization {
 	SetIconOnLightBombTarget   = "Устанавливать метку на цель заклинания $spell:312941",
 	SetIconOnGravityBombTarget = "Устанавливать метку на цель заклинания $spell:312943",
@@ -104,9 +86,6 @@ L:SetOptionLocalization {
 	YellOnGravityBomb          = "Кричать, когда на вас $spell:312943",
 }
 
---------------------
---  Iron Council  --
---------------------
 L = DBM:GetModLocalization("IronCouncil")
 
 L:SetGeneralLocalization({
@@ -126,21 +105,9 @@ L:SetMiscLocalization({
 	Steelbreaker       = "Сталелом",
 	RunemasterMolgeim  = "Мастер рун Молгейм",
 	StormcallerBrundir = "Буревестник Брундир"
-	--	YellPull1			= "Кто бы вы ни были – жалкие бродяги или великие герои... Вы всего лишь смертные!",
-	--	YellPull2			= "Я буду спокоен, лишь когда окончательно истреблю вас.",
-	--	YellPull3			= "Чужаки! Вам не одолеть Железное Собрание!",
-	--	YellRuneOfDeath		= "Расшифруйте вот это!",
-	--	YellRunemasterMolgeimDied = "И что вам дало мое поражение? Вы все так же обречены, смертные.",
-	--	YellRunemasterMolgeimDied2 = "Наследие бурь не умрет вместе со мной.",
-	--	YellStormcallerBrundirDied = "Никто не превзойдет силу шторма.",
-	--	YellStormcallerBrundirDied2 = "Вас ждет бездна безумия!",
-	--	YellSteelbreakerDied = "Мое поражение лишь приблизит вашу погибель.",
-	--	YellSteelbreakerDied2 = "Не может быть!"
+
 })
 
-----------------------------
---  Algalon the Observer  --
-----------------------------
 L = DBM:GetModLocalization("Algalon")
 
 L:SetGeneralLocalization {
@@ -179,9 +146,6 @@ L:SetMiscLocalization {
 	PullCheck            = "Алгалон подаст сигнал бедствия через (%d+) мин."
 }
 
-----------------
---  Kologarn  --
-----------------
 L = DBM:GetModLocalization("Kologarn")
 
 L:SetGeneralLocalization({
@@ -201,20 +165,13 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
-	--	Yell_Trigger_arm_left	= "Царапина...",
-	--	Yell_Trigger_arm_right	= "Всего лишь плоть!",
-	--	YellEncounterStart		= "Вам не пройти!",
-	--	YellLeftArmDies			= "Царапина...",
-	--	YellRightArmDies		= "Всего лишь плоть!",
+
 	Health_Body      = "Кологарн",
 	Health_Right_Arm = "Правая рука",
 	Health_Left_Arm  = "Левая рука",
 	FocusedEyebeam   = "%s устремляет на вас свой взгляд!"
 })
 
----------------
---  Auriaya  --
----------------
 L = DBM:GetModLocalization("Auriaya")
 
 L:SetGeneralLocalization({
@@ -241,9 +198,6 @@ L:SetMiscLocalization({
 	YellPull = "Вы зря сюда заявились!"
 })
 
--------------
---  Hodir  --
--------------
 L = DBM:GetModLocalization("Hodir")
 
 L:SetGeneralLocalization({
@@ -254,9 +208,6 @@ L:SetMiscLocalization({
 	YellKill = "Наконец-то я... свободен от его оков…"
 })
 
---------------
---  Thorim  --
---------------
 L = DBM:GetModLocalization("Thorim")
 
 L:SetGeneralLocalization({
@@ -281,9 +232,6 @@ L:SetMiscLocalization({
 	Charge     = "Попали под Разряд молнии (в этом бою): %s"
 })
 
--------------
---  Freya  --
--------------
 L = DBM:GetModLocalization("Freya")
 
 L:SetGeneralLocalization({
@@ -304,7 +252,7 @@ L:SetOptionLocalization({
 	WarnSimulKill      = "Объявлять, когда первый монстр погибает",
 	TimerSimulKill     = "Отсчет времени до воскрешения монстров",
 	MobsHealthFrame    = "Показывать хп мобов",
-	WarnLifebinderSoon = "Скоро древо?" -- TODO
+	WarnLifebinderSoon = "Скоро древо?"
 })
 
 L:SetMiscLocalization({
@@ -315,15 +263,11 @@ L:SetMiscLocalization({
 	YellKill          = "Он больше не властен надо мной. Мой взор снова ясен. Благодарю вас, герои.",
 	YellAdds1         = "Эонар, твоей прислужнице нужна помощь!",
 	YellAdds2         = "Вас захлестнет сила стихий!",
-	EmoteLGift        = "начинает расти!", -- |cFF00FFFFДар Хранительницы жизни|r начинает расти!
+	EmoteLGift        = "начинает расти!",
 	TrashRespawnTimer = "Возрождение монстров"
-
 
 })
 
-----------------------
---  Freya's Elders  --
-----------------------
 L = DBM:GetModLocalization("Freya_Elders")
 
 L:SetGeneralLocalization({
@@ -338,9 +282,6 @@ L:SetMiscLocalization({
 	TrashRespawnTimer = "Возрождение монстров",
 })
 
----------------
---  Mimiron  --
----------------
 L = DBM:GetModLocalization("Mimiron")
 
 L:SetGeneralLocalization {
@@ -370,7 +311,6 @@ L:SetOptionLocalization {
 	MagneticCore          = "Объявлять подобравших Магнитное ядро",
 	HealthFramePhase4     = "Отображать индикатор здоровья в фазе 4",
 	TimerMine             = "Отображение таймера появления мин",
-	AutoChangeLootToFFA   = "Смена режима добычи на Каждый за себя в фазе 3",
 	WarnBombSpawn         = "Предупреждение о Бомботах",
 	TimerHardmode         = "Отсчет времени для сложного режима",
 	PlaySoundOnShockBlast = "Звуковой сигнал при $spell:312792",
@@ -395,10 +335,6 @@ L:SetMiscLocalization {
 	HARD_MODE    = "Сложный режим"
 }
 
-
----------------------
---  General Vezax  --
----------------------
 L = DBM:GetModLocalization("GeneralVezax")
 
 L:SetGeneralLocalization({
@@ -422,9 +358,6 @@ L:SetMiscLocalization({
 	EmoteSaroniteVapors = "Поблизости начинают возникать саронитовые испарения!"
 })
 
-------------------
---  Yogg-Saron  --
-------------------
 L = DBM:GetModLocalization("YoggSaron")
 
 L:SetGeneralLocalization {

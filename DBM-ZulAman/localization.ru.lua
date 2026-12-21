@@ -1,9 +1,7 @@
 if GetLocale() ~= "ruRU" then return end
 local L
 local DBML = DBM_CORE_L
----------------
---  Nalorakk --
----------------
+
 L = DBM:GetModLocalization("Nalorakk")
 
 L:SetGeneralLocalization({
@@ -38,9 +36,6 @@ L:SetMiscLocalization({
 	YellPullNal = "Очень скоро вы умрете!"
 })
 
----------------
---  Akil'zon --
----------------
 L = DBM:GetModLocalization("Akilzon")
 
 L:SetGeneralLocalization({
@@ -62,9 +57,6 @@ L:SetMiscLocalization {
 	YellPullAKil = "Я – охотник! Вы – добыча!"
 }
 
----------------
---  Jan'alai --
----------------
 L = DBM:GetModLocalization("Janalai")
 
 L:SetGeneralLocalization({
@@ -87,9 +79,6 @@ L:SetMiscLocalization({
 	YellPullJan = "Духи ветра станут вашей погибелью!"
 })
 
---------------
---  Halazzi --
---------------
 L = DBM:GetModLocalization("Halazzi")
 
 L:SetGeneralLocalization({
@@ -111,9 +100,6 @@ L:SetMiscLocalization({
 	YellNormal = "О дух, вернись ко мне!"
 })
 
---------------------------
---  Hex Lord Malacrass --
---------------------------
 L = DBM:GetModLocalization("Malacrass")
 
 L:SetGeneralLocalization({
@@ -141,9 +127,7 @@ L:SetOptionLocalization {
 L:SetMiscLocalization({
 	YellPullMal = "Тьма поглотит вас!"
 })
---------------
---  Zul'jin --
---------------
+
 L = DBM:GetModLocalization("ZulJin")
 
 L:SetGeneralLocalization({

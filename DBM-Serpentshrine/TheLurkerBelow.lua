@@ -1,11 +1,8 @@
------------------------------------------------
------------------------------------------------
-
-local mod = DBM:NewMod("LurkerBelow", "DBM-Serpentshrine")
+local addon = ...
+local mod = DBM:NewMod("LurkerBelow", addon)
 local L   = mod:GetLocalizedStrings()
 
-local CL = DBM_COMMON_L
-mod:SetRevision("20220609123000") -- fxpw check 20220609123000
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(21217)
 mod:RegisterCombat("combat", 21217)

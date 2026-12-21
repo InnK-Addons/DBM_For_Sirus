@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Doomwalker", "DBM-Outland")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Doomwalker", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(17711)
-mod:SetModelID(21435)
-mod:EnableWBEngageSync()--Enable syncing engage in outdoors
+mod:EnableWBEngageSync()
 
 mod:RegisterCombat("combat")
 

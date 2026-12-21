@@ -1,65 +1,61 @@
-local mod	= DBM:NewMod("ZulJin", "DBM-ZulAman")
+local addon = ...
+local mod	= DBM:NewMod("ZulJin", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220831130000")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(23863)
 
 mod:SetZone()
 
 mod:RegisterCombat("yell", L.YellPullZul)
 
--- mod:RegisterEvents(
--- 	"CHAT_MSG_MONSTER_YELL",
--- 	"UNIT_HEALTH"
--- )
-
 mod:RegisterEventsInCombat(
+	"UNIT_TARGET",
 	"SPELL_CAST_SUCCESS 43095 43215 43213 43093",
 	"SPELL_AURA_APPLIED 43093 17207 43153",
 	"CHAT_MSG_MONSTER_YELL",
 	"UNIT_HEALTH"
 )
--- общее
+
 local warnPhase					= mod:NewPhaseChangeAnnounce(2, nil, nil, nil, nil, nil, 2)
 local warnNextPhaseSoon			= mod:NewPrePhaseAnnounce(2, nil, nil, nil, nil, nil, 2)
 
 local berserkTimer				= mod:NewBerserkTimer(600)
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(1))
-local timerWhirlwind			= mod:NewCDTimer(17, 17207)	-- Вихрь
-local timerThrow				= mod:NewCDTimer(10, 43093)	-- Горестный бросок
+local timerWhirlwind			= mod:NewCDTimer(17, 17207)
+local timerThrow				= mod:NewCDTimer(10, 43093)
 
 local warnThrow					= mod:NewTargetNoFilterAnnounce(43093, 3, nil, "Tank|Healer")
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(2))
-local timerParalyzeCD			= mod:NewCDTimer(20, 43095, nil, nil, nil, 3, nil, DBM_COMMON_L.MAGIC_ICON)	-- Ползучий паралич
+local timerParalyzeCD			= mod:NewCDTimer(20, 43095, nil, nil, nil, 3, nil, DBM_COMMON_L.MAGIC_ICON)
 
-local warnParalyze				= mod:NewSpellAnnounce(43095, 4)	-- Ползучий паралич
+local warnParalyze				= mod:NewSpellAnnounce(43095, 4)
 local warnParalyzeSoon			= mod:NewPreWarnAnnounce(43095, 5, 3)
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(4))
-local timerJump					= mod:NewCDTimer(20, 43153)	-- Скачок рыси
-local timerBreath				= mod:NewCDTimer(10, 43215)	-- Огненное дыхание
+local timerJump					= mod:NewCDTimer(20, 43153)
+local timerBreath				= mod:NewCDTimer(10, 43215)
 
 local warnJump					= mod:NewAnnounce("WarnJump", 4, 43153)
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(5))
-local timerFlameWhirl			= mod:NewCDTimer(12, 43213)	--Пламенный вихрь
-local timerFlamePillar			= mod:NewCDTimer(10, 43216)	--Столб огня
+local timerFlameWhirl			= mod:NewCDTimer(12, 43213)
+local timerFlamePillar			= mod:NewCDTimer(10, 43216)
 
 local warnFlamePillar			= mod:NewAnnounce("WarnFlamePillar", 4, 43216)
 
 local specWarnFlamePillar		= mod:NewSpecialWarningRun(43216, nil, nil, 3, 2)
 local specWarnFlamePillarMelee	= mod:NewSpecialWarningRun(43216, "Melee", nil, nil, 3, 2)
 
--- local lastPhase = false
 local notBleedWarned = true
 local bleedTargets = {}
 
 mod:AddSetIconOption("ThrowIcon", 43093, true, 0, {7})
 
 function mod:tPillar()
-	-- lastPhase = true
+
 end
 
 function mod:tBleed()
@@ -75,7 +71,7 @@ function mod:OnCombatStart(delay)
 	timerWhirlwind:Start(9.5)
 	timerThrow:Start(20)
 	notBleedWarned = true
-	-- lastPhase = false
+
 	table.wipe(bleedTargets)
 	berserkTimer:Start(-delay)
 end
@@ -83,7 +79,7 @@ end
 function mod:OnCombatEnd(wipe)
 	DBM:FireCustomEvent("DBM_EncounterEnd", 23863, "Zul'jin", wipe)
 	notBleedWarned = true
-	-- lastPhase = false
+
 end
 
 function mod:SPELL_AURA_APPLIED(args)
@@ -120,15 +116,15 @@ end
 
 function mod:UNIT_TARGET(uId)
 	local stage = self:GetStage()
-	if (stage == 5 and self:GetUnitCreatureId(uId) == 23863) then
+	if stage == 5 and self:GetUnitCreatureId(uId) == 23863 and UnitExists(uId.."target") and self:AntiSpam(1, "pillar") then
 		timerFlamePillar:Start()
-		if not self:IsTank("targettarget") then
-			warnFlamePillar:Show(UnitName("targettarget"))
+		if not self:IsTank(uId.."target") then
+			warnFlamePillar:Show(UnitName(uId.."target"))
 		end
-		if UnitName("player") == UnitName("targettarget") and not self:IsTank("player") then
+		if UnitName("player") == UnitName(uId.."target") and not self:IsTank("player") then
 			specWarnFlamePillar:Show()
 		end
-		if self:IsMelee("player") and self:IsMelee("targettarget") and not self:IsTank("targettarget") then
+		if self:IsMelee("player") and self:IsMelee(uId.."target") and not self:IsTank(uId.."target") then
 			specWarnFlamePillarMelee:Show()
 		end
 	end
@@ -169,24 +165,23 @@ function mod:UNIT_HEALTH(uId)
 		if stage and stage ~= 0 and hp then
 			if (stage == 1 and hp <= 81) then
 				self:SetStage(2)
-				-- phaseCounter = phaseCounter + 1
+
 				warnNextPhaseSoon:Show(L.Bear)
 			elseif (stage == 2 and hp <= 61) then
 				self:SetStage(3)
-				-- phaseCounter = phaseCounter + 1
-				-- timerParalysis:Cancel()
+
 				warnNextPhaseSoon:Show(L.Hawk)
 			elseif (stage == 3 and hp <= 41) then
 				self:SetStage(4)
-				-- phaseCounter = phaseCounter + 1
+
 				warnNextPhaseSoon:Show(L.Lynx)
 			elseif (stage == 4 and hp <= 20) then
-				-- phaseCounter = phaseCounter + 1
+
 				warnNextPhaseSoon:Show(L.Dragon)
-				-- self:SetStage(5)
+
 				self:SetStage(5)
 				timerJump:Cancel()
-				-- needAnonse = true
+
 				timerFlamePillar:Start(18)
 
 			end
@@ -196,23 +191,3 @@ function mod:UNIT_HEALTH(uId)
 
 	end
 end
---Надеюсь я верно понял
-
--- function DBM:GetStage(modId) -- modid == name in 1 line
--- 	if modId then
--- 		local mod = self:GetModByName(modId)
--- 		if mod and mod.inCombat then
--- 			return mod.vb.phase or 0, mod.vb.stageTotality or 0
--- 		end
--- 	else
--- 		if #inCombat > 0 then --At least one boss is engaged
--- 			local mod = inCombat[1] --Get first mod in table
--- 			if mod then
--- 				return mod.vb.phase or 0, mod.vb.stageTotality or 0
--- 			end
--- 		end
--- 	end
--- 	error("Cant have stage from " .. modId)
--- 	return 0
--- end
-

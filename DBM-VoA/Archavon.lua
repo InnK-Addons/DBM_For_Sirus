@@ -1,9 +1,9 @@
-local mod	= DBM:NewMod("Archavon", "DBM-VoA")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Archavon", addon)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(31125)
--- mod:GetModelFileID(31125)
 
 mod:RegisterCombat("combat")
 
@@ -13,9 +13,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_APPLIED 58678 58941",
 	"CHAT_MSG_RAID_BOSS_EMOTE"
 )
-
---11/19 19:20:12.949  SPELL_AURA_APPLIED,0xF150007995000007,"Archavon the Stone Watcher",0xa48,0xF140544DF3000002,"Teufelssaurier",0x1114,58678,"Rock Shards",0x1,DEBUFF
---11/19 19:20:16.527  SPELL_AURA_REMOVED,0xF150007995000007,"Archavon the Stone Watcher",0xa48,0xF140544DF3000002,"Teufelssaurier",0x1114,58678,"Rock Shards",0x1,DEBUFF
 
 local warnShards			= mod:NewTargetAnnounce(58678, 2)
 local warnGrab				= mod:NewAnnounce("WarningGrab", 4, 53041)

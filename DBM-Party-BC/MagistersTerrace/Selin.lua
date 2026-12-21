@@ -1,30 +1,32 @@
-local mod = DBM:NewMod(530, "DBM-Party-BC", 16, 249)
-local L = mod:GetLocalizedStrings()
-
-mod.statTypes = "normal,heroic,mythic"
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(24723)
-
-mod:SetModelID(22731)
-mod:RegisterCombat("combat")
-
+local _, BC = ...
+local mod, L = BC.New("530", 16, 24723)
 mod:RegisterEventsInCombat(
-	"SPELL_AURA_APPLIED 44320"
+	"SPELL_AURA_APPLIED 44320",
+	"CHAT_MSG_MONSTER_EMOTE"
 )
 
-local specWarnChannel		= mod:NewSpecialWarning("warningFelCrystal", "-Healer", nil, nil, 1, 2)
+local specWarnChannel = mod:NewSpecialWarning("warningFelCrystal", "-Healer", nil, nil, 1, 2, nil, 44320, 44320)
 
-local timerChannelCD		= mod:NewTimer(47, "timerFelCrystal", 44320, nil, nil, 1)
+local timerChannelCD = mod:NewTimer(47, "timerFelCrystal", 44320, nil, nil, 1)
 
 function mod:OnCombatStart(delay)
-	timerChannelCD:Start(15-delay)
+	BC.Open(timerChannelCD, 15, delay)
 end
 
-function mod:SPELL_AURA_APPLIED(args)
-	if args.spellId == 44320 then--Mana Rage, triggers right before CHAT_MSG_RAID_BOSS_EMOTE
+local function channel(self)
+	if self:AntiSpam(3, 1) then
 		specWarnChannel:Show()
 		specWarnChannel:Play("targetchange")
 		timerChannelCD:Start()
+	end
+end
+
+function mod:SPELL_AURA_APPLIED()
+	channel(self)
+end
+
+function mod:CHAT_MSG_MONSTER_EMOTE(msg)
+	if msg:find(L.ChannelCrystal, 1, true) or L.ChannelCrystalRU and msg:find(L.ChannelCrystalRU, 1, true) then
+		channel(self)
 	end
 end

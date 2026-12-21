@@ -1,11 +1,10 @@
-local mod	= DBM:NewMod("Kazzak", "DBM-Outland")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Kazzak", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(18728)
-mod:SetModelID(17887)
 mod:SetUsedIcons(8)
-mod:EnableWBEngageSync()--Enable syncing engage in outdoors
+mod:EnableWBEngageSync()
 
 mod:RegisterCombat("combat")
 
@@ -23,7 +22,7 @@ local specWarnTwisted	= mod:NewSpecialWarningDispel(21063, "Healer", nil, nil, 1
 
 local timerFrenzy		= mod:NewBuffActiveTimer(10, 32964)
 local timerFrenzyCD		= mod:NewCDTimer(60, 32964, nil, nil, nil, 3)
---local timerTwistedCD	= mod:NewCDTimer(30, 21063, nil, nil, nil, 5, nil, DBM_COMMON_L.HEALER_ICON..DBM_COMMON_L.MAGIC_ICON)--Unknown, but would be nice to have
+
 local timerMark			= mod:NewTargetTimer(10, 32960, nil, nil, nil, 3)
 
 mod:AddSetIconOption("SetIconOnMark", 32960, true, false, {8})
@@ -31,7 +30,6 @@ mod:AddSetIconOption("SetIconOnMark", 32960, true, false, {8})
 function mod:OnCombatStart(delay)
 	timerFrenzyCD:Start(-delay)
 end
-
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 32960 then
@@ -56,7 +54,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		else
 			warningTwisted:Show(args.destName)
 		end
---		timerTwistedCD:Start()
+
 	end
 end
 

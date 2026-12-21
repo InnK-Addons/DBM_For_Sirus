@@ -2,742 +2,335 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
--------------------------
---  Hellfire Ramparts  --
-----   Trash     ----
-  -----------------
-  L = DBM:GetModLocalization("HRTrash")
-
-  L:SetGeneralLocalization({
-	  name 		= "Треш"
-  })
-
-  L:SetTimerLocalization({
-	Dogs = "псы появятся через"
-})
-
-  L:SetMiscLocalization({
-	yellDogs	= "Незваные гости! Задержите их, а я спущу бойцовых псов!"
-})
-
------------------------------
---  Watchkeeper Gargolmar  --
------------------------------
 L = DBM:GetModLocalization("Galgolmar")
+L:SetGeneralLocalization({ name = "Начальник стражи Гарголмар" })
 
-L:SetGeneralLocalization({
-	name 		= "Начальник стражи Гарголмар"
-})
-
-L:SetWarningLocalization({
-	warnRetirbution		= "Возмездие! прекратите атаковать в ближнем бою",
-})
---------------------------
---  Omor the Unscarred  --
---------------------------
 L = DBM:GetModLocalization("Omor")
+L:SetGeneralLocalization({ name = "Омор Неодолимый" })
 
-L:SetGeneralLocalization({
-	name 		= "Омор Неодолимый"
-})
-
-------------------------
---  Nazan & Vazruden  --
-------------------------
-L = DBM:GetModLocalization(529)
-
-L:SetGeneralLocalization({
-	name 		= "Назан & Вазруден"
-})
-
+L = DBM:GetModLocalization("529")
+L:SetGeneralLocalization({ name = "Назан и Вазруден" })
 L:SetMiscLocalization({
-	EmoteNazan	= "Назан спускается с небес."
+	EmoteNazan = "Назан спускается"
 })
 
--------------------------
---  The Blood Furnace  --
--------------------------
---  The Maker  --
------------------
+L = DBM:GetModLocalization("HRTrash")
+L:SetGeneralLocalization({ name = "Противники" })
+L:SetTimerLocalization({
+	Dogs = "Боевые псы"
+})
+L:SetOptionLocalization({
+	Dogs = "Отсчитывать время до появления боевых псов"
+})
+L:SetMiscLocalization({
+	yellDogs = "Незваные гости! Задержите их, а я спущу бойцовых псов!"
+})
+
 L = DBM:GetModLocalization("TheMaker")
+L:SetGeneralLocalization({ name = "Мастер" })
 
-L:SetGeneralLocalization({
-	name 		= "Мастер"
-})
-
-L:SetOptionLocalization({
-	RemoveWeaponOnMindControl = "Автоматическое снятие оружия во время контроля"
-})
-
-
----------------
---  Broggok  --
----------------
 L = DBM:GetModLocalization("Broggok")
+L:SetGeneralLocalization({ name = "Броггок" })
 
-L:SetGeneralLocalization({
-	name 		= "Броггок"
-})
-
-----------------------------
---  Keli'dan the Breaker  --
-----------------------------
 L = DBM:GetModLocalization("Kelidan")
-
-L:SetGeneralLocalization({
-	name 		= "Кели'дан Разрушитель"
-})
-
+L:SetGeneralLocalization({ name = "Кели'дан Разрушитель" })
 L:SetTimerLocalization({
-	Explosion = "Взрыв через"
+	Explosion = "Взрыв"
 })
-
----------------------------
---  The Shattered Halls  --
---------------------------------
---  Grand Warlock Nethekurse  --
---------------------------------
-L = DBM:GetModLocalization(566)
-
-L:SetGeneralLocalization({
-	name 		= "Главный чернокнижник Пустоклят"
-})
-
---------------------------
---  Blood Guard Porung  --
---------------------------
-L = DBM:GetModLocalization(728)
-
-L:SetGeneralLocalization({
-	name 		= "Кровавый страж Порунг"
-})
-
---------------------------
---  Warbringer O'mrogg  --
---------------------------
-L = DBM:GetModLocalization(568)
-
-L:SetGeneralLocalization({
-	name 		= "О'мрогг Завоеватель"
-})
-
-----------------------------------
---  Warchief Kargath Bladefist  --
-----------------------------------
-L = DBM:GetModLocalization(569)
-
-L:SetGeneralLocalization({
-	name 		= "Вождь Каргат Острорук"
-})
-
-L:SetWarningLocalization({
-	warnHeathen			= "Страж-язычник",
-	warnReaver			= "Стражник-разоритель",
-	warnSharpShooter	= "Меткий стрелок-страж",
-})
-
-L:SetTimerLocalization({
-	timerHeathen		= "Страж-язычник: %s",
-	timerReaver			= "Стражник-разоритель: %s",
-	timerSharpShooter	= "Меткий стрелок-страж: %s"
-})
-
 L:SetOptionLocalization({
-	warnHeathen			= "Показывать предупреждение для Страж-язычник",
-	timerHeathen		= "Показывать таймер для Страж-язычник",
-	warnReaver			= "Показывать предупреждение для Стражник-разоритель",
-	timerReaver			= "Показывать таймер для Стражник-разоритель",
-	warnSharpShooter	= "Показывать предупреждение для Меткий стрелок-страж",
-	timerSharpShooter	= "Показывать таймер для Меткий стрелок-страж"
+	Explosion = "Отсчитывать время до взрыва"
 })
 
-------------------
---  Slave Pens  --
---------------------------
---  Mennu the Betrayer  --
---------------------------
-L = DBM:GetModLocalization(570)
+L = DBM:GetModLocalization("BloodFurnaceTrash")
+L:SetGeneralLocalization({ name = "Противники" })
 
-L:SetGeneralLocalization({
-	name 		= "Менну Предатель"
+L = DBM:GetModLocalization("566")
+L:SetGeneralLocalization({ name = "Главный чернокнижник Пустоклят" })
+
+L = DBM:GetModLocalization("728")
+L:SetGeneralLocalization({ name = "Кровавый страж Порунг" })
+
+L = DBM:GetModLocalization("568")
+L:SetGeneralLocalization({ name = "О'мрогг Завоеватель" })
+
+L = DBM:GetModLocalization("569")
+L:SetGeneralLocalization({ name = "Вождь Каргат Острорук" })
+L:SetWarningLocalization({
+	warnHeathen = "Стражи-язычники (%s)",
+	warnReaver = "Стражи-разорители (%s)",
+	warnSharpShooter = "Снайперы (%s)"
+})
+L:SetTimerLocalization({
+	timerHeathen = "Стражи-язычники",
+	timerReaver = "Стражи-разорители",
+	timerSharpShooter = "Снайперы"
+})
+L:SetOptionLocalization({
+	warnHeathen = "Объявлять о появлении стражей-язычников",
+	warnReaver = "Объявлять о появлении стражей-разорителей",
+	warnSharpShooter = "Объявлять о появлении снайперов",
+	timerHeathen = "Отсчитывать время до появления стражей-язычников",
+	timerReaver = "Отсчитывать время до появления стражей-разорителей",
+	timerSharpShooter = "Отсчитывать время до появления снайперов"
 })
 
----------------------------
---  Rokmar the Crackler  --
----------------------------
-L = DBM:GetModLocalization(571)
+L = DBM:GetModLocalization("570")
+L:SetGeneralLocalization({ name = "Менну Предатель" })
 
-L:SetGeneralLocalization({
-	name 		= "Рокмар Трескун"
-})
+L = DBM:GetModLocalization("571")
+L:SetGeneralLocalization({ name = "Рокмар Трескун" })
 
-------------------
---  Quagmirran  --
-------------------
-L = DBM:GetModLocalization(572)
+L = DBM:GetModLocalization("572")
+L:SetGeneralLocalization({ name = "Зыбун" })
 
-L:SetGeneralLocalization({
-	name 		= "Зыбун"
-})
+L = DBM:GetModLocalization("SlavePensTrash")
+L:SetGeneralLocalization({ name = "Противники" })
 
---------------------
---  The Underbog  --
---------------------
---  Hungarfen  --
------------------
-L = DBM:GetModLocalization(576)
+L = DBM:GetModLocalization("576")
+L:SetGeneralLocalization({ name = "Топеглад" })
 
-L:SetGeneralLocalization({
-	name 		= "Топеглад"
-})
-
----------------
---  Ghaz'an  --
----------------
 L = DBM:GetModLocalization("Ghaz'an")
+L:SetGeneralLocalization({ name = "Газ'ан" })
 
-L:SetGeneralLocalization({
-	name 		= "Газ'ан"
-})
+L = DBM:GetModLocalization("578")
+L:SetGeneralLocalization({ name = "Владыка болот Мусел'ек" })
 
---------------------------
---  Swamplord Musel'ek  --
---------------------------
-L = DBM:GetModLocalization(578)
-
-L:SetGeneralLocalization({
-	name 		= "Владыка болот Мусел'ек"
-})
-
--------------------------
---  The Black Stalker  --
--------------------------
 L = DBM:GetModLocalization("The Black Stalker")
+L:SetGeneralLocalization({ name = "Черная Охотница" })
 
-L:SetGeneralLocalization({
-	name 		= "Черная Охотница"
-})
+L = DBM:GetModLocalization("UnderbogTrash")
+L:SetGeneralLocalization({ name = "Противники" })
 
-----------------------
---  The Steamvault  --
----------------------------
---  Hydromancer Thespia  --
----------------------------
-L = DBM:GetModLocalization(573)
+L = DBM:GetModLocalization("573")
+L:SetGeneralLocalization({ name = "Гидромантка Теспия" })
 
-L:SetGeneralLocalization({
-	name 		= "Гидромантка Теспия"
-})
-
------------------------------
---  Mekgineer Steamrigger  --
------------------------------
-L = DBM:GetModLocalization(574)
-
-L:SetGeneralLocalization({
-	name 		= "Анжинер Паропуск"
-})
-
+L = DBM:GetModLocalization("574")
+L:SetGeneralLocalization({ name = "Анжинер Паропуск" })
 L:SetWarningLocalization({
-	warnSummon	= "Механик паровой оснастки - Смени Цель"
+	warnSummon = "Убейте механиков!"
 })
-
 L:SetOptionLocalization({
-	warnSummon	= "Показывать предупреждение для Механик паровой оснастки"
+	warnSummon = "Показывать спецпредупреждение при появлении механиков"
 })
-
 L:SetMiscLocalization({
-	Mechs	= "Эй, ребята, тут надо кое-что настроить!"
+	Mechs = "Эй, ребята, тут надо кое-что настроить!"
 })
 
---------------------------
---  Warlord Kalithresh  --
---------------------------
-L = DBM:GetModLocalization(575)
+L = DBM:GetModLocalization("575")
+L:SetGeneralLocalization({ name = "Полководец Калитреш" })
 
-L:SetGeneralLocalization({
-	name 		= "Полководец Калитреш"
-})
-
------------------------
---  Auchenai Crypts  --
---------------------------------
---  Shirrak the Dead Watcher  --
---------------------------------
 L = DBM:GetModLocalization("Shirrak")
-
-L:SetGeneralLocalization({
-	name 		= "Ширрак Страж Мертвых"
+L:SetGeneralLocalization({ name = "Ширрак Страж Мертвых" })
+L:SetMiscLocalization({
+	Focus = "оказывается в зоне внимания",
+	FocusTarget = "^([^ ]+) оказывается в зоне внимания"
 })
 
------------------------
---  Exarch Maladaar  --
------------------------
 L = DBM:GetModLocalization("Maladaar")
+L:SetGeneralLocalization({ name = "Экзарх Маладаар" })
 
-L:SetGeneralLocalization({
-	name 		= "Экзарх Маладаар"
-})
-
-------------------
---  Mana-Tombs  --
-------------------
---    Trash     --
-------------------
 L = DBM:GetModLocalization("AuctTombsTrash")
+L:SetGeneralLocalization({ name = "Противники" })
 
-L:SetGeneralLocalization({
-	name 		= "Трэш"
-})
-
--------------------
---  Pandemonius  --
--------------------
 L = DBM:GetModLocalization("Pandemonius")
+L:SetGeneralLocalization({ name = "Пандемоний" })
 
-L:SetGeneralLocalization({
-	name 		= "Пандемоний"
-})
-
----------------
---  Tavarok  --
----------------
 L = DBM:GetModLocalization("Tavarok")
+L:SetGeneralLocalization({ name = "Таварок" })
 
-L:SetGeneralLocalization({
-	name 		= "Таварок"
-})
-
-----------------------------
---  Nexus-Prince Shaffar  --
-----------------------------
 L = DBM:GetModLocalization("Shaffar")
-
-L:SetGeneralLocalization({
-	name 		= "Принц Шаффар"
-})
-
+L:SetGeneralLocalization({ name = "Принц Шаффар" })
 L:SetTimerLocalization({
-	TimerEtherealOrb		= "Маяк появится через",
-	TimerEtherealSpawn		= "Ученик появится через"
+	TimerEtherealOrb = "Эфириальный маяк",
+	TimerEtherealSpawn = "Ученик-эфириал"
+})
+L:SetOptionLocalization({
+	TimerEtherealOrb = "Отсчитывать время до появления эфириального маяка",
+	TimerEtherealSpawn = "Отсчитывать время до появления ученика-эфириала"
 })
 
------------
---  Yor  --
------------
 L = DBM:GetModLocalization("Yor")
+L:SetGeneralLocalization({ name = "Йор" })
 
-L:SetGeneralLocalization({
-	name 		= "Йор"
-})
-
----------------------
---  Sethekk Halls  --
------------------------
---  Darkweaver Syth  --
------------------------
-L = DBM:GetModLocalization(541)
-
-L:SetGeneralLocalization({
-	name 		= "Темнопряд Сит"
-})
-
+L = DBM:GetModLocalization("541")
+L:SetGeneralLocalization({ name = "Темнопряд Сит" })
 L:SetWarningLocalization({
-	warnSummon	= "Призыв Элементалей"
+	warnSummon = "Призваны элементали"
 })
-
 L:SetOptionLocalization({
-	warnSummon	= "Показывать предупреждение для призванных элементалей"
+	warnSummon = "Объявлять о призыве элементалей"
 })
 
-------------
---  Anzu  --
-------------
-L = DBM:GetModLocalization(542)
-
-L:SetGeneralLocalization({
-	name 		= "Анзу"
-})
-
+L = DBM:GetModLocalization("542")
+L:SetGeneralLocalization({ name = "Анзу" })
 L:SetWarningLocalization({
-	warnBrood	= "Потомок Анзу",
-	warnStoned	= "%s returned to stone"
+	warnBrood = "Скоро появится стая Анзу",
+	warnStoned = "%s обращается в камень"
 })
-
 L:SetOptionLocalization({
-	warnBrood	= "Показывать предупреждение для Потомок Анзу",
-	warnStoned	= "Показывать предупреждение для spirits returning to stone"
+	warnBrood = "Предупреждать о скором появлении стаи Анзу",
+	warnStoned = "Объявлять о превращении духов в камень"
 })
-
 L:SetMiscLocalization({
-    BirdStone	= "%s returns to stone."
+	BirdStone = "обращается в камень"
 })
 
-------------------------
---  Talon King Ikiss  --
-------------------------
-L = DBM:GetModLocalization(543)
+L = DBM:GetModLocalization("543")
+L:SetGeneralLocalization({ name = "Король воронов Айкисс" })
 
-L:SetGeneralLocalization({
-	name 		= "Король воронов Айкисс"
-})
-
--------------------------
---  Sethekk Halls  --
-----   Trash     ----
-  -----------------
 L = DBM:GetModLocalization("TrashSethek")
+L:SetGeneralLocalization({ name = "Противники" })
 
-L:SetGeneralLocalization({
-	name 					= "Треш"
-})
+L = DBM:GetModLocalization("544")
+L:SetGeneralLocalization({ name = "Посол Гиблочрев" })
 
-L:SetOptionLocalization({
-	WarnControll	=  "Показывать кого подчиняет тотем",
-	TotemIcons 		= "Устанавливать метки на тотем подчинения"
-})
+L = DBM:GetModLocalization("545")
+L:SetGeneralLocalization({ name = "Черносерд Подстрекатель" })
 
+L = DBM:GetModLocalization("546")
+L:SetGeneralLocalization({ name = "Великий мастер Ворпил" })
 
-------------------------
---  Shadow Labyrinth  --
---------------------------
---  Ambassador Hellmaw  --
---------------------------
-L = DBM:GetModLocalization(544)
+L = DBM:GetModLocalization("547")
+L:SetGeneralLocalization({ name = "Бормотун" })
 
-L:SetGeneralLocalization({
-	name 		= "Посол Гиблочрев"
-})
+L = DBM:GetModLocalization("538")
+L:SetGeneralLocalization({ name = "Лейтенант Дрейк" })
 
-------------------------------
---  Blackheart the Inciter  --
-------------------------------
-L = DBM:GetModLocalization(545)
+L = DBM:GetModLocalization("539")
+L:SetGeneralLocalization({ name = "Капитан Скарлок" })
 
-L:SetGeneralLocalization({
-	name 		= "Черносерд Подстрекатель"
-})
+L = DBM:GetModLocalization("540")
+L:SetGeneralLocalization({ name = "Охотник Вечности" })
 
---------------------------
---  Grandmaster Vorpil  --
---------------------------
-L = DBM:GetModLocalization(546)
+L = DBM:GetModLocalization("552")
+L:SetGeneralLocalization({ name = "Повелитель времени Дежа" })
 
-L:SetGeneralLocalization({
-	name 		= "Великий мастер Ворпил"
-})
+L = DBM:GetModLocalization("553")
+L:SetGeneralLocalization({ name = "Темпорус" })
 
---------------
---  Murmur  --
---------------
-L = DBM:GetModLocalization(547)
+L = DBM:GetModLocalization("554")
+L:SetGeneralLocalization({ name = "Эонус" })
 
-L:SetGeneralLocalization({
-	name 		= "Бормотун"
-})
-
--------------------------------
---  Old Hillsbrad Foothills  --
--------------------------------
---  Lieutenant Drake  --
-------------------------
-L = DBM:GetModLocalization(538)
-
-L:SetGeneralLocalization({
-	name 		= "Лейтенант Дрейк"
-})
-
------------------------
---  Captain Skarloc  --
------------------------
-L = DBM:GetModLocalization(539)
-
-L:SetGeneralLocalization({
-	name 		= "Капитан Скарлок"
-})
-
---------------------
---  Epoch Hunter  --
---------------------
-L = DBM:GetModLocalization(540)
-
-L:SetGeneralLocalization({
-	name 		= "Охотник Вечности"
-})
-
-------------------------
---  The Black Morass  --
-------------------------
---  Chrono Lord Deja  --
-------------------------
-L = DBM:GetModLocalization(552)
-
-L:SetGeneralLocalization({
-	name 		= "Повелитель времени Дежа"
-})
-
-----------------
---  Temporus  --
-----------------
-L = DBM:GetModLocalization(553)
-
-L:SetGeneralLocalization({
-	name 		= "Темпорус"
-})
-
---------------
---  Aeonus  --
---------------
-L = DBM:GetModLocalization(554)
-
-L:SetGeneralLocalization({
-	name 		= "Эонус"
-})
-
----------------------
---  Portal Timers  --
----------------------
 L = DBM:GetModLocalization("PT")
-
-L:SetGeneralLocalization({
-	name = "Таймеры Порталов (ПВ)"
-})
-
-L:SetWarningLocalization({
-    WarnWavePortalSoon	= "Скоро новый портал",
-    WarnWavePortal		= "Портал %d",
-    WarnBossPortal		= "Появился босс"
-})
-
+L:SetGeneralLocalization({ name = "Тёмный портал" })
 L:SetTimerLocalization({
-	TimerNextPortal		= "Портал %d"
+	TimerNextPortal = "Портал %d"
 })
-
-L:SetOptionLocalization({
-    WarnWavePortalSoon	= "Показывать предварительное предупреждение для нового портала",
-    WarnWavePortal		= "Показывать предупреждение для нового портала",
-    WarnBossPortal		= "Показывать предупреждение для появления босса",
-	TimerNextPortal		= "Показывать таймер для следующего портала (после Босса)",
-	ShowAllPortalTimers	= "Показывать таймеры для всех порталов (неточно)"
-})
-
-L:SetMiscLocalization({
-	Shielddown			= "Нет! Будь проклята эта жалкая смертная оболочка!"
-})
-
---------------------
---  The Mechanar  --
------------------------------
---  Gatewatcher Gyro-Kill  --
------------------------------
-L = DBM:GetModLocalization("Gyrokill")--Not in EJ
-
-L:SetGeneralLocalization({
-	name = "Страж ворот Точеный Нож"
-})
-
------------------------------
---  Gatewatcher Iron-Hand  --
------------------------------
-L = DBM:GetModLocalization("Ironhand")--Not in EJ
-
-L:SetGeneralLocalization({
-	name = "Страж ворот Стальная Клешня"
-})
-
-L:SetMiscLocalization({
-	JackHammer	= "%s угрожающе поднимает свой молот..."
-})
-
-------------------------------
---  Mechano-Lord Capacitus  --
-------------------------------
-L = DBM:GetModLocalization(563)
-
-L:SetGeneralLocalization({
-	name 		= "Механолорд Конденсарон"
-})
-
-------------------------------
---  Nethermancer Sepethrea  --
-------------------------------
-L = DBM:GetModLocalization(564)
-
-L:SetGeneralLocalization({
-	name 		= "Пустомант Сепетрея"
-})
-
---------------------------------
---  Pathaleon the Calculator  --
---------------------------------
-L = DBM:GetModLocalization(565)
-
-L:SetGeneralLocalization({
-	name 		= "Паталеон Вычислитель"
-})
-
---------------------
---  The Botanica  --
---------------------------
---  Commander Sarannis  --
---------------------------
-L = DBM:GetModLocalization(558)
-
-L:SetGeneralLocalization({
-	name 		= "Командир Сараннис"
-})
-
-------------------------------
---  High Botanist Freywinn  --
-------------------------------
-L = DBM:GetModLocalization(559)
-
-L:SetGeneralLocalization({
-	name 		= "Верховный ботаник Фрейвин"
-})
-
------------------------------
---  Thorngrin the Tender  --
------------------------------
-L = DBM:GetModLocalization(560)
-
-L:SetGeneralLocalization({
-	name 		= "Скалезуб Скорбный"
-})
-
------------
---  Laj  --
------------
-L = DBM:GetModLocalization(561)
-
-L:SetGeneralLocalization({
-	name 		= "Ладж"
-})
-
----------------------
---  Warp Splinter  --
----------------------
-L = DBM:GetModLocalization(562)
-
-L:SetGeneralLocalization({
-	name 		= "Узлодревень"
-})
-
---------------------
---  The Arcatraz  --
-----------------------------
---  Zereketh the Unbound  --
-----------------------------
-L = DBM:GetModLocalization(548)
-
-L:SetGeneralLocalization({
-	name 		= "Зерекет Бездонный"
-})
-
------------------------------
---  Dalliah the Doomsayer  --
------------------------------
-L = DBM:GetModLocalization(549)
-
-L:SetGeneralLocalization({
-	name 		= "Даллия Глашатай Судьбы"
-})
-
----------------------------------
---  Wrath-Scryer Soccothrates  --
----------------------------------
-L = DBM:GetModLocalization(550)
-
-L:SetGeneralLocalization({
-	name 		= "Провидец Гнева Соккорат"
-})
-
--------------------------
---  Harbinger Skyriss  --
--------------------------
-L = DBM:GetModLocalization(551)
-
-L:SetGeneralLocalization({
-	name 		= "Предвестник Скайрисс"
-})
-
 L:SetWarningLocalization({
-	warnSplitSoon	= "Иллюзия Предвестника Скоро",
-	warnSplit		= "Иллюзия Предвестника"
+	WarnWavePortalSoon = "Скоро откроется портал",
+	WarnWavePortal = "Открылся портал %d",
+	WarnBossPortal = "Открылся портал босса"
 })
-
 L:SetOptionLocalization({
-	warnSplitSoon	= "Показывать предупреждение для Иллюзия Предвестника скоро",
-	warnSplit		= "Показывать предупреждение для Иллюзия Предвестника"
+	TimerNextPortal = "Отсчитывать время до следующего портала",
+	WarnWavePortalSoon = "Предупреждать о скором открытии портала",
+	WarnWavePortal = "Объявлять номера порталов",
+	WarnBossPortal = "Объявлять о порталах с боссами",
+	ShowAllPortalTimers = "Отсчитывать время и между обычными волнами"
 })
-
 L:SetMiscLocalization({
-	Split	= "Мы бесчисленны, как звезды! Мы заполоним вселенную!"
+	Shielddown = "Нет! Будь проклята эта жалкая смертная оболочка!"
 })
 
---------------------------
---  Magisters' Terrace  --
---------------------------
---  Selin Fireheart  --
------------------------
-L = DBM:GetModLocalization(530)
+L = DBM:GetModLocalization("Gyrokill")
+L:SetGeneralLocalization({ name = "Страж ворот Точеный Нож" })
 
-L:SetGeneralLocalization({
-	name 		= "Селин Огненное Сердце"
+L = DBM:GetModLocalization("Ironhand")
+L:SetGeneralLocalization({ name = "Страж ворот Стальная Клешня" })
+L:SetMiscLocalization({
+	JackHammer = "угрожающе поднимает свой молот"
 })
 
+L = DBM:GetModLocalization("563")
+L:SetGeneralLocalization({ name = "Механолорд Конденсарон" })
+
+L = DBM:GetModLocalization("564")
+L:SetGeneralLocalization({ name = "Пустомант Сепетрея" })
+
+L = DBM:GetModLocalization("565")
+L:SetGeneralLocalization({ name = "Паталеон Вычислитель" })
+
+L = DBM:GetModLocalization("558")
+L:SetGeneralLocalization({ name = "Командир Сараннис" })
+
+L = DBM:GetModLocalization("559")
+L:SetGeneralLocalization({ name = "Верховный ботаник Фрейвин" })
+
+L = DBM:GetModLocalization("560")
+L:SetGeneralLocalization({ name = "Скалезуб Скорбный" })
+
+L = DBM:GetModLocalization("561")
+L:SetGeneralLocalization({ name = "Ладж" })
+
+L = DBM:GetModLocalization("562")
+L:SetGeneralLocalization({ name = "Узлодревень" })
+
+L = DBM:GetModLocalization("548")
+L:SetGeneralLocalization({ name = "Зерекет Бездонный" })
+
+L = DBM:GetModLocalization("549")
+L:SetGeneralLocalization({ name = "Даллия Глашатай Судьбы" })
+
+L = DBM:GetModLocalization("550")
+L:SetGeneralLocalization({ name = "Провидец Гнева Соккорат" })
+
+L = DBM:GetModLocalization("551")
+L:SetGeneralLocalization({ name = "Предвестник Скайрисс" })
 L:SetWarningLocalization({
-    warningFelCrystal	= "Кристалл Скверны - Смени Цель"
+	warnSplitSoon = "Скоро появится иллюзия",
+	warnSplit = "Призвана иллюзия"
 })
-
 L:SetTimerLocalization({
-	timerFelCrystal		= "~Кристалл Скверны"
+	TimerNxtPrisoner = "Следующий пленник",
+	TimerPullBoss = "Предвестник Скайрисс"
 })
-
 L:SetOptionLocalization({
-	warningFelCrystal	= "Показывать особое предупреждение смены целей для Кристалл Скверны",
-    timerFelCrystal		= "Показывать таймер для Кристалл Скверны"
+	warnSplitSoon = "Предупреждать о скором появлении иллюзии",
+	warnSplit = "Объявлять о появлении иллюзии",
+	TimerNxtPrisoner = "Отсчитывать время до освобождения пленника",
+	TimerPullBoss = "Отсчитывать время до вступления Скайрисса в бой"
+})
+L:SetMiscLocalization({
+	Split = "Мы бесчисленны, как звезды! Мы заполоним вселенную!",
+	Prisoner1 = "Я знаю, принцу это не понравится",
+	Prisoner2 = "еще одно ужасное создание",
+	Prisoner3 = "Как я здесь очутился",
+	Prisoner4 = "Осталась последняя камера"
 })
 
-----------------
---  Vexallus  --
-----------------
-L = DBM:GetModLocalization(531)
-
-L:SetGeneralLocalization({
-	name 		= "Вексалиус"
-})
-
+L = DBM:GetModLocalization("530")
+L:SetGeneralLocalization({ name = "Селин Огненное Сердце" })
 L:SetWarningLocalization({
-	warnEnergy	= "Чистая энергия - Смени Цель"
+	warningFelCrystal = "Разрушьте кристалл Скверны!"
 })
-
+L:SetTimerLocalization({
+	timerFelCrystal = "Кристалл Скверны"
+})
 L:SetOptionLocalization({
-	warnEnergy	= "Показывать предупреждение для Чистая энергия"
+	warningFelCrystal = "Предупреждать, когда Селин поглощает энергию кристалла",
+	timerFelCrystal = "Отсчитывать время до следующего кристалла"
 })
-
---------------------------
---  Priestess Delrissa  --
---------------------------
-L = DBM:GetModLocalization(532)
-
-L:SetGeneralLocalization({
-	name 		= "Жрица Делрисса"
-})
-
 L:SetMiscLocalization({
-	DelrissaEnd		= "На это... я... не рассчитывала..."
+	ChannelCrystalRU = "начинает поглощать энергию"
 })
 
-------------------------------------
---  Kael'thas Sunstrider (Party)  --
-------------------------------------
-L = DBM:GetModLocalization(533)
-
-L:SetGeneralLocalization({
-	name 		= "Кель'тас Солнечный Скиталец (Группа)"
+L = DBM:GetModLocalization("531")
+L:SetGeneralLocalization({ name = "Вексалиус" })
+L:SetWarningLocalization({
+	warnEnergy = "Убейте чистую энергию!"
 })
-
+L:SetOptionLocalization({
+	warnEnergy = "Предупреждать о появлении чистой энергии"
+})
 L:SetMiscLocalization({
-	KaelP2	= "Я переверну ваш мир... вверх... дном."
+	DischargeRU = "Не...удержать"
+})
+
+L = DBM:GetModLocalization("532")
+L:SetGeneralLocalization({ name = "Жрица Делрисса" })
+
+L = DBM:GetModLocalization("533")
+L:SetGeneralLocalization({ name = "Кель'тас Солнечный Скиталец" })
+L:SetMiscLocalization({
+	KaelP2 = "Я переверну ваш мир... вверх... дном."
 })

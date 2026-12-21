@@ -2,9 +2,6 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
-----------------------------------
---  Archavon the Stone Watcher  --
-----------------------------------
 L = DBM:GetModLocalization("Archavon")
 
 L:SetGeneralLocalization({
@@ -27,9 +24,6 @@ L:SetMiscLocalization({
 	TankSwitch		= "%%s бросается к (%S+)!"
 })
 
---------------------------------
---  Emalon the Storm Watcher  --
---------------------------------
 L = DBM:GetModLocalization("Emalon")
 
 L:SetGeneralLocalization({
@@ -45,9 +39,6 @@ L:SetOptionLocalization({
 	timerMobOvercharge	= "Отсчет времени для моба с Перегрузкой (стакающего дебафф)"
 })
 
----------------------------------
---  Koralon the Flame Watcher  --
----------------------------------
 L = DBM:GetModLocalization("Koralon")
 
 L:SetGeneralLocalization({
@@ -58,9 +49,6 @@ L:SetTimerLocalization({
 	KoralonEnrage	= "Берсерк Коралона"
 })
 
--------------------------------
---  Toravon the Ice Watcher  --
--------------------------------
 L = DBM:GetModLocalization("Toravon")
 
 L:SetGeneralLocalization({

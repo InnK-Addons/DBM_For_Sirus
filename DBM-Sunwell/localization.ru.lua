@@ -1,9 +1,6 @@
 if GetLocale() ~= "ruRU" then return end
 local L
 
----------------
---  Kalecgos --
----------------
 L = DBM:GetModLocalization("Kal")
 
 L:SetGeneralLocalization({
@@ -42,9 +39,6 @@ L:SetMiscLocalization({
 	FrameGUIMoveMe		= "Передвинь меня"
 })
 
-----------------
---  Brutallus --
-----------------
 L = DBM:GetModLocalization("Brutallus")
 
 L:SetGeneralLocalization({
@@ -61,9 +55,6 @@ L:SetMiscLocalization({
 	Pull			= "Аа, новые овечки на заклание?"
 })
 
---------------
---  Felmyst --
---------------
 L = DBM:GetModLocalization("Felmyst")
 
 L:SetGeneralLocalization({
@@ -90,9 +81,6 @@ L:SetMiscLocalization({
 	Breath			= "%s глубоко вдыхает."
 })
 
------------------------
---  The Eredar Twins --
------------------------
 L = DBM:GetModLocalization("Twins")
 
 L:SetGeneralLocalization({
@@ -102,13 +90,10 @@ L:SetGeneralLocalization({
 L:SetMiscLocalization({
 	NovaWhisper		= "Кольцо тьмы на тебе!",
 	ConflagWhisper	= "Воспламенение на тебе!",
-	Nova			= "Сакролаш начинает накладывать заклинание Кольцо Тьмы на (.+)%.",--Verify
-	Conflag			= 'Алайтесс воздействует на (.+)% заклинанием "Воспламенение".'--Verify
+	Nova			= "Сакролаш начинает накладывать заклинание Кольцо Тьмы на (.+)%.",
+	Conflag			= 'Алайтесс воздействует на (.+)% заклинанием "Воспламенение".'
 })
 
-------------
---  M'uru --
-------------
 L = DBM:GetModLocalization("Muru")
 
 L:SetGeneralLocalization({
@@ -152,9 +137,6 @@ L:SetMiscLocalization({
 	Entropius		= "Энтропий"
 })
 
-----------------
---  Kil'jeden --
-----------------
 L = DBM:GetModLocalization("Kil")
 
 L:SetGeneralLocalization({
@@ -188,3 +170,6 @@ L:SetMiscLocalization({
 	OrbYell3		= "Готова еще одна сфера! Торопитесь!",
 	OrbYell4		= "Я отдал все, что мог. Моя энергия в ваших руках!"
 })
+
+L = DBM:GetModLocalization("Twins")
+L:SetMiscLocalization({Alythess = "Верховная чернокнижница Алитесса", Sacrolash = "Леди Сакролаш"})

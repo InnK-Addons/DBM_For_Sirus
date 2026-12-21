@@ -8,26 +8,15 @@ DBM.InfoFrame = {}
 -------------------
 local DBM = DBM
 local L = DBM_CORE_L
-local UnitClass, GetTime, GetPartyAssignment, UnitGroupRolesAssigned, GetRaidTargetIndex, UnitExists, UnitName, UnitHealth, UnitPower, UnitPowerMax, UnitIsDeadOrGhost, UnitThreatSituation, UnitIsUnit, UIDropDownMenu_CreateInfo, UIDropDownMenu_AddButton =
-	UnitClass, GetTime, GetPartyAssignment, UnitGroupRolesAssigned, GetRaidTargetIndex, UnitExists, UnitName, UnitHealth,
-	UnitPower, UnitPowerMax, UnitIsDeadOrGhost, UnitThreatSituation, UnitIsUnit, UIDropDownMenu_CreateInfo,
-	UIDropDownMenu_AddButton
-local error, tostring, type, pairs, ipairs, select, tonumber, tsort, twipe, mfloor, mmax, mmin, mrandom, schar, ssplit =
-	error, tostring, type, pairs, ipairs, select, tonumber, table.sort, table.wipe, math.floor, math.max, math.min,
-	math.random, string.char, string.split
-local ADDITIONAL_POWER_BAR_INDEX = ADDITIONAL_POWER_BAR_INDEX or 0
+local UnitClass, GetTime, GetPartyAssignment, GetRaidTargetIndex, UnitExists, UnitName, UnitHealth, UnitPower, UnitPowerMax, UnitIsDeadOrGhost, UnitThreatSituation, UnitIsUnit, UIDropDownMenu_CreateInfo, UIDropDownMenu_AddButton = UnitClass, GetTime, GetPartyAssignment, GetRaidTargetIndex, UnitExists, UnitName, UnitHealth, UnitPower, UnitPowerMax, UnitIsDeadOrGhost, UnitThreatSituation, UnitIsUnit, UIDropDownMenu_CreateInfo, UIDropDownMenu_AddButton
+local error, tostring, type, pairs, ipairs, select, tonumber, tsort, twipe, mfloor, mmax, mmin, mrandom, schar, ssplit = error, tostring, type, pairs, ipairs, select, tonumber, table.sort, table.wipe, math.floor, math.max, math.min, math.random, string.char, string.split
+local ADDITIONAL_POWER_BAR_INDEX = ADDITIONAL_POWER_BAR_INDEX
 local NORMAL_FONT_COLOR, SPELL_FAILED_OUT_OF_RANGE = NORMAL_FONT_COLOR, SPELL_FAILED_OUT_OF_RANGE
-local RAID_CLASS_COLORS = _G["CUSTOM_CLASS_COLORS"] or RAID_CLASS_COLORS -- for Phanx' Class Colors
+local RAID_CLASS_COLORS = _G["CUSTOM_CLASS_COLORS"] or RAID_CLASS_COLORS-- for Phanx' Class Colors
 
 --Hard code STANDARD_TEXT_FONT since skinning mods like to taint it (or worse, set it to nil, wtf?)
 local standardFont
-if LOCALE_koKR then
-	standardFont = "Fonts\\2002.TTF"
-elseif LOCALE_zhCN then
-	standardFont = "Fonts\\ARKai_T.ttf"
-elseif LOCALE_zhTW then
-	standardFont = "Fonts\\blei00d.TTF"
-elseif LOCALE_ruRU then
+if GetLocale() == "ruRU" then
 	standardFont = "Fonts\\FRIZQT___CYR.TTF"
 else
 	standardFont = "Fonts\\FRIZQT__.TTF"
@@ -37,14 +26,13 @@ end
 --  Locals  --
 --------------
 local infoFrame = DBM.InfoFrame
-local frame, initializeDropdown, currentEvent, createFrame
+local frame, initializeDropdown, currentEvent, createFrame, dropdownFrame
 local maxLines, modLines, maxCols, modCols, prevLines = 5, 5, 1, 1, 0
-local sortMethod = 1 --1 Default, 2 SortAsc, 3 GroupId
+local sortMethod = 1--1 Default, 2 SortAsc, 3 GroupId
 local lines, sortedLines, icons, value = {}, {}, {}, {}
 local playerName = UnitName("player")
 local AceTimer = LibStub("AceTimer-3.0")
--- local SpecializedAbsorbs = LibStub("SpecializedAbsorbs-1.0")
--- local has_absorb_func = UnitGetTotalAbsorbs and true or false
+local SpecializedAbsorbs = LibStub("SpecializedAbsorbs-1.0")
 ---------------------
 --  Dropdown Menu  --
 ---------------------
@@ -239,13 +227,12 @@ function createFrame()
 	frame:Hide()
 	frame:SetFrameStrata("DIALOG")
 	frame.backdropInfo = {
-		bgFile   = "Interface\\DialogFrame\\UI-DialogBox-Background", -- 131071
-		tile     = true,
-		tileSize = 16
+		bgFile		= "Interface\\DialogFrame\\UI-DialogBox-Background", -- 131071
+		tile		= true,
+		tileSize	= 16
 	}
 	frame:SetBackdrop(frame.backdropInfo)
-	frame:SetPoint(DBM.Options.InfoFramePoint, UIParent, DBM.Options.InfoFramePoint, DBM.Options.InfoFrameX,
-		DBM.Options.InfoFrameY)
+	frame:SetPoint(DBM.Options.InfoFramePoint, UIParent, DBM.Options.InfoFramePoint, DBM.Options.InfoFrameX, DBM.Options.InfoFrameY)
 	frame:SetSize(10, 10)
 	frame:SetClampedToScreen(true)
 	frame:EnableMouse(true)
@@ -271,7 +258,7 @@ function createFrame()
 	end)
 	frame:SetScript("OnMouseDown", function(_, button)
 		if button == "RightButton" then
-			local dropdownFrame = CreateFrame("Frame", "DBMInfoFrameDropdown", frame, "UIDropDownMenuTemplate")
+			dropdownFrame = dropdownFrame or CreateFrame("Frame", "DBMInfoFrameDropdown", frame, "UIDropDownMenuTemplate")
 			UIDropDownMenu_Initialize(dropdownFrame, initializeDropdown)
 			ToggleDropDownMenu(1, nil, dropdownFrame, "cursor", 5, -10)
 		end
@@ -342,8 +329,7 @@ local function updateNamesortLines()
 		v(sortedLines)
 	end
 end
-]]
---
+]]--
 
 local function updateLinesCustomSort(sortFunc)
 	twipe(sortedLines)
@@ -365,8 +351,7 @@ local function updateIcons()
 			icons[DBM:GetUnitFullName(uId)] = ("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t"):format(icon)
 		end
 		if icon2 and icon2 <= 8 then
-			icons[DBM:GetUnitFullName(uId .. "target")] = ("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t")
-				:format(icon2)
+			icons[DBM:GetUnitFullName(uId .. "target")] = ("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t"):format(icon2)
 		end
 	end
 	for i = 1, 5 do
@@ -393,20 +378,15 @@ local function updatePlayerPower()
 	twipe(lines)
 	local threshold = value[1]
 	local powerType = value[2]
-	local spellInput = value[3]
+	local spellFilter = value[3]
 	-- Value 4 is the noUpdate handler
 	-- Value 5 is sorting method, handled in show handler
 	for uId in DBM:GetGroupMembers() do
-		--local Deb = select(DBM:UnitDebuff(uId, spellInput))
-		local currentPower, maxPower = UnitPower(uId, powerType), UnitPowerMax(uId, powerType)
-		if maxPower ~= 0 and not UnitIsDeadOrGhost(uId) and UnitPower(uId, powerType) / UnitPowerMax(uId, powerType) * 100 then
-			if maxPower and maxPower > 0 then
-				local percent = currentPower / maxPower * 100
-				if percent <= threshold and DBM:UnitDebuff(uId, spellInput) then
-					lines[DBM:GetUnitFullName(uId)] = mfloor(percent) .. "%"
-				end
+		if not spellFilter or not DBM:UnitDebuff(uId, spellFilter) then
+			local maxPower = UnitPowerMax(uId, powerType)
+			if maxPower ~= 0 and not UnitIsDeadOrGhost(uId) and UnitPower(uId, powerType) / UnitPowerMax(uId, powerType) * 100 >= threshold then
+				lines[DBM:GetUnitFullName(uId)] = UnitPower(uId, powerType)
 			end
-			--lines[DBM:GetUnitFullName(uId)] = UnitPower(uId, powerType)
 		end
 	end
 	if DBM.Options.InfoFrameShowSelf and not lines[playerName] and UnitPower("player", powerType) > 0 then
@@ -416,191 +396,85 @@ local function updatePlayerPower()
 	updateIcons()
 end
 
+local function resolveUnit(unit)
+	if UnitExists(unit) then return unit end
+	return DBM:GetUnitIdFromGUID(unit)
+end
+
+local function addPower(unit, threshold, powerType, percent)
+	if not unit or not UnitExists(unit) then return end
+	local name = UnitName(unit)
+	if not name then return end
+	local maxPower = UnitPowerMax(unit, powerType)
+	if maxPower and maxPower > 0 then
+		local power = UnitPower(unit, powerType)
+		local ratio = power / maxPower * 100
+		if ratio >= threshold then lines[name] = percent and mfloor(ratio) .. "%" or power end
+	end
+	if not powerType and UnitPowerType(unit) ~= ADDITIONAL_POWER_BAR_INDEX then
+		local maximum = UnitPowerMax(unit, ADDITIONAL_POWER_BAR_INDEX)
+		if maximum and maximum > 0 then
+			local amount = UnitPower(unit, ADDITIONAL_POWER_BAR_INDEX)
+			if amount / maximum * 100 >= threshold then lines[name] = L.INFOFRAME_ALT .. amount end
+		end
+	end
+end
+
 local function updateEnemyPower()
 	twipe(lines)
-	local threshold = value[1]
-	local powerType = value[2]
-	local specificUnit = value[3]
-	if powerType then -- Only do power type defined
-		if specificUnit then
-			specificUnit = UnitExists(specificUnit) or
-				DBM:GetUnitIDFromGUID(specificUnit) --unitID already passed or GUID we convert into unitID
-			if UnitExists(specificUnit) then
-				local currentPower, maxPower = UnitPower(specificUnit, powerType), UnitPowerMax(specificUnit, powerType)
-				if maxPower and maxPower > 0 then
-					local percent = currentPower / maxPower * 100
-					if percent >= threshold then
-						lines[UnitName(specificUnit)] = mfloor(percent) .. "%"
-					end
-				end
-			end
-		else
-			for i = 1, 5 do
-				local uId = "boss" .. i
-				local currentPower, maxPower = UnitPower(uId), UnitPowerMax(uId)
-				if maxPower and maxPower > 0 then
-					local percent = currentPower / maxPower * 100
-					if percent >= threshold then
-						lines[UnitName(uId)] = mfloor(percent) .. "%"
-					end
-				end
-			end
-		end
-	else -- Check primary power type and alternate power types together. This should only be used if BOTH power types exist on same boss
-		if specificUnit then
-			specificUnit = UnitExists(specificUnit) or
-				DBM:GetUnitIDFromGUID(specificUnit) --unitID already passed or GUID we convert into unitID
-			if UnitExists(specificUnit) then
-				-- Primary Power
-				local currentPower, maxPower = UnitPower(specificUnit), UnitPowerMax(specificUnit)
-				if maxPower and maxPower > 0 then
-					local percent = currentPower / maxPower * 100
-					if percent >= threshold then
-						lines[UnitName(specificUnit)] = mfloor(percent) .. "%"
-					end
-				end
-				-- Alternate Power
-				local currentAltPower, maxAltPower = UnitPower(specificUnit, ADDITIONAL_POWER_BAR_INDEX),
-					UnitPowerMax(specificUnit, ADDITIONAL_POWER_BAR_INDEX)
-				if maxAltPower and maxAltPower > 0 then
-					if currentAltPower / maxAltPower * 100 >= threshold then
-						lines[UnitName(specificUnit)] = L.INFOFRAME_ALT .. currentAltPower
-					end
-				end
-			end
-		else
-			for i = 1, 5 do
-				local uId = "boss" .. i
-				-- Primary Power
-				local currentPower, maxPower = UnitPower(uId), UnitPowerMax(uId)
-				if maxPower and maxPower > 0 then
-					if currentPower / maxPower * 100 >= threshold then
-						lines[UnitName(uId)] = currentPower
-					end
-				end
-				-- Alternate Power
-				local currentAltPower, maxAltPower = UnitPower(uId, ADDITIONAL_POWER_BAR_INDEX),
-					UnitPowerMax(uId, ADDITIONAL_POWER_BAR_INDEX)
-				if maxAltPower and maxAltPower > 0 then
-					if currentAltPower / maxAltPower * 100 >= threshold then
-						lines[UnitName(uId)] = L.INFOFRAME_ALT .. currentAltPower
-					end
-				end
-			end
-		end
+	local threshold, powerType, unit = value[1] or 0, value[2], value[3]
+	if unit then
+		addPower(resolveUnit(unit), threshold, powerType, true)
+	else
+		for i = 1, 5 do addPower("boss"..i, threshold, powerType, powerType ~= nil) end
 	end
 	updateLines()
 	updateIcons()
 end
 
--- WotLK does not have absorb API, so absorb numbers will be estimated using SpecializedAbsorbs library
+local function addAbsorb(unit)
+	if not unit then return end
+	local guid = UnitGUID(unit)
+	if not guid then return end
+	local spell, total = value[1], value[2]
+	local amount
+	if spell then
+		amount = SpecializedAbsorbs.UnitEffect(guid, spell)
+	else
+		amount = UnitGetTotalAbsorbs(unit)
+	end
+	if not amount or amount <= 0 then return end
+	local name = UnitName(unit)
+	if not name then return end
+	lines[name] = total and total > 0 and mfloor(amount / total * 100) .. "%" or mfloor(amount)
+end
+
+local function addBossShields()
+	for i = 1, 5 do addAbsorb("boss"..i) end
+end
+
 local function updateEnemyAbsorb()
 	twipe(lines)
-	local spellInput = value[1]
-	local totalAbsorb = value[2]
-	local specificUnit = value[3]
-	if specificUnit then
-		specificUnit = UnitExists(specificUnit) or
-			DBM:GetUnitIDFromGUID(specificUnit) --unitID already passed or GUID we convert into unitID
-		if UnitExists(specificUnit) then
-			local absorbAmount
-			absorbAmount = UnitGetTotalAbsorbs(specificUnit)
-			-- if spellInput then -- Get specific spell absorb
-			-- 	absorbAmount = SpecializedAbsorbs:UnitEffect(UnitGUID(specificUnit), spellInput)
-			-- else      -- Get all of them
-			-- 	absorbAmount = SpecializedAbsorbs:UnitTotal(UnitGUID(specificUnit))
-			-- end
-			if absorbAmount and absorbAmount > 0 then
-				if totalAbsorb then
-					lines[UnitName(specificUnit)] = mfloor(absorbAmount / totalAbsorb * 100) .. "%"
-				else
-					lines[UnitName(specificUnit)] = mfloor(absorbAmount)
-				end
-			end
-		end
-	else --Generic absorbs for bosses. Not to be mistaken for updateMultiEnemyAbsorb, which supports checking multiple units that might or might not be bosses
-		for i = 1, 5 do
-			local uId = "boss" .. i
-			if UnitExists(uId) then
-				local absorbAmount
-				absorbAmount = UnitGetTotalAbsorbs(uId)
-				-- if spellInput then -- Get specific spell absorb
-				-- 	absorbAmount = SpecializedAbsorbs:UnitEffect(UnitGUID(uId), spellInput)
-				-- else   -- Get all of them
-				-- 	absorbAmount = SpecializedAbsorbs:UnitTotal(UnitGUID(uId))
-				-- end
-				if absorbAmount and absorbAmount > 0 then
-					if totalAbsorb then
-						lines[UnitName(uId)] = mfloor(totalAbsorb and absorbAmount / totalAbsorb * 100) .. "%"
-					else
-						lines[UnitName(uId)] = mfloor(absorbAmount)
-					end
-				end
-			end
-		end
-	end
+	if value[3] then addAbsorb(resolveUnit(value[3])) else addBossShields() end
 	updateLines()
 	updateIcons()
 end
 
---Really hate splitting this off from updateEnemyAbsorb but having them merged was even uglier
---Note, this method also less efficient than boss only or single unit absorb tracking.
---Don't use this function to be lazy (ie just passing 1 guid instead of finding valid unit at mod level)
+local tracked = {}
+local function addTrackedShield(unit)
+	local guid = UnitGUID(unit)
+	if guid and value[3][guid] and not tracked[guid] then
+		tracked[guid] = true
+		addAbsorb(unit)
+	end
+end
+
 local function updateMultiEnemyAbsorb()
 	twipe(lines)
-	local spellInput = value[1]
-	local totalAbsorb = value[2]
-	local guidTable = value[3] --Multi target by table
-	local guidTracked = {}
-	for i = 1, 10 do
-		if #guidTable == #guidTracked then --Stop searching, found everything we're looking for.
-			break
-		end
-		local uId = "boss" .. i
-		if UnitExists(uId) then
-			local targetGUID = UnitGUID(uId)
-			if guidTable[targetGUID] and not guidTracked[targetGUID] then
-				guidTracked[targetGUID] = true
-				local absorbAmount
-				absorbAmount = UnitGetTotalAbsorbs(targetGUID)
-				-- if spellInput then -- Get specific spell absorb
-				-- 	absorbAmount = SpecializedAbsorbs:UnitEffect(targetGUID, spellInput)
-				-- else   -- Get all of them
-				-- 	absorbAmount = SpecializedAbsorbs:UnitTotal(targetGUID)
-				-- end
-				if absorbAmount and absorbAmount > 0 then
-					if totalAbsorb then
-						lines[UnitName(uId)] = mfloor(totalAbsorb and absorbAmount / totalAbsorb * 100) .. "%"
-					else
-						lines[UnitName(uId)] = mfloor(absorbAmount)
-					end
-				end
-			end
-		end
-	end
-	for unitId in DBM:GetGroupMembers() do --Do not use self on this function, because self might be bossModPrototype
-		if #guidTable == #guidTracked then --Stop searching, found everything we're looking for.
-			break
-		end
-		local uId = unitId .. "target"
-		local targetGUID = UnitGUID(unitId)
-		if guidTable[targetGUID] and not guidTracked[targetGUID] then
-			guidTracked[targetGUID] = true
-			local absorbAmount
-			absorbAmount = UnitGetTotalAbsorbs(uId)
-			-- if spellInput then -- Get specific spell absorb
-			-- 	absorbAmount = SpecializedAbsorbs:UnitEffect(UnitGUID(uId), spellInput)
-			-- else      -- Get all of them
-			-- 	absorbAmount = SpecializedAbsorbs:UnitTotal(UnitGUID(uId))
-			-- end
-			if absorbAmount and absorbAmount > 0 then
-				if totalAbsorb then
-					lines[UnitName(uId)] = mfloor(totalAbsorb and absorbAmount / totalAbsorb * 100) .. "%"
-				else
-					lines[UnitName(uId)] = mfloor(absorbAmount)
-				end
-			end
-		end
+	twipe(tracked)
+	if type(value[3]) == "table" then
+		for i = 1, 10 do addTrackedShield("boss"..i) end
+		for unit in DBM:GetGroupMembers() do addTrackedShield(unit.."target") end
 	end
 	updateLines()
 	updateIcons()
@@ -608,75 +482,25 @@ end
 
 local function updateAllAbsorb()
 	twipe(lines)
-	local spellInput = value[1]
-	local totalAbsorb = value[2]
-	for i = 1, 5 do
-		local uId = "boss" .. i
-		if UnitExists(uId) then
-			local absorbAmount
-			absorbAmount = UnitGetTotalAbsorbs(uId)
-			-- if spellInput then -- Get specific spell absorb
-			-- 	absorbAmount = SpecializedAbsorbs:UnitEffect(UnitGUID(uId), spellInput)
-			-- else      -- Get all of them
-			-- 	absorbAmount = SpecializedAbsorbs:UnitTotal(UnitGUID(uId))
-			-- end
-			if absorbAmount and absorbAmount > 0 then
-				if totalAbsorb then
-					lines[UnitName(uId)] = mfloor(totalAbsorb and absorbAmount / totalAbsorb * 100) .. "%"
-				else
-					lines[UnitName(uId)] = mfloor(absorbAmount)
-				end
-			end
-		end
-	end
-	if spellInput then
-		for uId in DBM:GetGroupMembers() do
-			local absorbAmount
-			absorbAmount = UnitGetTotalAbsorbs(uId)
-			if absorbAmount and absorbAmount > 0 then
-				if totalAbsorb then
-					lines[UnitName(uId)] = mfloor(totalAbsorb and absorbAmount / totalAbsorb * 100) .. "%"
-				else
-					lines[UnitName(uId)] = mfloor(absorbAmount)
-				end
-			end
-		end
-	end
+	addBossShields()
+	for unit in DBM:GetGroupMembers() do addAbsorb(unit) end
 	updateLines()
 	updateIcons()
 end
 
 local function updatePlayerAbsorb()
 	twipe(lines)
-	local spellInput = value[1]
-	local totalAbsorb = value[2]
-	for uId in DBM:GetGroupMembers() do
-		local absorbAmount
-		absorbAmount = UnitGetTotalAbsorbs(uId)
-		-- if spellInput then -- Get specific spell absorb
-		-- 	absorbAmount = SpecializedAbsorbs:UnitEffect(UnitGUID(uId), spellInput)
-		-- else         --Not even spell input given, this is a very generic infoframe
-		-- 	absorbAmount = SpecializedAbsorbs:UnitTotal(UnitGUID(uId))
-		-- end
-		if absorbAmount and absorbAmount > 0 then
-			if totalAbsorb then
-				lines[UnitName(uId)] = mfloor(totalAbsorb and absorbAmount / totalAbsorb * 100) .. "%"
-			else
-				lines[UnitName(uId)] = mfloor(absorbAmount)
-			end
-		end
-	end
+	for unit in DBM:GetGroupMembers() do addAbsorb(unit) end
 	updateLines()
 	updateIcons()
 end
 
--- Buffs that are good to have, therefor bad not to have them.
 local function updatePlayerBuffs()
 	twipe(lines)
 	local spellName = value[1]
 	local tankIgnored = value[2]
 	for uId in DBM:GetGroupMembers() do
-		if tankIgnored and (UnitGroupRolesAssigned(uId) == "TANK" or GetPartyAssignment("MAINTANK", uId, 1)) then
+		if tankIgnored and (DBM:GetUnitRole(uId) == "TANK" or GetPartyAssignment("MAINTANK", uId, 1)) then
 		else
 			if not DBM:UnitBuff(uId, spellName) and not UnitIsDeadOrGhost(uId) then
 				lines[DBM:GetUnitFullName(uId)] = ""
@@ -693,7 +517,7 @@ local function updateGoodPlayerDebuffs()
 	local spellInput = value[1]
 	local tankIgnored = value[2]
 	for uId in DBM:GetGroupMembers() do
-		if tankIgnored and (UnitGroupRolesAssigned(uId) == "TANK" or GetPartyAssignment("MAINTANK", uId, 1)) then
+		if tankIgnored and (DBM:GetUnitRole(uId) == "TANK" or GetPartyAssignment("MAINTANK", uId, 1)) then
 		else
 			if not DBM:UnitDebuff(uId, spellInput) and not UnitIsDeadOrGhost(uId) then
 				lines[DBM:GetUnitFullName(uId)] = ""
@@ -711,7 +535,7 @@ local function updateBadPlayerDebuffs()
 	local spellInput = value[1]
 	local tankIgnored = value[2]
 	for uId in DBM:GetGroupMembers() do
-		if tankIgnored and (UnitGroupRolesAssigned(uId) == "TANK" or GetPartyAssignment("MAINTANK", uId, 1)) then
+		if tankIgnored and (DBM:GetUnitRole(uId) == "TANK" or GetPartyAssignment("MAINTANK", uId, 1)) then
 		else
 			if DBM:UnitDebuff(uId, spellInput) and not UnitIsDeadOrGhost(uId) then
 				lines[DBM:GetUnitFullName(uId)] = ""
@@ -730,7 +554,7 @@ local function updatePlayerDebuffRemaining()
 		local expires = select(6, DBM:UnitDebuffNew(uId, spellInput))
 		if expires then
 			if expires == 0 then
-				lines[DBM:GetUnitFullName(uId)] = 9000 --Force sorting the unknowns under the ones we do know.
+				lines[DBM:GetUnitFullName(uId)] = 9000--Force sorting the unknowns under the ones we do know.
 			else
 				local debuffTime = expires - GetTime()
 				lines[DBM:GetUnitFullName(uId)] = mfloor(debuffTime)
@@ -749,7 +573,7 @@ local function updatePlayerBuffRemaining()
 		local expires = select(6, DBM:UnitBuffNew(uId, spellInput))
 		if expires then
 			if expires == 0 then
-				lines[DBM:GetUnitFullName(uId)] = 9000 --Force sorting the unknowns under the ones we do know.
+				lines[DBM:GetUnitFullName(uId)] = 9000--Force sorting the unknowns under the ones we do know.
 			else
 				local debuffTime = expires - GetTime()
 				lines[DBM:GetUnitFullName(uId)] = mfloor(debuffTime)
@@ -767,9 +591,9 @@ local function updateReverseBadPlayerDebuffs()
 	local spellInput = value[1]
 	local tankIgnored = value[2]
 	for uId in DBM:GetGroupMembers() do
-		if tankIgnored and (UnitGroupRolesAssigned(uId) == "TANK" or GetPartyAssignment("MAINTANK", uId, 1)) then
+		if tankIgnored and (DBM:GetUnitRole(uId) == "TANK" or GetPartyAssignment("MAINTANK", uId, 1)) then
 		else
-			if not DBM:UnitDebuff(uId, spellInput) and not UnitIsDeadOrGhost(uId) and not DBM:UnitBuff(uId, 27827) then --27827 Spirit of Redemption. This particular info frame wants to ignore this
+			if not DBM:UnitDebuff(uId, spellInput) and not UnitIsDeadOrGhost(uId) and not DBM:UnitBuff(uId, 27827) then--27827 Spirit of Redemption. This particular info frame wants to ignore this
 				lines[DBM:GetUnitFullName(uId)] = ""
 			end
 		end
@@ -794,7 +618,6 @@ end
 local function updatePlayerDebuffStacks()
 	twipe(lines)
 	local spellInput = value[1]
-	local StackCount = value[2]
 	for uId in DBM:GetGroupMembers() do
 		local spellName, _, count = DBM:UnitDebuffNew(uId, spellInput)
 		if spellName and count then
@@ -810,7 +633,7 @@ local function updatePlayerAggro()
 	local aggroType = value[1]
 	local tankIgnored = value[2]
 	for uId in DBM:GetGroupMembers() do
-		if tankIgnored and (UnitGroupRolesAssigned(uId) == "TANK" or GetPartyAssignment("MAINTANK", uId, 1)) then
+		if tankIgnored and (DBM:GetUnitRole(uId) == "TANK" or GetPartyAssignment("MAINTANK", uId, 1)) then
 		else
 			local currentThreat = UnitThreatSituation(uId) or 0
 			if currentThreat >= aggroType then
@@ -826,7 +649,8 @@ local function updatePlayerTargets()
 	twipe(lines)
 	local cId = value[1]
 	for uId, _ in DBM:GetGroupMembers() do
-		if DBM:GetUnitCreatureId(uId .. "target") ~= cId and (UnitGroupRolesAssigned(uId) == "DAMAGER" or UnitGroupRolesAssigned(uId) == "NONE") then
+		local role = DBM:GetUnitRole(uId)
+		if DBM:GetUnitCreatureId(uId .. "target") ~= cId and (role == "DAMAGER" or role == "NONE") then
 			lines[DBM:GetUnitFullName(uId)] = ""
 		end
 	end
@@ -994,8 +818,7 @@ local function onUpdate(frame, table)
 		local extra, extraName = ssplit("*", leftText) -- Find just unit name, if extra info had to be added to make unique
 		local icon = icons[extraName or leftText] and icons[extraName or leftText] .. leftText
 		if friendlyEvents[currentEvent] then
-			local unitId = DBM:GetRaidUnitId(DBM:GetUnitFullName(extraName or leftText)) or
-				"player" --Prevent nil logical error
+			local unitId = DBM:GetRaidUnitId(DBM:GetUnitFullName(extraName or leftText)) or "player"--Prevent nil logical error
 			if unitId and UnitExists(unitId) then
 				local _, class = UnitClass(unitId)
 				if class then
@@ -1003,46 +826,40 @@ local function onUpdate(frame, table)
 					if DBM.Options.StripServerName then -- StripServerName option is checked here, even though it's checked in GetShortServerName function, because we have to apply custom 3rd column hack reconstruction
 						local shortName = DBM:GetShortServerName(extraName or leftText)
 						if extraName then -- 3 column hack is present, we need to reconstruct leftText with shortened name
-							leftText = extra .. "*" .. shortName
-						else             -- LeftText is name, just replace it with shortname
+							leftText = extra.."*"..shortName
+						else -- LeftText is name, just replace it with shortname
 							leftText = shortName
 						end
 					end
 				end
 				linesShown = linesShown + 1
-				if unitId and UnitIsUnit(unitId, "player") then                                                                                                                                                                                                                                                                                                                                                     -- It's player.
-					if currentEvent == "health" or currentEvent == "playerpower" or currentEvent == "playerabsorb" or currentEvent == "playerbuff" or currentEvent == "playergooddebuff" or currentEvent == "playerbaddebuff" or currentEvent == "playerdebuffremaining" or currentEvent == "playerdebuffstacks" or currentEvent == "playerbuffremaining" or currentEvent == "playertargets" or currentEvent == "playeraggro" then --Red
+				if unitId and UnitIsUnit(unitId, "player") then -- It's player.
+					if currentEvent == "health" or currentEvent == "playerpower" or currentEvent == "playerabsorb" or currentEvent == "playerbuff" or currentEvent == "playergooddebuff" or currentEvent == "playerbaddebuff" or currentEvent == "playerdebuffremaining" or currentEvent == "playerdebuffstacks" or currentEvent == "playerbuffremaining" or currentEvent == "playertargets" or currentEvent == "playeraggro" then--Red
 						infoFrame:SetLine(linesShown, icon or leftText, rightText, 255, 0, 0, 255, 255, 255)
-					else                                                                                                                                                                                                                                                                                                                                                                                            -- Green
+					else -- Green
 						infoFrame:SetLine(linesShown, icon or leftText, rightText, 0, 255, 0, 255, 255, 255)
 					end
 				else -- It's not player, do nothing special with it. Ordinary class colored text.
 					if currentEvent == "playerdebuffremaining" or currentEvent == "playerbuffremaining" then
 						local numberValue = tonumber(rightText)
 						if numberValue < 6 then
-							infoFrame:SetLine(linesShown, icon or leftText, rightText, color.r, color.g, color.b, 255, 0,
-								0) --Red
+							infoFrame:SetLine(linesShown, icon or leftText, rightText, color.r, color.g, color.b, 255, 0, 0)--Red
 						elseif numberValue < 11 then
-							infoFrame:SetLine(linesShown, icon or leftText, rightText, color.r, color.g, color.b, 255,
-								127.5, 0) --Orange
+							infoFrame:SetLine(linesShown, icon or leftText, rightText, color.r, color.g, color.b, 255, 127.5, 0)--Orange
 						else
 							if numberValue == 9000 then -- Out of range players
-								infoFrame:SetLine(linesShown, icon or leftText, SPELL_FAILED_OUT_OF_RANGE, color.r,
-									color.g, color.b, 255, 0, 0) --Red
+								infoFrame:SetLine(linesShown, icon or leftText, SPELL_FAILED_OUT_OF_RANGE, color.r, color.g, color.b, 255, 0, 0)--Red
 							else
-								infoFrame:SetLine(linesShown, icon or leftText, rightText, color.r, color.g, color.b, 255,
-									255, 255) --White
+								infoFrame:SetLine(linesShown, icon or leftText, rightText, color.r, color.g, color.b, 255, 255, 255)--White
 							end
 						end
 					else
-						infoFrame:SetLine(linesShown, icon or leftText, rightText, color.r, color.g, color.b, 255, 255,
-							255)
+						infoFrame:SetLine(linesShown, icon or leftText, rightText, color.r, color.g, color.b, 255, 255, 255)
 					end
 				end
 			end
 		else
-			local color2 =
-				NORMAL_FONT_COLOR -- Only custom into frames will have chance of putting player names on right side
+			local color2 = NORMAL_FONT_COLOR -- Only custom into frames will have chance of putting player names on right side
 			local unitId = DBM:GetRaidUnitId(DBM:GetUnitFullName(extraName or leftText))
 			local unitId2 = DBM:GetRaidUnitId(DBM:GetUnitFullName(rightText))
 			-- Class color names in custom functions too, IF unitID exists
@@ -1050,11 +867,11 @@ local function onUpdate(frame, table)
 				local _, class = UnitClass(unitId)
 				if class then
 					color = RAID_CLASS_COLORS[class]
-					if DBM.Options.StripServerName then --StripServerName option is checked here, even though it's checked in GetShortServerName function, because we have to apply custom 3rd column hack reconstruction
+					if DBM.Options.StripServerName then--StripServerName option is checked here, even though it's checked in GetShortServerName function, because we have to apply custom 3rd column hack reconstruction
 						local shortName = DBM:GetShortServerName(extraName or leftText)
 						if extraName then -- 3 column hack is present, we need to reconstruct leftText with shortened name
-							leftText = extra .. "*" .. shortName
-						else             -- LeftText is name, just replace it with shortname
+							leftText = extra.."*"..shortName
+						else -- LeftText is name, just replace it with shortname
 							leftText = shortName
 						end
 					end
@@ -1071,8 +888,7 @@ local function onUpdate(frame, table)
 				end
 			end
 			linesShown = linesShown + 1
-			infoFrame:SetLine(linesShown, icon or leftText, rightText, color.r, color.g, color.b, color2.r, color2.g,
-				color2.b)
+			infoFrame:SetLine(linesShown, icon or leftText, rightText, color.r, color.g, color.b, color2.r, color2.g, color2.b)
 		end
 	end
 	local maxWidth1, maxWidth2, linesPerRow = {}, {}, 5
@@ -1156,9 +972,9 @@ function infoFrame:Show(modMaxLines, event, ...)
 			error("DBM-InfoFrame: byspellid method must use spellId", 2)
 			return
 		end
-		-- If spellId is given as value one and it's not a byspellid event, convert to spellname
-		-- This also allows spell name to be given by mod, since value 1 verifies it's a number
-	elseif type(value[1]) == "number" and event ~= "health" and event ~= "function" and event ~= "table" and event ~= "playertargets" and event ~= "playeraggro" and event ~= "playerpower" and event ~= "enemypower" and event ~= "test" and event ~= "test2" then
+	-- If spellId is given as value one and it's not a byspellid event, convert to spellname
+	-- This also allows spell name to be given by mod, since value 1 verifies it's a number
+	elseif type(value[1]) == "number" and event ~= "health" and event ~= "function" and event ~= "table" and event ~= "playertargets" and event ~= "playeraggro" and event ~= "playerpower" and event ~= "enemypower" and not event:find("absorb", 1, true) and event ~= "test" and event ~= "test2" then
 		-- Outside of "byspellid" functions, typical frames will still use spell NAME matching not spellID.
 		-- This just determines if we convert the spell input to a spell Name, if a spellId was provided for a non byspellid infoframe
 		value[1] = DBM:GetSpellInfo(value[1])
@@ -1249,7 +1065,7 @@ function infoFrame:AlignLine(lineNum, linesPerRow)
 	local size = DBM.Options.InfoFrameFontSize
 	local line = frame.lines[lineNum]
 	line:SetJustifyH(lineNum % 2 == 0 and "RIGHT" or "LEFT")
-	if lineNum == 1 then  -- 1st entry left
+	if lineNum == 1 then -- 1st entry left
 		line:SetPoint("TOPLEFT", frame, "TOPLEFT", size / 2, -(size / 2))
 	elseif lineNum == 2 then -- 1st entry right
 		line:SetPoint("TOPLEFT", frame.lines[1], "TOPRIGHT", size / 2, 0)
@@ -1258,7 +1074,7 @@ function infoFrame:AlignLine(lineNum, linesPerRow)
 			line:SetPoint("TOPLEFT", frame.lines[lineNum - linesPerRow + 1], "TOPRIGHT", size, 0)
 		elseif lineNum % 2 == 0 then -- Column 2-x, Right entry
 			line:SetPoint("TOPLEFT", frame.lines[lineNum - 1], "TOPRIGHT", size / 2, 0)
-		else                         -- Column 2-x, Left entry
+		else -- Column 2-x, Left entry
 			line:SetPoint("TOPLEFT", frame.lines[lineNum - 2], "LEFT", 0, -(size / 2))
 		end
 	end
@@ -1286,9 +1102,9 @@ function infoFrame:SetLine(lineNum, leftText, rightText, colorR, colorG, colorB,
 		local font = DBM.Options.InfoFrameFont == "standardFont" and standardFont or DBM.Options.InfoFrameFont
 		local size = DBM.Options.InfoFrameFontSize
 		local style = DBM.Options.InfoFrameFontStyle == "none" and nil or DBM.Options.InfoFrameFontStyle
-		frame.lines[lineNum] = frame:CreateFontString("Line" .. lineNum, "OVERLAY", "GameFontNormal")
+		frame.lines[lineNum] = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 		frame.lines[lineNum]:SetFont(font, size, style)
-		frame.lines[lineNum + 1] = frame:CreateFontString("Line" .. lineNum + 1, "OVERLAY", "GameFontNormal")
+		frame.lines[lineNum + 1] = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 		frame.lines[lineNum + 1]:SetFont(font, size, style)
 		frame.lines[lineNum + 1]:SetJustifyH("RIGHT")
 	end

@@ -1,7 +1,7 @@
-local mod	= DBM:NewMod("Jeklik", "DBM-ZG", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Jeklik", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(14517)
 
 mod:RegisterCombat("combat")
@@ -13,8 +13,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_REMOVED 23952"
 )
 
---TODO, why is screech called screech when spellID is for psychic scream, is it wrong spellId/name?
---TODO, sonic Burst should probably be a target announce
 local warnSonicBurst	= mod:NewSpellAnnounce(23918, 3)
 local warnScreech		= mod:NewSpellAnnounce(22884, 3)
 local warnPain			= mod:NewTargetNoFilterAnnounce(23952, 2, nil, "RemoveMagic|Healer")

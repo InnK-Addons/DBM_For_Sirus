@@ -1,21 +1,23 @@
-local mod	= DBM:NewMod("Valithria", "DBM-Icecrown", 4)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Valithria", addon, 4)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(36789)
 mod:SetUsedIcons(8)
-mod.onlyHighest = true--Instructs DBM health tracking to literally only store highest value seen during fight, even if it drops below that
+mod.onlyHighest = true
 
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
+	"SPELL_PERIODIC_DAMAGE 71086 71743 72029 72030",
 	"SPELL_CAST_START 70754 71748 72023 72024 71189",
-	"SPELL_CAST_SUCCESS 71179 70588",
+	"SPELL_CAST_SUCCESS 71179 70588 71741",
 	"SPELL_AURA_APPLIED 70633 71283 72025 72026 70751 71738 72022 72023 69325 71730 70873 71941",
 	"SPELL_AURA_APPLIED_DOSE 70751 71738 72022 72023 70873 71941",
 	"SPELL_AURA_REMOVED 70633 71283 72025 72026 69325 71730 70873 71941",
-	"SPELL_DAMAGE 71086 71743 71086 72030",
-	"SPELL_MISSED 71086 71743 71086 72030",
+	"SPELL_DAMAGE 71086 71743 72029 72030",
+	"SPELL_MISSED 71086 71743 72029 72030",
 	"CHAT_MSG_MONSTER_YELL",
 	"UNIT_TARGET_UNFILTERED"
 )
@@ -84,7 +86,7 @@ local function Suppressers(self)
 		soundSpecWarnSuppressers:Schedule(50, "Interface\\AddOns\\DBM-Core\\sounds\\RaidAbilities\\suppressersSpawned.mp3")
 		self:Unschedule(Suppressers)
 		self:Schedule(50, Suppressers, self)
-	elseif self.vb.SuppressersWave > 4 then -- using dummy values since I have no Warmane VODs past 4 waves.
+	elseif self.vb.SuppressersWave > 4 then
 		timerSuppressers:Stop()
 		timerSuppressers:Start(50, self.vb.SuppressersWave)
 		specWarnSuppressers:Cancel()
@@ -98,7 +100,7 @@ end
 function mod:StartBlazingSkeletonTimer()
 	timerBlazingSkeleton:Start(self.vb.BlazingSkeletonTimer)
 	self:ScheduleMethod(self.vb.BlazingSkeletonTimer, "StartBlazingSkeletonTimer")
-	if self.vb.BlazingSkeletonTimer >= 10 then--Keep it from dropping below 5
+	if self.vb.BlazingSkeletonTimer >= 10 then
 		self.vb.BlazingSkeletonTimer = self.vb.BlazingSkeletonTimer - 5
 	end
 end
@@ -106,17 +108,17 @@ end
 function mod:StartAbomTimer()
 	self.vb.AbomSpawn = self.vb.AbomSpawn + 1
 	if self.vb.AbomSpawn == 1 then
-		timerAbom:Start(self.vb.AbomTimer, self.vb.AbomSpawn + 1)--Timer is 60 seconds after first early abom, it's set to 60 on combat start.
+		timerAbom:Start(self.vb.AbomTimer, self.vb.AbomSpawn + 1)
 		self:ScheduleMethod(self.vb.AbomTimer, "StartAbomTimer")
-		self.vb.AbomTimer = self.vb.AbomTimer - 5--Right after first abom timer starts, change it from 60 to 55.
+		self.vb.AbomTimer = self.vb.AbomTimer - 5
 	elseif self.vb.AbomSpawn == 2 or self.vb.AbomSpawn == 3 then
-		timerAbom:Start(self.vb.AbomTimer, self.vb.AbomSpawn + 1)--Start first and second 55 second timer
+		timerAbom:Start(self.vb.AbomTimer, self.vb.AbomSpawn + 1)
 		self:ScheduleMethod(self.vb.AbomTimer, "StartAbomTimer")
-	elseif self.vb.AbomSpawn >= 4 then--after 4th abom, the timer starts subtracting again.
-		timerAbom:Start(self.vb.AbomTimer, self.vb.AbomSpawn + 1)--Start third 55 second timer before subtracking from it again.
+	elseif self.vb.AbomSpawn >= 4 then
+		timerAbom:Start(self.vb.AbomTimer, self.vb.AbomSpawn + 1)
 		self:ScheduleMethod(self.vb.AbomTimer, "StartAbomTimer")
-		if self.vb.AbomTimer >= 10 then--Keep it from dropping below 5
-			self.vb.AbomTimer = self.vb.AbomTimer - 5--Rest of timers after 3rd 55 second timer will be 5 less than previous until they come every 5 seconds.
+		if self.vb.AbomTimer >= 10 then
+			self.vb.AbomTimer = self.vb.AbomTimer - 5
 		end
 	end
 end
@@ -129,7 +131,7 @@ function mod:OnCombatStart(delay)
 	self.vb.portalCount = 0
 	timerNextPortal:Start(nil, self.vb.portalCount + 1)
 	warnPortalSoon:Schedule(41)
-	self:ScheduleMethod(46.5, "Portals")--This will never be perfect, since it's never same. 45-48sec variations
+	self:ScheduleMethod(46.5, "Portals")
 	self.vb.BlazingSkeletonTimer = 60
 	self.vb.AbomTimer = 60
 	self.vb.AbomSpawn = 0
@@ -157,7 +159,7 @@ function mod:Portals()
 	self.vb.portalCount = self.vb.portalCount + 1
 	timerNextPortal:Start(nil, self.vb.portalCount)
 	self:UnscheduleMethod("Portals")
-	self:ScheduleMethod(46.5, "Portals")--This will never be perfect, since it's never same. 45-48sec variations
+	self:ScheduleMethod(46.5, "Portals")
 end
 
 function mod:TrySetTarget()
@@ -176,7 +178,7 @@ end
 
 function mod:SPELL_CAST_START(args)
 	local spellId = args.spellId
-	if args:IsSpellID(70754, 71748, 72023, 72024) then--Fireball (its the first spell Blazing SKeleton's cast upon spawning)
+	if args:IsSpellID(70754, 71748, 72023, 72024) then
 		if self.Options.SetIconOnBlazingSkeleton then
 			self.vb.blazingSkeleton = args.sourceGUID
 			self:TrySetTarget()
@@ -188,29 +190,29 @@ end
 
 function mod:SPELL_CAST_SUCCESS(args)
 	local spellId = args.spellId
-	if spellId == 71179 then--Mana Void
+	if args:IsSpellID(71179, 71741) and self:AntiSpam(2, "manaVoid") then
 		warnManaVoid:Show()
-	elseif spellId == 70588 and self:AntiSpam(5, 1) then--Supression
+	elseif spellId == 70588 and self:AntiSpam(5, 1) then
 		warnSupression:Show(args.destName)
 	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(70633, 71283, 72025, 72026) and args:IsDestTypePlayer() then--Gut Spray
+	if args:IsSpellID(70633, 71283, 72025, 72026) and args:IsDestTypePlayer() then
 		timerGutSpray:Start(args.destName)
 		warnGutSpray:CombinedShow(0.3, args.destName)
 		if self:IsTank() then
 			specWarnGutSpray:Show()
 			specWarnGutSpray:Play("defensive")
 		end
-	elseif args:IsSpellID(70751, 71738, 72022, 72023) and args:IsDestTypePlayer() then--Corrosion
+	elseif args:IsSpellID(70751, 71738, 72022, 72023) and args:IsDestTypePlayer() then
 		warnCorrosion:Show(args.destName, args.amount or 1)
 		timerCorrosion:Start(args.destName)
-	elseif args:IsSpellID(69325, 71730) then--Lay Waste
+	elseif args:IsSpellID(69325, 71730) then
 		specWarnLayWaste:Show()
 		specWarnLayWaste:Play("aesoon")
 		timerLayWaste:Start()
-	elseif args:IsSpellID(70873, 71941) and args:IsPlayer() then	--Emerald Vigor/Twisted Nightmares (portal healers)
+	elseif args:IsSpellID(70873, 71941) and args:IsPlayer() then
 		timerHealerBuff:Stop()
 		timerHealerBuff:Start()
 	end
@@ -218,22 +220,23 @@ end
 mod.SPELL_AURA_APPLIED_DOSE = mod.SPELL_AURA_APPLIED
 
 function mod:SPELL_AURA_REMOVED(args)
-	if args:IsSpellID(70633, 71283, 72025, 72026) then--Gut Spray
+	if args:IsSpellID(70633, 71283, 72025, 72026) then
 		timerGutSpray:Cancel(args.destName)
-	elseif args:IsSpellID(69325, 71730) then--Lay Waste
+	elseif args:IsSpellID(69325, 71730) then
 		timerLayWaste:Cancel()
-	elseif args:IsSpellID(70873, 71941) and args:IsPlayer() then	--Emerald Vigor/Twisted Nightmares (portal healers)
+	elseif args:IsSpellID(70873, 71941) and args:IsPlayer() then
 		timerHealerBuff:Stop()
 	end
 end
 
 function mod:SPELL_DAMAGE(_, _, _, destGUID, _, _, spellId)
-	if (spellId == 71086 or spellId == 71743 or spellId == 71086 or spellId == 72030) and destGUID == UnitGUID("player") and self:AntiSpam(2, 2) then		-- Mana Void
+	if (spellId == 71086 or spellId == 71743 or spellId == 72029 or spellId == 72030) and destGUID == UnitGUID("player") and self:AntiSpam(2, 2) then
 		specWarnManaVoid:Show()
 		specWarnManaVoid:Play("runaway")
 	end
 end
 mod.SPELL_MISSED = mod.SPELL_DAMAGE
+mod.SPELL_PERIODIC_DAMAGE = mod.SPELL_DAMAGE
 
 function mod:UNIT_TARGET_UNFILTERED()
 	if self.vb.blazingSkeleton then

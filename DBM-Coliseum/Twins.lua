@@ -1,7 +1,8 @@
-local mod = DBM:NewMod("The Twin Val'kyr", "DBM-Coliseum")
-local L   = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("The Twin Val'kyr", addon)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(34497, 34496)
 mod:SetMinCombatTime(30)
 mod:SetUsedIcons(1, 2, 3, 4)
@@ -28,13 +29,13 @@ local warnSpecial         = mod:NewAnnounce("WarnSpecialSpellSoon", 3)
 local warnTouchDebuff     = mod:NewAnnounce("WarningTouchDebuff", 2, 66823)
 local warnPoweroftheTwins = mod:NewAnnounce("WarningPoweroftheTwins2", 4, nil, "Healer")
 
-local specWarnSpecial           = mod:NewSpecialWarning("SpecWarnSpecial") --Change Color, No voice ideas for this
+local specWarnSpecial           = mod:NewSpecialWarning("SpecWarnSpecial")
 local specWarnSwitch            = mod:NewSpecialWarning("SpecWarnSwitchTarget", nil, nil, nil, 1, 2, nil, nil, 65875)
 local specWarnKickNow           = mod:NewSpecialWarning("SpecWarnKickNow", "HasInterrupt", nil, nil, 1, 2, nil, nil,
 	65875)
 local specWarnPoweroftheTwins   = mod:NewSpecialWarningDefensive(65916, "Tank", nil, 2, 1, 2)
-local specWarnEmpoweredDarkness = mod:NewSpecialWarningYou(65724) --No voice ideas for this
-local specWarnEmpoweredLight    = mod:NewSpecialWarningYou(65748) --No voice ideas for this
+local specWarnEmpoweredDarkness = mod:NewSpecialWarningYou(65724)
+local specWarnEmpoweredLight    = mod:NewSpecialWarningYou(65748)
 
 local enrageTimer     = mod:NewBerserkTimer(360)
 local timerSpecial    = mod:NewTimer(45, "TimerSpecialSpell", "Interface\\Icons\\INV_Enchant_EssenceMagicLarge", nil, nil
@@ -42,7 +43,6 @@ local timerSpecial    = mod:NewTimer(45, "TimerSpecialSpell", "Interface\\Icons\
 local timerHeal       = mod:NewCastTimer(15, 65875, nil, nil, nil, 4, nil, DBM_COMMON_L.INTERRUPT_ICON)
 local timerLightTouch = mod:NewTargetTimer(20, 65950, nil, false, 2, 3)
 local timerDarkTouch  = mod:NewTargetTimer(20, 66001, nil, false, 2, 3)
---local timerAchieve    = mod:NewAchievementTimer(180, 3815)
 
 local timerAnubRoleplay = mod:NewTimer(47.5, "TimerAnubRoleplay", 43827, nil, nil, 6)
 
@@ -59,7 +59,7 @@ function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 34497, "The Twin Val'kyr")
 	timerSpecial:Start(-delay)
 	warnSpecial:Schedule(40 - delay)
-	--timerAchieve:Start(-delay)
+
 	if self:IsHeroic() then
 		enrageTimer:Start(360 - delay)
 	else
@@ -85,23 +85,23 @@ do
 	end
 
 	function mod:SPELL_CAST_START(args)
-		if args:IsSpellID(66046, 67206, 67207, 67208) then -- Light Vortex
+		if args:IsSpellID(66046, 67206, 67207, 67208) then
 			local debuff = DBM:UnitDebuff("player", lightEssence)
 			SpecialAbility(debuff)
-		elseif args:IsSpellID(66058, 67182, 67183, 67184) then -- Dark Vortex
+		elseif args:IsSpellID(66058, 67182, 67183, 67184) then
 			local debuff = DBM:UnitDebuff("player", darkEssence)
 			SpecialAbility(debuff)
-		elseif args:IsSpellID(65875, 67303, 67304, 67305) then -- Twin's Pact
+		elseif args:IsSpellID(65875, 67303, 67304, 67305) then
 			timerHeal:Start()
 			SpecialAbility(true)
-			if self:GetUnitCreatureId("target") == 34497 then -- if lightbane, then switch to darkbane
+			if self:GetUnitCreatureId("target") == 34497 then
 				specWarnSwitch:Show()
 				specWarnSwitch:Play("changetarget")
 			end
-		elseif args:IsSpellID(65876, 67306, 67307, 67308) then -- Light Pact
+		elseif args:IsSpellID(65876, 67306, 67307, 67308) then
 			timerHeal:Start()
 			SpecialAbility(true)
-			if self:GetUnitCreatureId("target") == 34496 then -- if darkbane, then switch to lightbane
+			if self:GetUnitCreatureId("target") == 34496 then
 				specWarnSwitch:Show()
 				specWarnSwitch:Play("changetarget")
 			end
@@ -142,7 +142,7 @@ do
 		[67258] = 1200000,
 	}
 	local showShieldHealthBar, hideShieldHealthBar, shieldedBoss, updateInfoFrame
-	local frame = CreateFrame("Frame") -- using a separate frame avoids the overhead of the DBM event handlers which are not meant to be used with frequently occuring events like all damage events...
+	local frame = CreateFrame("Frame")
 	local shieldedMob
 	local absorbRemaining = 0
 	local maxAbsorb = 0
@@ -150,7 +150,7 @@ do
 	local twipe = table.wipe
 	local lines, sortedLines = {}, {}
 	local function addLine(key, value)
-		-- sort by insertion order
+
 		lines[key] = value
 		sortedLines[#sortedLines + 1] = key
 	end
@@ -197,11 +197,11 @@ do
 	end
 
 	function mod:SPELL_AURA_APPLIED(args)
-		if args:IsPlayer() and args:IsSpellID(65724, 67213, 67214, 67215) then -- Empowered Darkness
+		if args:IsPlayer() and args:IsSpellID(65724, 67213, 67214, 67215) then
 			specWarnEmpoweredDarkness:Show()
-		elseif args:IsPlayer() and args:IsSpellID(65748, 67216, 67217, 67218) then -- Empowered Light
+		elseif args:IsPlayer() and args:IsSpellID(65748, 67216, 67217, 67218) then
 			specWarnEmpoweredLight:Show()
-		elseif args:IsSpellID(65950, 67296, 67297, 67298) then -- Touch of Light
+		elseif args:IsSpellID(65950, 67296, 67297, 67298) then
 			if args:IsPlayer() and self.Options.SpecialWarnOnDebuff then
 				specWarnSpecial:Show()
 			end
@@ -213,7 +213,7 @@ do
 			debuffTargets[#debuffTargets + 1] = args.destName
 			self:Unschedule(warnDebuff)
 			self:Schedule(0.9, warnDebuff, self)
-		elseif args:IsSpellID(66001, 67281, 67282, 67283) then -- Touch of Darkness
+		elseif args:IsSpellID(66001, 67281, 67282, 67283) then
 			if args:IsPlayer() and self.Options.SpecialWarnOnDebuff then
 				specWarnSpecial:Show()
 			end
@@ -225,9 +225,9 @@ do
 			debuffTargets[#debuffTargets + 1] = args.destName
 			self:Unschedule(warnDebuff)
 			self:Schedule(0.75, warnDebuff, self)
-		elseif args:IsSpellID(67246, 65879, 65916, 67244) or args:IsSpellID(67245, 67248, 67249, 67250) then -- Power of the Twins
+		elseif args:IsSpellID(67246, 65879, 65916, 67244) or args:IsSpellID(67245, 67248, 67249, 67250) then
 			self:Schedule(0.1, showPowerWarning, self, args:GetDestCreatureID())
-		elseif args:IsSpellID(65874, 67256, 67257, 67258) or args:IsSpellID(65858, 67259, 67260, 67261) then -- Shield of Darkness/Lights
+		elseif args:IsSpellID(65874, 67256, 67257, 67258) or args:IsSpellID(65858, 67259, 67260, 67261) then
 			shieldedBoss = args.destName
 			showShieldHealthBar(self, args.destGUID, args.spellName, shieldValues[args.spellId] or 0)
 			DBM.InfoFrame:SetHeader(args.spellName)
@@ -236,7 +236,7 @@ do
 	end
 
 	function mod:SPELL_AURA_REMOVED(args)
-		if args:IsSpellID(65874, 67256, 67257, 67258) or args:IsSpellID(65858, 67259, 67260, 67261) then -- Shield of Darkness/Lights
+		if args:IsSpellID(65874, 67256, 67257, 67258) or args:IsSpellID(65858, 67259, 67260, 67261) then
 			shieldedBoss = nil
 			specWarnKickNow:Show()
 			specWarnKickNow:Play("kickcast")
@@ -244,12 +244,12 @@ do
 				DBM.InfoFrame:Hide()
 			end
 			hideShieldHealthBar()
-		elseif args:IsSpellID(65950, 67296, 67297, 67298) then -- Touch of Light
+		elseif args:IsSpellID(65950, 67296, 67297, 67298) then
 			timerLightTouch:Stop(args.destName)
 			if self.Options.SetIconOnDebuffTarget then
 				self:RemoveIcon(args.destName)
 			end
-		elseif args:IsSpellID(66001, 67281, 67282, 67283) then -- Touch of Darkness
+		elseif args:IsSpellID(66001, 67281, 67282, 67283) then
 			timerDarkTouch:Stop(args.destName)
 			if self.Options.SetIconOnDebuffTarget then
 				self:RemoveIcon(args.destName)

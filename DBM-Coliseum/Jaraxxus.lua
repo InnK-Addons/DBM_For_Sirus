@@ -1,10 +1,10 @@
-local mod = DBM:NewMod("Jaraxxus", "DBM-Coliseum")
-local L   = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Jaraxxus", addon)
+local L = mod:GetLocalizedStrings()
 
 local CL  = DBM_COMMON_L
 
-mod:SetRevision("20220518110528")
-mod:SetMinSyncRevision(7007)
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(34780)
 mod:SetMinCombatTime(30)
 mod:SetUsedIcons(7, 8)
@@ -26,7 +26,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_PERIODIC_HEAL"
 )
 
-local MyRealm                   = select(4, DBM:GetMyPlayerInfo())
 local warnPortalSoon            = mod:NewSoonAnnounce(66269, 3)
 local warnVolcanoSoon           = mod:NewSoonAnnounce(66258, 3)
 local warnFlame                 = mod:NewTargetAnnounce(66197, 4)
@@ -41,8 +40,8 @@ local specWarnFelInferno        = mod:NewSpecialWarningMove(66496, nil, nil, nil
 local SpecWarnFelFireball       = mod:NewSpecialWarningInterrupt(66532, "HasInterrupt", nil, 2, 1, 2)
 local SpecWarnFelFireballDispel = mod:NewSpecialWarningDispel(66532, "RemoveMagic", nil, 2, 1, 2)
 
-local timerCombatStart          = mod:NewCombatTimer(20)                         --roleplay for first pull 34
-local timerFlame                = mod:NewTargetTimer(8, 66197, nil, nil, nil, 3) --There are 8 debuff Ids. Since we detect first to warn, use an 8sec timer to cover duration of trigger spell and damage debuff.
+local timerCombatStart          = mod:NewCombatTimer(20)
+local timerFlame                = mod:NewTargetTimer(8, 66197, nil, nil, nil, 3)
 local timerFlameCD              = mod:NewCDTimer(30, 66197, nil, nil, nil, 3)
 local timerNetherPowerCD        = mod:NewCDTimer(42.5, 67009, nil, "MagicDispeller", nil, 5, nil, CL.MAGIC_ICON)
 local timerFlesh                = mod:NewTargetTimer(12, 66237, nil, "Healer", 2, 5, nil, CL.HEALER_ICON)
@@ -96,7 +95,7 @@ do
 	local twipe = table.wipe
 	local lines, sortedLines = {}, {}
 	local function addLine(key, value)
-		-- sort by insertion order
+
 		lines[key] = value
 		sortedLines[#sortedLines + 1] = key
 	end
@@ -139,30 +138,30 @@ do
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(66532, 66963, 66964, 66965) and self:CheckInterruptFilter(args.sourceGUID, false, true) then -- Fel Fireball (track cast for interupt, only when targeted)
+	if args:IsSpellID(66532, 66963, 66964, 66965) and self:CheckInterruptFilter(args.sourceGUID, false, true) then
 		SpecWarnFelFireball:Show(args.sourceName)
 		SpecWarnFelFireball:Play("kickcast")
 	end
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(66228, 67106, 67107, 67108) then -- Nether Power
+	if args:IsSpellID(66228, 67106, 67107, 67108) then
 		specWarnNetherPower:Show(args.sourceName)
 		specWarnNetherPower:Play("dispelboss")
 		timerNetherPowerCD:Start()
-	elseif args:IsSpellID(67901, 67902, 67903, 66258) then -- Infernal Volcano
+	elseif args:IsSpellID(67901, 67902, 67903, 66258) then
 		timerVolcanoCD:Start()
 		warnVolcanoSoon:Schedule(110)
-	elseif args:IsSpellID(66269, 67898, 67899, 67900) then -- Nether Portal
+	elseif args:IsSpellID(66269, 67898, 67899, 67900) then
 		timerPortalCD:Start()
 		warnPortalSoon:Schedule(110)
-	elseif args:IsSpellID(66197, 68123, 68124, 68125) then -- Legion Flame
+	elseif args:IsSpellID(66197, 68123, 68124, 68125) then
 		warnFlame:Show(args.destName)
 	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(67051, 67050, 67049, 66237) then -- Incinerate Flesh
+	if args:IsSpellID(67051, 67050, 67049, 66237) then
 		self.vb.fleshCount = self.vb.fleshCount + 1
 		timerFlesh:Start(args.destName)
 		timerFleshCD:Start()
@@ -181,7 +180,7 @@ function mod:SPELL_AURA_APPLIED(args)
 			DBM.InfoFrame:Show(6, "function", updateInfoFrame, false, true)
 		end
 		setIncinerateTarget(self, args.destGUID, args.destName)
-	elseif args:IsSpellID(66197, 68123, 68124, 68125) then -- Legion Flame ids 66199, 68126, 68127, 68128 (second debuff) do the actual damage. First 2 seconds are trigger debuff only.
+	elseif args:IsSpellID(66197, 68123, 68124, 68125) then
 		timerFlame:Start(args.destName)
 		timerFlameCD:Start()
 		if args:IsPlayer() then
@@ -195,14 +194,14 @@ function mod:SPELL_AURA_APPLIED(args)
 	elseif args:IsSpellID(66334, 67905, 67906, 67907) and args:IsPlayer() then
 		specWarnKiss:Show()
 		specWarnKiss:Play("stopcast")
-	elseif args:IsSpellID(66532, 66963, 66964, 66965) then -- Fel Fireball (announce if tank gets debuff for dispel)
+	elseif args:IsSpellID(66532, 66963, 66964, 66965) then
 		SpecWarnFelFireballDispel:Show(args.destName)
 		SpecWarnFelFireballDispel:Play("helpdispel")
 	end
 end
 
 function mod:SPELL_AURA_REMOVED(args)
-	if args:IsSpellID(67051, 67050, 67049, 66237) then -- Incinerate Flesh
+	if args:IsSpellID(67051, 67050, 67049, 66237) then
 		self.vb.fleshCount = self.vb.fleshCount - 1
 		if self.Options.InfoFrame and self.vb.fleshCount == 0 then
 			DBM.InfoFrame:Hide()
@@ -217,11 +216,11 @@ end
 
 function mod:SPELL_DAMAGE(_, _, _, destGUID, _, _, spellId)
 	if (spellId == 66877 or spellId == 67070 or spellId == 67071 or spellId == 67072) and destGUID == UnitGUID("player") and
-		self:AntiSpam(3, 1) then -- Legion Flame
+		self:AntiSpam(3, 1) then
 		specWarnFlameGTFO:Show()
 		specWarnFlameGTFO:Play("runaway")
 	elseif (spellId == 66496 or spellId == 68716 or spellId == 68717 or spellId == 68718) and destGUID == UnitGUID("player")
-		and self:AntiSpam(3, 1) then -- Fel Inferno
+		and self:AntiSpam(3, 1) then
 		specWarnFelInferno:Show()
 		specWarnFelInferno:Play("runaway")
 	end

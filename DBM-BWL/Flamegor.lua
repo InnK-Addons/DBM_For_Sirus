@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Flamegor", "DBM-BWL", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Flamegor", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(11981)
 
-mod:SetModelID(6377)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
@@ -14,7 +13,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_REMOVED 23342"
 )
 
---(ability.id = 23339 or ability.id = 22539) and type = "begincast" or ability.id = 23342 and type = "cast"
 local warnWingBuffet		= mod:NewCastAnnounce(23339, 2)
 local warnShadowFlame		= mod:NewCastAnnounce(22539, 2)
 local warnFrenzy			= mod:NewSpellAnnounce(23342, 3, nil, "Tank|RemoveEnrage|Healer", 5)
@@ -22,7 +20,7 @@ local warnFrenzy			= mod:NewSpellAnnounce(23342, 3, nil, "Tank|RemoveEnrage|Heal
 local specWarnFrenzy		= mod:NewSpecialWarningDispel(23342, "RemoveEnrage", nil, nil, 1, 6)
 
 local timerWingBuffet		= mod:NewCDTimer(31, 23339, nil, nil, nil, 2)
-local timerShadowFlameCD	= mod:NewCDTimer(14, 22539, nil, false)--14-21
+local timerShadowFlameCD	= mod:NewCDTimer(14, 22539, nil, false)
 local timerFrenzy	 		= mod:NewBuffActiveTimer(10, 23342, nil, "Tank|RemoveEnrage|Healer", 5, 5, nil, DBM_COMMON_L.ENRAGE_ICON)
 
 function mod:OnCombatStart(delay)
@@ -30,7 +28,7 @@ function mod:OnCombatStart(delay)
 	timerWingBuffet:Start(30-delay)
 end
 
-function mod:SPELL_CAST_START(args)--did not see ebon use any of these abilities
+function mod:SPELL_CAST_START(args)
 	if args.spellId == 23339 then
 		warnWingBuffet:Show()
 		timerWingBuffet:Start()
@@ -51,13 +49,13 @@ function mod:SPELL_CAST_SUCCESS(args)
 	end
 end
 
-function mod:SPELL_AURA_APPLIED(args)--did not see ebon use any of these abilities
+function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 23342 then
 		timerFrenzy:Start()
 	end
 end
 
-function mod:SPELL_AURA_REMOVED(args)--did not see ebon use any of these abilities
+function mod:SPELL_AURA_REMOVED(args)
 	if args.spellId == 23342 then
 		timerFrenzy:Stop()
 	end

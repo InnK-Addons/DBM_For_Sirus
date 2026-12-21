@@ -38,14 +38,51 @@ frame.backdropInfo = {
 
 frame:SetBackdrop(frame.backdropInfo)
 frame:SetBackdropColor(1, 1, 1, .85)
+
+local sizing, layoutPending
+
+local function updateLayout()
+	if not layoutPending or sizing or not frame:IsVisible() then
+		return
+	end
+	layoutPending = false
+	frame:UpdateMenuFrame()
+	if DBM_GUI.currentViewing then
+		frame:LayoutPanel(DBM_GUI.currentViewing)
+	end
+end
+
+local function stopMovingOrSizing()
+	frame:StopMovingOrSizing()
+	if sizing then
+		sizing = false
+		DBM.Options.GUIWidth = frame:GetWidth()
+		DBM.Options.GUIHeight = frame:GetHeight()
+		updateLayout()
+	end
+end
+
 frame.firstshow = true
 frame:SetScript("OnShow", function(self)
 	if self.firstshow then
 		self.firstshow = false
-		self:ShowTab(1)
+		if #DBM.AddOns > 0 then
+			self:ShowTab(1)
+		else
+			DBM_GUI_OptionsFrameTab1:Hide()
+			DBM_GUI_OptionsFrameTab2:ClearAllPoints()
+			DBM_GUI_OptionsFrameTab2:SetPoint("TOPLEFT", self, 20, -18)
+			self.tabs[2].selection = DBM_GUI.coreOptionsFrame
+			self:ShowTab(2)
+			self:DisplayFrame(DBM_GUI.coreOptionsFrame)
+		end
 	end
+	updateLayout()
 end)
 frame:SetScript("OnHide", function()
+	if sizing then
+		stopMovingOrSizing()
+	end
 	_G["DBM_GUI_DropDown"]:Hide()
 end)
 frame:SetScript("OnDragStart", frame.StartMoving)
@@ -56,24 +93,18 @@ frame:SetScript("OnDragStop", function(self)
 	DBM.Options.GUIX = x
 	DBM.Options.GUIY = y
 end)
-frame:SetScript("OnSizeChanged", function(self)
-	self:UpdateMenuFrame(_G[self:GetName().."BossMods"])
-	if DBM_GUI.currentViewing then
-		self:DisplayFrame(DBM_GUI.currentViewing)
+frame:SetScript("OnSizeChanged", function()
+	if not layoutPending then
+		layoutPending = true
+		if not sizing then
+			DBM:Schedule(0, updateLayout)
+		end
 	end
 end)
-frame:SetScript("OnMouseUp", function(self)
-	self:StopMovingOrSizing()
-end)
+frame:SetScript("OnMouseUp", stopMovingOrSizing)
 frame.tabs = {}
 
 -- Window Resizer (taken from WA)
---Check if DBM is being skinned by ElvUI, so we can adjust placement for both templates
-local ElvUIAddonSkins, ElvUI_DBMSkin = IsAddOnLoaded("ElvUI_AddonSkins"), false
-if ElvUIAddonSkins and ElvUI[1].private.addOnSkins.DBM then
-	ElvUI_DBMSkin = true -- no need for an else statement, since ElvUI prompts UI reload if the option changes.
-end
-
 local function createFrameSizer(window, position)
 	local left, right, top, bottom, xOffset1, yOffset1, xOffset2, yOffset2
 	if position == "BOTTOMLEFT" then
@@ -96,54 +127,37 @@ local function createFrameSizer(window, position)
 
 	local handle = CreateFrame("Button", nil, window)
 	handle:SetPoint(position, window)
-	if ElvUI_DBMSkin then
-		handle:SetSize(16, 16)
-	else
-		handle:SetSize(25, 25)
-	end
+	handle:SetSize(25, 25)
 	handle:EnableMouse()
 
-	handle:SetScript("OnMouseDown", function()
-		frame:StartSizing(position)
+	handle:SetScript("OnMouseDown", function(_, button)
+		if button == "LeftButton" then
+			sizing = true
+			_G["DBM_GUI_DropDown"]:Hide()
+			frame:StartSizing(position)
+		end
 	end)
-
-	handle:SetScript("OnMouseUp", function()
-		frame:StopMovingOrSizing()
-		DBM.Options.GUIWidth = frame:GetWidth()
-		DBM.Options.GUIHeight = frame:GetHeight()
-	end)
+	handle:SetScript("OnMouseUp", stopMovingOrSizing)
 
 	local normal = handle:CreateTexture(nil, "OVERLAY")
 	normal:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
 	normal:SetTexCoord(left, right, top, bottom)
-	if ElvUI_DBMSkin then
-		normal:SetPoint(position, handle)
-	else
-		normal:SetPoint("BOTTOMLEFT", handle, xOffset1, yOffset1)
-		normal:SetPoint("TOPRIGHT", handle, xOffset2, yOffset2)
-	end
+	normal:SetPoint("BOTTOMLEFT", handle, xOffset1, yOffset1)
+	normal:SetPoint("TOPRIGHT", handle, xOffset2, yOffset2)
 	handle:SetNormalTexture(normal)
 
 	local pushed = handle:CreateTexture(nil, "OVERLAY")
 	pushed:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
 	pushed:SetTexCoord(left, right, top, bottom)
-	if ElvUI_DBMSkin then
-		pushed:SetPoint(position, handle)
-	else
-		pushed:SetPoint("BOTTOMLEFT", handle, xOffset1, yOffset1)
-		pushed:SetPoint("TOPRIGHT", handle, xOffset2, yOffset2)
-	end
+	pushed:SetPoint("BOTTOMLEFT", handle, xOffset1, yOffset1)
+	pushed:SetPoint("TOPRIGHT", handle, xOffset2, yOffset2)
 	handle:SetPushedTexture(pushed)
 
 	local highlight = handle:CreateTexture(nil, "OVERLAY")
 	highlight:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
 	highlight:SetTexCoord(left, right, top, bottom)
-	if ElvUI_DBMSkin then
-		highlight:SetPoint(position, handle)
-	else
-		highlight:SetPoint("BOTTOMLEFT", handle, xOffset1, yOffset1)
-		highlight:SetPoint("TOPRIGHT", handle, xOffset2, yOffset2)
-	end
+	highlight:SetPoint("BOTTOMLEFT", handle, xOffset1, yOffset1)
+	highlight:SetPoint("TOPRIGHT", handle, xOffset2, yOffset2)
 	handle:SetHighlightTexture(highlight)
 
 	return handle
@@ -163,7 +177,7 @@ frameHeaderText:SetText(L.MainFrame)
 local frameRevision = frame:CreateFontString("$parentRevision", "ARTWORK", "GameFontDisableSmall")
 frameRevision:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 20, 18)
 if DBM.NewerVersion then
-	frameRevision:SetText(L.DBMSirus.. " " .. DBM.DisplayVersion.. " (" .. DBM:ShowRealDate(DBM.Revision) .. "). |cffff0000Version " .. DBM.NewerVersion .. " is available.|r")
+	frameRevision:SetText(L.DBMSirus.. " " .. DBM.DisplayVersion.. " (" .. DBM:ShowRealDate(DBM.Revision) .. "). |cffff0000" .. L.SirusNewVersion:format(DBM.NewerVersion) .. "|r")
 else
 	frameRevision:SetText(L.DBMSirus.. " " .. DBM.DisplayVersion.. " (" .. DBM:ShowRealDate(DBM.Revision) .. ")")
 end
@@ -181,15 +195,28 @@ do
 			count = 0
 			DBM:PlaySoundFile("Interface\\AddOns\\DBM-Core\\Sounds\\RetailSupport\\VO_DHNightElfMalePissed04.ogg", true)
 		end
-		DBM:ShowUpdateReminder(nil, nil, CL.COPY_URL_DIALOG, DBM.DisplayVersion.. " (" .. DBM:ShowRealDate(DBM.Revision) .. ")") -- для простого копирования версии (вдруг кто прочтет)
+		DBM:ShowUpdateReminder(nil, nil, CL.COPY_URL_DIALOG, DBM.DisplayVersion.. " (" .. DBM:ShowRealDate(DBM.Revision) .. ")") -- Custom, for easier copy paste
 	end)
 end
 
-local frameTranslation = frame:CreateFontString("$parentTranslation", "ARTWORK", "GameFontDisableSmall")
-frameTranslation:SetPoint("LEFT", frameRevision, "RIGHT", 20, 0)
-if L.TranslationBy then
-	frameTranslation:SetText(L.TranslationByPrefix .. L.TranslationBy)
-end
+local frameAuthor = frame:CreateFontString("$parentAuthor", "ARTWORK", "GameFontDisableSmall")
+frameAuthor:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -20, 46)
+frameAuthor:SetText(L.SirusAuthor:format("Accidev"))
+
+local frameCredits = CreateFrame("Frame", "$parentCredits", frame)
+frameCredits:SetAllPoints(frameAuthor)
+frameCredits:EnableMouse(true)
+frameCredits:SetScript("OnEnter", function(self)
+	GameTooltip:SetOwner(self, "ANCHOR_TOP")
+	GameTooltip:SetText(frameAuthor:GetText())
+	GameTooltip:AddDoubleLine(L.OriginalDBM, "Tandanu, Nitram, MysticalOS, QartemisT", 1, 0.82, 0, 1, 1, 1)
+	GameTooltip:AddDoubleLine(L.WrathBackport, "Barsoom, Bunny67, Zidras, DBM-Frostmourne", 1, 0.82, 0, 1, 1, 1)
+	GameTooltip:AddDoubleLine(L.SirusContributors, "Stekolnyu, Waini, fxpw", 1, 0.82, 0, 1, 1, 1)
+	GameTooltip:Show()
+end)
+frameCredits:SetScript("OnLeave", function()
+	GameTooltip:Hide()
+end)
 
 local frameOkay = CreateFrame("Button", "$parentOkay", frame, "UIPanelButtonTemplate")
 frameOkay:SetSize(96, 22)
@@ -208,8 +235,7 @@ frameOkay:SetScript("OnClick", function()
 end)
 
 local frameWebsite = frame:CreateFontString("$parentWebsite", "ARTWORK", "GameFontNormal")
-frameWebsite:SetPoint("BOTTOMLEFT", frameRevision, "TOPLEFT", 0, 15)
-frameWebsite:SetPoint("RIGHT", frameOkay, "RIGHT")
+frameWebsite:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 20, 46)
 frameWebsite:SetText(L.Website)
 
 local frameWebsiteButtonA = CreateFrame("Button", nil, frame)
@@ -234,19 +260,15 @@ local DBMOptions = CreateFrame("Frame", "$parentDBMOptions", frame)
 DBMOptions.name = L.OTabOptions
 frame:CreateTab(DBMOptions)
 
-local frameList = CreateFrame("Frame", "$parentList", frame, "OptionsFrameListTemplate")
-for _, button in ipairs(frameList.buttons) do
-	button:Hide()
-end
-_G[frameList:GetName() .. "Bottom"]:SetVertexColor(1, 1, 1)
-frameList:SetWidth(255)
+local frameList = DBM_GUI:CreateListFrame("$parentList", frame, 18, function()
+	frame:UpdateMenuFrame()
+end)
+frameList:SetWidth(205)
 frameList:SetPoint("TOPLEFT", 22, -40)
 frameList:SetPoint("BOTTOMLEFT", frameWebsite, "TOPLEFT", 0, 5)
 frameList:SetScript("OnShow", function()
 	frame:UpdateMenuFrame()
 end)
-frameList.offset = 0
-frameList:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
 frameList.buttons = {}
 for i = 1, math.floor(UIParent:GetHeight() / 18) do
 	local button = CreateFrame("Button", "$parentButton" .. i, frameList)
@@ -268,7 +290,7 @@ for i = 1, math.floor(UIParent:GetHeight() / 18) do
 	buttonHighlight:SetTexture("Interface\\QuestFrame\\UI-QuestLogTitleHighlight")
 	buttonHighlight:SetBlendMode("ADD")
 	buttonHighlight:SetPoint("TOPLEFT", 0, 1)
-	buttonHighlight:SetPoint("BOTTOMRIGHT", 78, 1)
+	buttonHighlight:SetPoint("BOTTOMRIGHT", 0, 1)
 	buttonHighlight:SetVertexColor(0.196, 0.388, 0.8)
 	button:SetHighlightTexture(buttonHighlight)
 	frameList.buttons[i] = button
@@ -285,52 +307,6 @@ for i = 1, math.floor(UIParent:GetHeight() / 18) do
 		frame:UpdateMenuFrame()
 	end)
 end
-local frameListList = _G[frameList:GetName() .. "List"]
-frameListList.backdropInfo = {
-	edgeFile	= "Interface\\Tooltips\\UI-Tooltip-Border", -- 137057
-	tile		= true,
-	tileSize	= 16,
-	edgeSize	= 12,
-	insets		= { left = 0, right = 0, top = 5, bottom = 5 }
-}
-frameListList:SetBackdrop(frameListList.backdropInfo)
-frameListList:SetBackdropBorderColor(0.6, 0.6, 0.6, 0.6)
-frameListList:SetScript("OnVerticalScroll", function(self, offset)
-	local scrollbar = _G[self:GetName() .. "ScrollBar"]
-	local _, max = scrollbar:GetMinMaxValues()
-	scrollbar:SetValue(offset)
-	if offset ~= 0 then
-		_G[self:GetName() .. "ScrollBarScrollUpButton"]:Enable()
-	else
-		_G[self:GetName() .. "ScrollBarScrollUpButton"]:Disable()
-	end
-	if scrollbar:GetValue() - max ~= 0 then
-		_G[self:GetName() .. "ScrollBarScrollDownButton"]:Enable()
-	else
-		_G[self:GetName() .. "ScrollBarScrollDownButton"]:Disable()
-	end
-	frameList.offset = math.floor((offset / 18) + 0.5)
-	frame:UpdateMenuFrame()
-end)
-local frameListScrollBar = _G[frameListList:GetName() .. "ScrollBar"]
-frameListScrollBar:SetMinMaxValues(0, 11)
-frameListScrollBar:SetValueStep(18)
-frameListScrollBar:SetValue(0)
-frameList:EnableMouseWheel(true)
-frameList:SetScript("OnMouseWheel", function(_, delta)
-	frameListScrollBar:SetValue(frameListScrollBar:GetValue() - (delta * 18))
-end)
-local scrollUpButton = _G[frameListScrollBar:GetName() .. "ScrollUpButton"]
-scrollUpButton:Disable()
-scrollUpButton:SetScript("OnClick", function(self)
-	self:GetParent():SetValue(self:GetParent():GetValue() - 18)
-end)
-local scrollDownButton = _G[frameListScrollBar:GetName() .. "ScrollDownButton"]
-scrollDownButton:Enable()
-scrollDownButton:SetScript("OnClick", function(self)
-	self:GetParent():SetValue(self:GetParent():GetValue() + 18)
-end)
-
 local frameContainer = CreateFrame("ScrollFrame", "$parentPanelContainer", frame)
 frameContainer:SetPoint("TOPLEFT", frameList, "TOPRIGHT", 16, 0)
 frameContainer:SetPoint("BOTTOMLEFT", frameList, "BOTTOMRIGHT", 16, 0)

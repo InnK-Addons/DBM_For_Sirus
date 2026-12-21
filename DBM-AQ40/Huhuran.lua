@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Huhuran", "DBM-AQ40", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Huhuran", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15509)
 
-mod:SetModelID(15509)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
@@ -30,7 +29,7 @@ local timerSting		= mod:NewBuffFadesTimer(12, 26180, nil, nil, nil, 5, nil, DBM_
 local timerStingCD		= mod:NewCDTimer(25, 26180, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
 local timerPoisonCD		= mod:NewCDTimer(11, 26053, nil, nil, nil, 3)
 local timerPoison		= mod:NewBuffFadesTimer(8, 26053)
-local timerFrenzyCD		= mod:NewCDTimer(11.8, 26051, nil, false, 3, 5, nil, DBM_COMMON_L.TANK_ICON)--Off by default do to ridiculous variation
+local timerFrenzyCD		= mod:NewCDTimer(11.8, 26051, nil, false, 3, 5, nil, DBM_COMMON_L.TANK_ICON)
 local timerAcid			= mod:NewTargetTimer(30, 26050, nil, "Tank", 3, 5, nil, DBM_COMMON_L.TANK_ICON)
 
 mod:AddRangeFrameOption("18", nil, "-Melee")
@@ -91,7 +90,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		timerStingCD:Stop()
 		timerFrenzyCD:Stop()
 		timerPoisonCD:Stop()
-	--elseif args.spellId == 26050 and not self:IsTrivial(80) then
+
 	elseif args.spellId == 26050 and args:IsPlayer() then
 		local amount = args.amount or 1
 		timerAcid:Start(args.destName)

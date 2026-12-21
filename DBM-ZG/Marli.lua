@@ -1,7 +1,7 @@
-local mod	= DBM:NewMod("Marli", "DBM-ZG", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Marli", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(14510)
 
 mod:RegisterCombat("combat")
@@ -12,7 +12,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_CAST_SUCCESS 24083"
 )
 
---TODO, enlarge dispel warning valid?
 local warnSpiders		= mod:NewSpellAnnounce(24083, 2)
 local warnDrain			= mod:NewTargetNoFilterAnnounce(24300, 2, nil, "RemoveMagic|Healer")
 local warnCorrosive		= mod:NewTargetNoFilterAnnounce(24111, 2, nil, "RemovePoison")

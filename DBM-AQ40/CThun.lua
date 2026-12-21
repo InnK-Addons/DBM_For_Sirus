@@ -1,8 +1,10 @@
-local mod	= DBM:NewMod("CThun", "DBM-AQ40", 1)
+local addon = ...
+local mod	= DBM:NewMod("CThun", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15589, 15727)
+mod:SetModelID(15727)
 
 mod:SetUsedIcons(1)
 
@@ -33,7 +35,7 @@ local timerDarkGlareCD			= mod:NewNextTimer(86, 26029)
 local timerDarkGlare			= mod:NewBuffActiveTimer(39, 26029)
 local timerEyeTentacle			= mod:NewTimer(45, "TimerEyeTentacle", 126, nil, nil, 1)
 local timerGiantEyeTentacle		= mod:NewTimer(60, "TimerGiantEyeTentacle", 126, nil, nil, 1)
-local timerClawTentacle			= mod:NewTimer(8, "TimerClawTentacle", 26391, nil, nil, 1) -- every 8 seconds
+local timerClawTentacle			= mod:NewTimer(8, "TimerClawTentacle", 26391, nil, nil, 1)
 local timerGiantClawTentacle	= mod:NewTimer(60, "TimerGiantClawTentacle", 26391, nil, nil, 1)
 local timerWeakened				= mod:NewTimer(45, "TimerWeakened", 28598)
 
@@ -51,32 +53,32 @@ do
 	local lines = {}
 	local sortedLines = {}
 	local function addLine(key, value)
-		-- sort by insertion order
+
 		lines[key] = value
 		sortedLines[#sortedLines + 1] = key
 	end
 	updateInfoFrame = function()
 		twipe(lines)
 		twipe(sortedLines)
-		--First, process players in stomach and gather tentacle information and debuff stacks
+
 		for i = 1, #playersInStomach do
 			local name = playersInStomach[i]
 			local uId = DBM:GetRaidUnitId(name)
 			if uId then
-				--First, display their stomach debuff stacks
+
 				local spellName, _, count = DBM:UnitDebuff(uId, 26476)
 				if spellName and count then
 					addLine(name, count)
 				end
-				--Also, process their target information for tentacles
+
 				local targetuId = uId.."target"
 				local guid = UnitGUID(targetuId)
-				if guid and (mod:GetCIDFromGUID(guid) == 15802) and not diedTentacles[guid] then--Targetting Flesh Tentacle
+				if guid and (mod:GetCIDFromGUID(guid) == 15802) and not diedTentacles[guid] then
 					fleshTentacles[guid] = math.floor(UnitHealth(targetuId) / UnitHealthMax(targetuId) * 100)
 				end
 			end
 		end
-		--Now, show tentacle data after it's been updated from player processing
+
 		local nLines = 0
 		for _, health in pairs(fleshTentacles) do
 			nLines = nLines + 1
@@ -91,7 +93,7 @@ function mod:OnCombatStart(delay)
 	table.wipe(fleshTentacles)
 	table.wipe(diedTentacles)
 	self:SetStage(1)
-	timerClawTentacle:Start(9-delay) -- Combatlog told me, the first Claw Tentacle spawn in 00:00:09, but need more test.
+	timerClawTentacle:Start(9-delay)
 	timerEyeTentacle:Start(45-delay)
 	timerDarkGlareCD:Start(46-delay)
 	self:ScheduleMethod(46-delay, "DarkGlare")
@@ -108,7 +110,7 @@ function mod:OnCombatEnd(wipe, isSecondRun)
 	if self.Options.InfoFrame then
 		DBM.InfoFrame:Hide()
 	end
-	--Only run on second run, to ensure trash mod has had enough time to update requiredBosses
+
 	if not wipe and isSecondRun and firstBossMod.vb.firstEngageTime and firstBossMod.Options.SpeedClearTimer then
 		if firstBossMod.vb.requiredBosses < 5 then
 			DBM:AddMsg(L.NotValid:format(5 - firstBossMod.vb.requiredBosses .. "/4"))
@@ -117,11 +119,10 @@ function mod:OnCombatEnd(wipe, isSecondRun)
 end
 
 function mod:DarkGlare()
-	--ghost check, because if someone releases during encounter, this loop continues until they zone back in
-	--We don't want to spam dark glare warnings while they are a ghost outside running back on a wipe
+
 	if not UnitIsDeadOrGhost("player") then
 		specWarnDarkGlare:Show()
-		specWarnDarkGlare:Play("laserrun")--Or "watchstep" ?
+		specWarnDarkGlare:Play("laserrun")
 	end
 	timerDarkGlare:Start()
 	timerDarkGlareCD:Start()
@@ -142,7 +143,7 @@ end
 
 function mod:SPELL_CAST_START(args)
 	if args.spellId == 26134 and args:IsSrcTypeHostile() then
-		-- the eye target can change to the correct target a tiny bit after the cast starts
+
 		self:ScheduleMethod(0.1, "BossTargetScanner", args.sourceGUID, "EyeBeamTarget", 0.1, 3)
 	end
 end
@@ -150,20 +151,20 @@ end
 function mod:SPELL_CAST_SUCCESS(args)
 	if args.spellId == 26586 then
 		 local cid = self:GetCIDFromGUID(args.sourceGUID)
-		 if self:AntiSpam(5, cid) then--Throttle multiple spawn within 5 seconds
-			if cid == 15726 then--Eye Tentacle
+		 if self:AntiSpam(5, cid) then
+			if cid == 15726 then
 				timerEyeTentacle:Stop()
 				warnEyeTentacle:Show()
 				timerEyeTentacle:Start(self.vb.phase == 2 and 30 or 45)
-			elseif cid == 15725 then -- Claw Tentacle
+			elseif cid == 15725 then
 				timerClawTentacle:Stop()
 				warnClawTentacle:Show()
 				timerClawTentacle:Start()
-			elseif cid == 15334 then -- Giant Eye Tentacle
+			elseif cid == 15334 then
 				timerGiantEyeTentacle:Stop()
 				warnGiantEyeTentacle:Show()
 				timerGiantEyeTentacle:Start()
-			elseif cid == 15728 then -- Giant Claw Tentacle
+			elseif cid == 15728 then
 				timerGiantClawTentacle:Stop()
 				warnGiantClawTentacle:Show()
 				timerGiantClawTentacle:Start()
@@ -174,7 +175,7 @@ end
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 26476 then
-		--I'm aware debuff stacks, but it's a context that doesn't matter to this mod
+
 		if not tContains(playersInStomach, args.destName) then
 			table.insert(playersInStomach, args.destName)
 		end
@@ -200,17 +201,17 @@ end
 
 function mod:UNIT_DIED(args)
 	local cid = self:GetCIDFromGUID(args.destGUID)
-	if cid == 15589 then -- Eye of C'Thun
+	if cid == 15589 then
 		self:SetStage(2)
 		warnPhase2:Show()
 		timerDarkGlareCD:Stop()
 		timerEyeTentacle:Stop()
-		timerClawTentacle:Stop() -- Claw Tentacle never respawns in phase2
+		timerClawTentacle:Stop()
 		timerEyeTentacle:Start(40.5)
 		timerGiantClawTentacle:Start(10.5)
 		timerGiantEyeTentacle:Start(41.3)
 		self:UnscheduleMethod("DarkGlare")
-	elseif cid == 15802 then -- Flesh Tentacle
+	elseif cid == 15802 then
 		fleshTentacles[args.destGUID] = nil
 		diedTentacles[args.destGUID] = true
 	end
@@ -226,9 +227,9 @@ function mod:OnSync(msg)
 		timerGiantClawTentacle:Stop()
 		timerGiantEyeTentacle:Stop()
 		timerWeakened:Start()
-		timerEyeTentacle:Start(83) -- 53+30
-		timerGiantClawTentacle:Start(53) -- Renew Giant Claw Tentacle Spawn Timer, After C'Thun be Weakened
-		timerGiantEyeTentacle:Start(83.7) -- Renew Giant Eye Tentacle Spawn Timer, After C'Thun be Weakened, A litter later than Eye Tentacles Spawn.(0.7s)
+		timerEyeTentacle:Start(83)
+		timerGiantClawTentacle:Start(53)
+		timerGiantEyeTentacle:Start(83.7)
 		if self.Options.InfoFrame then
 			DBM.InfoFrame:Hide()
 		end

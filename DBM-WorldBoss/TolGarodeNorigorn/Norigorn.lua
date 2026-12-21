@@ -1,20 +1,19 @@
-local mod = DBM:NewMod("Norigorn", "DBM-WorldBoss", 1)
+local addon = ...
+local mod = DBM:NewMod("Norigorn", addon, 1)
 local L   = mod:GetLocalizedStrings()
 local CL  = DBM_COMMON_L
 
-mod:SetRevision(("20210501000000"):sub(12, -3))
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(70010)
 mod:SetMinCombatTime(10)
 
 mod:RegisterCombat("combat", 70010)
 
-mod:RegisterEvents(
+mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 317274 317624 317275",
 	"SPELL_CAST_SUCCESS 317266 317278 317279",
 	"SPELL_AURA_APPLIED 317624 317273",
-	"SPELL_AURA_REMOVED",
-	"SPELL_SUMMON 317267",
-	"UNIT_HEALTH"
+	"SPELL_SUMMON 317267"
 )
 
 mod:AddTimerLine(L.name)
@@ -24,13 +23,10 @@ local timerStaktimer = mod:NewBuffActiveTimer(30, 317273, nil, "Healer|Tank", ni
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(1))
 local warnseti    = mod:NewCastAnnounce(317274, 2)
--- local warnPhase1     = mod:NewPhaseAnnounce(1, 2)
--- local warnPhase2Soon = mod:NewPrePhaseAnnounce(2, 2)
--- local warnPhase2     = mod:NewPhaseAnnounce(2, 2)
+
 local warnzemlea  = mod:NewCastAnnounce(317624, 1.5)
 
 local timerShpili = mod:NewCDTimer(60, 317267, nil, nil, nil, 3)
-
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(2))
 

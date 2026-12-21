@@ -2,7 +2,6 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
---Maulgar
 L = DBM:GetModLocalization("Maulgar")
 
 L:SetGeneralLocalization{
@@ -28,10 +27,6 @@ L:SetOptionLocalization{
 	TimerWhirl = "Отсчитывать время до окончания вихря"
 }
 
-L:SetMiscLocalization{
-}
-
---Gruul
 L = DBM:GetModLocalization("Gruul")
 
 L:SetGeneralLocalization{
@@ -39,25 +34,18 @@ L:SetGeneralLocalization{
 }
 
 L:SetTimerLocalization{
-	Strike = "Хлопок!",
+	Strike = "Удар «Зова камня»",
 	TimerFurnaceActive = "Печь активна",
 	TimerFurnaceInactive = "Печь не активна",
 	TimerBurnedFlesh = "Обожженная плоть (х2 урон)"
 
 }
 
-L:SetWarningLocalization{
-
-}
-
 L:SetOptionLocalization{
-	Strike = "Отсчет времени до хлопка",
+	Strike = "Отсчёт до удара «Зова камня»",
 	TimerFurnaceActive = "Отсчет времени пока печь активна",
 	TimerFurnaceInactive = "Отсчет времени пока печь не активна",
 	TimerBurnedFlesh = "Отсчет времени пока длится х2 урон по боссу",
 	Blow = "Отсчет до Ошеломляющего удара",
 	Hate = "Отсчет до Удара ненависти"
-}
-
-L:SetMiscLocalization{
 }

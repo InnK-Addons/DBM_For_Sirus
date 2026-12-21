@@ -1,14 +1,12 @@
-local mod	= DBM:NewMod("Razorgore", "DBM-BWL", 1)
+local addon = ...
+local mod	= DBM:NewMod("Razorgore", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(12435, 99999)--Bogus detection to prevent invalid kill detection if razorgore happens to die in phase 1
-
---mod:DisableEEKillDetection()--So disable only EE
-mod:SetModelID(12435)
+mod:SetRevision("20261220000000")
+mod:SetCreatureID(12435, 99999)
 
 mod:RegisterCombat("yell", L.YellPull)
-mod:SetWipeTime(180)--guesswork
+mod:SetWipeTime(180)
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 22425",
@@ -18,7 +16,6 @@ mod:RegisterEventsInCombat(
 	"UNIT_DIED"
 )
 
---ability.id = 22425 and type = "begincast" or (ability.id = 23040 or ability.id = 19873) and type = "cast"
 local warnPhase2			= mod:NewPhaseAnnounce(2)
 local warnFireballVolley	= mod:NewCastAnnounce(22425, 3)
 local warnConflagration		= mod:NewTargetNoFilterAnnounce(23023, 2)
@@ -26,7 +23,7 @@ local warnEggsLeft			= mod:NewCountAnnounce(19873, 1)
 
 local specWarnFireballVolley= mod:NewSpecialWarningMoveTo(22425, false, nil, nil, 2, 2)
 
-local timerAddsSpawn		= mod:NewTimer(47, "TimerAddsSpawn", 19879, nil, nil, 1)--Only for start of adds, not adds after the adds.
+local timerAddsSpawn		= mod:NewTimer(47, "TimerAddsSpawn", 19879, nil, nil, 1)
 
 mod:AddSpeedClearOption("BWL", true)
 
@@ -40,7 +37,7 @@ function mod:OnCombatStart()
 	if not self.vb.firstEngageTime then
 		self.vb.firstEngageTime = time()
 		if self.Options.FastestClear and self.Options.SpeedClearTimer then
-			--Custom bar creation that's bound to core, not mod, so timer doesn't stop when mod stops it's own timers
+
 			DBT:CreateBar(self.Options.FastestClear, DBM_CORE_L.SPEED_CLEAR_TIMER_TEXT, "Interface\\Icons\\Spell_Nature_TimeStop")
 		end
 	end
@@ -61,7 +58,7 @@ function mod:SPELL_CAST_SUCCESS(args)
 	if args.spellId == 23040 and self.vb.phase < 2 then
 		warnPhase2:Show()
 		self:SetStage(2)
-	--This may not be accurate, it depends on how large expanded combat log range is
+
 	elseif args.spellId == 19873 then
 		self.vb.eggsLeft = self.vb.eggsLeft - 1
 		warnEggsLeft:Show(string.format("%d/%d",30-self.vb.eggsLeft,30))
@@ -74,7 +71,6 @@ function mod:SPELL_AURA_APPLIED(args)
 	end
 end
 
---For some reason this no longer works
 function mod:CHAT_MSG_MONSTER_EMOTE(msg)
 	if (msg == L.Phase2Emote or msg:find(L.Phase2Emote)) and self.vb.phase < 2 then
 		self:SendSync("Phase2")
@@ -83,11 +79,11 @@ end
 
 function mod:UNIT_DIED(args)
 	local cid = self:GetCIDFromGUID(args.destGUID)
-	if cid == 12435 then--Only trigger kill for unit_died if he dies in phase 2 with everyone alive, otherwise it's an auto wipe.
+	if cid == 12435 then
 		if DBM:NumRealAlivePlayers() > 0 and self.vb.phase == 2 then
 			DBM:EndCombat(self)
 		else
-			DBM:EndCombat(self, true)--Pass wipe arg end combat
+			DBM:EndCombat(self, true)
 		end
 	end
 end

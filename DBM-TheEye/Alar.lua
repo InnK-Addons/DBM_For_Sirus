@@ -1,41 +1,26 @@
--------------------------------------------
--------------------------------------------
-
-local mod = DBM:NewMod("Alar", "DBM-TheEye", 1)
--- local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Alar", addon)
 
 local CL = DBM_COMMON_L
-mod:SetRevision("20220609123000") -- fxpw check 20220609123000
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(19514)
 mod:RegisterCombat("combat", 19514)
-mod:SetCreatureID(19514)
 mod:SetUsedIcons(3, 4, 5, 6, 7, 8)
 
-mod:RegisterEvents(
-	"SPELL_CAST_SUCCESS 34229 35181",
-	"SPELL_CAST_START 34342 46599",
-	"CHAT_MSG_MONSTER_YELL",
-	"CHAT_MSG_RAID_BOSS_WHISPER",
-	"CHAT_MSG_RAID_BOSS_EMOTE",
-	"SPELL_HEAL 34342"
-)
 mod:RegisterEventsInCombat(
-	"SPELL_CAST_SUCCESS 308640",
-	"SPELL_CAST_START 308638 308987 308633 308671 308663 308664 308665 308667",
+	"SPELL_CAST_SUCCESS 34229 35181 308640",
+	"SPELL_CAST_START 34342 46599 308638 308987 308633 308671 308663 308664 308665 308666",
+	"SPELL_HEAL 34342",
 	"UNIT_HEALTH"
 )
 
-
--- Normal
 local warnPlatSoon    = mod:NewAnnounce("WarnPlatSoon", 3, 46599)
 local warnFeatherSoon = mod:NewSoonAnnounce(34229, 4)
 local warnBombSoon    = mod:NewSoonAnnounce(35181, 3)
 local warnBomb        = mod:NewTargetAnnounce(35181, 3)
 
---local specWarnFeather			= mod:NewSpecialWarningSpell(34229, not mod:IsRanged())
 local specWarnBomb = mod:NewSpecialWarningYou(35181)
--- local specWarnPatch				= mod:NewSpecialWarningMove(35383)
 
 local timerNextPlat    = mod:NewTimer(43, "TimerNextPlat", 46599)
 local timerFeather     = mod:NewCastTimer(10, 34229)
@@ -43,36 +28,30 @@ local timerNextFeather = mod:NewCDTimer(180, 34229)
 local timerNextCharge  = mod:NewCDTimer(20, 35412)
 local timerNextBomb    = mod:NewCDTimer(46, 35181)
 
-local berserkTimerN = mod:NewBerserkTimer(360)
-local berserkTimerN2 = mod:NewBerserkTimer(480)
+local berserkTimer = mod:NewBerserkTimer(360)
 
--- Heroic
-local specWarnPhase2Soon    = mod:NewSpecialWarning("WarnPhase2Soon", 1) -- Вторая фаза
-local specWarnPhase2        = mod:NewSpecialWarning("WarnPhase2", 1) -- Вторая фаза
-local specWarnFlamefall     = mod:NewSpecialWarningSpell(308987, nil, nil, nil, 1, 2) -- Падение пламени
-local specWarnAnimated      = mod:NewSpecialWarningSpell(308633, nil, nil, nil, 1, 2) -- Ожившее плямя
-local specWarnFireSign      = mod:NewSpecialWarningSpell(308638, nil, nil, nil, 1, 2) -- Знак огня
-local specWarnPhoenixScream = mod:NewSpecialWarningSpell(308671, nil, nil, nil, 1, 2) -- Крик феникса
+local specWarnPhase2Soon    = mod:NewSpecialWarning("WarnPhase2Soon", 1)
+local specWarnPhase2        = mod:NewSpecialWarning("WarnPhase2", 1)
+local specWarnFlamefall     = mod:NewSpecialWarningSpell(308987, nil, nil, nil, 1, 2)
+local specWarnAnimated      = mod:NewSpecialWarningSpell(308633, nil, nil, nil, 1, 2)
+local specWarnFireSign      = mod:NewSpecialWarningSpell(308638, nil, nil, nil, 1, 2)
+local specWarnPhoenixScream = mod:NewSpecialWarningSpell(308671, nil, nil, nil, 1, 2)
 
-local timerAnimatedCD      = mod:NewCDTimer(70, 308633, nil, "Healer", nil, 5, nil, CL.HEALER_ICON) -- Ожившее плямя
-local timerFireSignCD      = mod:NewCDTimer(39, 308638, nil, "Healer", nil, 5, nil, CL.HEALER_ICON) -- Знак огня
-local timerFlamefallCD     = mod:NewCDTimer(31, 308987, nil, nil, nil, 1, nil, CL.DEADLY_ICON) -- Перезарядка перьев
-local timerPhoenixScreamCD = mod:NewCDTimer(20, 308671, nil, nil, nil, 1, nil, CL.HEROIC_ICON) -- Крик феникса
+local timerAnimatedCD      = mod:NewCDTimer(70, 308633, nil, "Healer", nil, 5, nil, CL.HEALER_ICON)
+local timerFireSignCD      = mod:NewCDTimer(39, 308638, nil, "Healer", nil, 5, nil, CL.HEALER_ICON)
+local timerFlamefallCD     = mod:NewCDTimer(31, 308987, nil, nil, nil, 1, nil, CL.DEADLY_ICON)
+local timerPhoenixScreamCD = mod:NewCDTimer(20, 308671, nil, nil, nil, 1, nil, CL.HEROIC_ICON)
 
+local timerAnimatedCast      = mod:NewCastTimer(2, 308633, nil, nil, nil, 2)
+local timerFireSignCast      = mod:NewCastTimer(1, 308638, nil, nil, nil, 2)
+local timerFlamefallCast     = mod:NewCastTimer(5, 308987, nil, nil, nil, 2, nil, CL.DEADLY_ICON, nil, 1, 5)
+local timerPhase2Cast        = mod:NewCastTimer(20, 308640, nil, nil, nil, 1, nil, CL.DEADLY_ICON)
 
-local timerAnimatedCast      = mod:NewCastTimer(2, 308633, nil, nil, nil, 2) -- Ожившее плямя
-local timerFireSignCast      = mod:NewCastTimer(1, 308638, nil, nil, nil, 2) -- Знак огня
-local timerFlamefallCast     = mod:NewCastTimer(5, 308987, nil, nil, nil, 2, nil, CL.DEADLY_ICON, nil, 1, 5) -- Каст перьев
-local timerPhase2Cast        = mod:NewCastTimer(20, 308640, nil, nil, nil, 1, nil, CL.DEADLY_ICON) -- Перефаза
--- 2 фаза --
-local timerPhoenixScreamCast = mod:NewCastTimer(2, 308671, nil, nil, nil, 6, nil, CL.HEROIC_ICON) -- Крик феникса
-local timerScatteringCast    = mod:NewCastTimer(20, 308663) -- Знак феникса: рассеяность
-local timerWeaknessCast      = mod:NewCastTimer(20, 308664) -- Знак феникса: слабость
-local timerFuryCast          = mod:NewCastTimer(20, 308665) -- Знак феникса: ярость
-local timerFatigueCast       = mod:NewCastTimer(20, 308667) -- Знак феникса: усталость
-
-local berserkTimerH  = mod:NewBerserkTimer(444)
-local berserkTimerH2 = mod:NewBerserkTimer(500)
+local timerPhoenixScreamCast = mod:NewCastTimer(2, 308671, nil, nil, nil, 6, nil, CL.HEROIC_ICON)
+local timerScatteringCast    = mod:NewCastTimer(20, 308663)
+local timerWeaknessCast      = mod:NewCastTimer(20, 308664)
+local timerFuryCast          = mod:NewCastTimer(20, 308665)
+local timerFatigueCast       = mod:NewCastTimer(20, 308666)
 
 mod:AddSetIconOption("SetIconOnAlar", 308663, true, true, { 2, 6, 7, 8 })
 mod:AddBoolOption("FeatherIcon")
@@ -82,8 +61,7 @@ mod:AddBoolOption("FeatherArrow")
 mod.vb.phase = 0
 
 local warned_preP1 = false
--- local LKTank
--- mod:SetStage(0)
+
 function mod:OnCombatStart()
 	DBM:FireCustomEvent("DBM_EncounterStart", 19514, "Al'ar")
 
@@ -92,10 +70,10 @@ function mod:OnCombatStart()
 		timerAnimatedCD:Start()
 		timerFireSignCD:Start()
 		timerFlamefallCD:Start()
-		berserkTimerH:Start()
+		berserkTimer:Start(444)
 		warned_preP1 = false
 	else
-		berserkTimerN:Start()
+		berserkTimer:Start()
 		timerNextPlat:Start(39)
 		timerNextFeather:Start()
 		warnPlatSoon:Schedule(36)
@@ -114,13 +92,13 @@ function mod:Platform()
 	self:ScheduleMethod(36, "Platform")
 end
 
-function mod:SPELL_HEAL(_, _, _, _, _, _, spellId)	-- 2 фаза обычки
+function mod:SPELL_HEAL(_, _, _, _, _, _, spellId)
 	if spellId == 34342 then
 		self:SetStage(2)
 		specWarnPhase2:Show()
-		berserkTimerN:Cancel()
-		berserkTimerN2:Start()
-		timerNextBomb:Start(30) -- пока на вскидку
+		berserkTimer:Cancel()
+		berserkTimer:Start(480)
+		timerNextBomb:Start(30)
 		timerNextPlat:Cancel()
 	end
 end
@@ -140,11 +118,11 @@ function mod:SPELL_CAST_SUCCESS(args)
 		if args:IsPlayer() then
 			specWarnBomb:Show()
 		end
-	elseif spellId == 308640 then -- Phase 2
+	elseif spellId == 308640 then
 		timerPhase2Cast:Start()
 		specWarnPhase2:Show()
-		berserkTimerH:Cancel()
-		berserkTimerH2:Start()
+		berserkTimer:Cancel()
+		berserkTimer:Start(500)
 		self:SetStage(2)
 	end
 end
@@ -161,41 +139,41 @@ function mod:SPELL_CAST_START(args)
 		timerNextCharge:Start()
 		timerNextBomb:Start()
 		warnBombSoon:Schedule(43)
-	elseif spellId == 46599 then -- Знак огня
+	elseif spellId == 46599 then
 		timerNextPlat:Start(33)
-	elseif spellId == 308638 then -- Знак огня
+	elseif spellId == 308638 then
 		specWarnFireSign:Show()
 		timerFireSignCD:Start()
 		timerFireSignCast:Start()
-	elseif spellId == 308987 then -- Падение пламени
+	elseif spellId == 308987 then
 		specWarnFlamefall:Show()
 		timerFlamefallCD:Start()
 		timerFlamefallCast:Start()
-	elseif spellId == 308633 then -- Ожившее плямя
+	elseif spellId == 308633 then
 		specWarnAnimated:Show()
 		timerAnimatedCD:Start()
 		timerAnimatedCast:Start()
-		------- 2 фаза ---------
-	elseif spellId == 308671 then -- Крик феникса
+
+	elseif spellId == 308671 then
 		timerPhoenixScreamCast:Start()
 		timerPhoenixScreamCD:Start()
 		specWarnPhoenixScream:Show()
-	elseif spellId == 308663 then -- Знак феникса: Рассеяность
+	elseif spellId == 308663 then
 		timerScatteringCast:Start()
 		if self.Options.SetIconOnAlar then
 			self:ScanForMobs(args.destGUID, 1, 7, 1, 0.1, 20, "SetIconOnAlar")
 		end
-	elseif spellId == 308664 then -- Знак феникса: Слабость
+	elseif spellId == 308664 then
 		timerWeaknessCast:Start()
 		if self.Options.SetIconOnAlar then
 			self:ScanForMobs(args.destGUID, 1, 6, 1, 0.1, 20, "SetIconOnAlar")
 		end
-	elseif spellId == 308665 then -- Знак феникса: Ярость
+	elseif spellId == 308665 then
 		timerFuryCast:Start()
 		if self.Options.SetIconOnAlar then
 			self:ScanForMobs(args.destGUID, 1, 2, 1, 0.1, 20, "SetIconOnAlar")
 		end
-	elseif spellId == 308667 then -- Знак феникса: Усталость
+	elseif spellId == 308666 then
 		timerFatigueCast:Start()
 		if self.Options.SetIconOnAlar then
 			self:ScanForMobs(args.destGUID, 1, 8, 1, 0.1, 20, "SetIconOnAlar")
@@ -203,18 +181,9 @@ function mod:SPELL_CAST_START(args)
 	end
 end
 
-
 function mod:UNIT_HEALTH(uId)
 		if not warned_preP1 and self:GetUnitCreatureId(uId) == 19514 and UnitHealth(uId) / UnitHealthMax(uId) <= 0.07 then
 		warned_preP1 = true
 		specWarnPhase2Soon:Show()
 		end
 end
-
----------------------------перья--------------------
-
-
-
-
-
-mod.SPELL_AURA_APPLIED_DOSE = mod.SPELL_AURA_APPLIED

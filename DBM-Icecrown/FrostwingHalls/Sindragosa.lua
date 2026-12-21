@@ -1,10 +1,10 @@
-local mod	= DBM:NewMod("Sindragosa", "DBM-Icecrown", 4)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Sindragosa", addon, 4)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(36853)
 mod:SetUsedIcons(3, 4, 5, 6, 7, 8)
-mod:SetMinSyncRevision(3712)
 
 mod:RegisterCombat("combat")
 
@@ -19,15 +19,12 @@ mod:RegisterEventsInCombat(
 )
 
 local strupper = strupper
-local myRealm = select(4, DBM:GetMyPlayerInfo())
 
--- General
 local berserkTimer				= mod:NewBerserkTimer(600)
 
-mod:AddBoolOption("RangeFrame", true) -- keep as BoolOption since the localization offers important information regarding boss ability and player debuff behaviour
+mod:AddBoolOption("RangeFrame", true)
 mod:AddBoolOption("ClearIconsOnAirphase", true)
 
--- Stage One
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(1))
 local warnAirphase				= mod:NewAnnounce("WarnAirphase", 2, 43810)
 local warnGroundphaseSoon		= mod:NewAnnounce("WarnGroundphaseSoon", 2, 43810)
@@ -48,13 +45,13 @@ local specWarnBlisteringCold	= mod:NewSpecialWarningRun(70123, nil, nil, nil, 4,
 local timerNextAirphase			= mod:NewTimer(110, "TimerNextAirphase", 43810, nil, nil, 6)
 local timerNextGroundphase		= mod:NewTimer(45, "TimerNextGroundphase", 43810, nil, nil, 6)
 local timerNextFrostBreath		= mod:NewNextTimer(22, 69649, nil, "Tank|Healer", nil, 5, nil, DBM_COMMON_L.TANK_ICON)
-local timerNextBlisteringCold	= mod:NewCDTimer(67, 70123, nil, nil, nil, 2, nil, DBM_COMMON_L.DEADLY_ICON, true, 2) -- Added "keep" arg
+local timerNextBlisteringCold	= mod:NewCDTimer(67, 70123, nil, nil, nil, 2, nil, DBM_COMMON_L.DEADLY_ICON, true, 2)
 local timerNextBeacon			= mod:NewNextCountTimer(16, 70126, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
 local timerBlisteringCold		= mod:NewCastTimer(6, 70123, nil, nil, nil, 2)
 local timerUnchainedMagic		= mod:NewCDTimer(30, 69762, nil, nil, nil, 3)
 local timerInstability			= mod:NewBuffFadesTimer(5, 69766, nil, nil, nil, 5)
 local timerChilledtotheBone		= mod:NewBuffFadesTimer(8, 70106, nil, nil, nil, 5)
-local timerTailSmash			= mod:NewCDTimer(30, 71077, nil, nil, nil, 2) -- random timer? Need more logs to confirm
+local timerTailSmash			= mod:NewCDTimer(30, 71077, nil, nil, nil, 2)
 
 local soundUnchainedMagic		= mod:NewSoundYou(69762, nil, "SpellCaster")
 
@@ -64,7 +61,6 @@ mod:AddBoolOption("AnnounceFrostBeaconIcons", false, "announce", nil, nil, nil, 
 mod:AddBoolOption("AssignWarnDirectionsCount", true, nil, nil, nil, nil, 70126)
 mod:AddNamePlateOption("FrostBeacon", 70126, true)
 
--- Stage Two
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(2))
 local warnPhase2				= mod:NewPhaseAnnounce(2, 2, nil, nil, nil, nil, nil, 2)
 local warnMysticBuffet			= mod:NewCountAnnounce(70128, 2, nil, false)
@@ -73,7 +69,6 @@ local specWarnMysticBuffet		= mod:NewSpecialWarningStack(70128, false, 5, nil, n
 
 local timerMysticBuffet			= mod:NewBuffFadesTimer(8, 70128, nil, nil, nil, 5)
 local timerNextMysticBuffet		= mod:NewNextTimer(6, 70128, nil, nil, nil, 2)
---local timerMysticAchieve		= mod:NewAchievementTimer(30, 4620, "AchievementMystic")
 
 mod:AddBoolOption("AchievementCheck", false, "announce", nil, nil, nil, 4620, "achievement")
 
@@ -101,9 +96,7 @@ local function ClearBeaconTargets(self)
 end
 
 do
-	-- local function sort_by_group(v1, v2)
-	-- 	return DBM:GetRaidSubgroup(DBM:GetUnitFullName(v1)) < DBM:GetRaidSubgroup(DBM:GetUnitFullName(v2))
-	-- end
+
 	function mod:SetBeaconIcons()
 		table.sort(beaconIconTargets, function(v1,v2) return DBM:GetRaidSubgroup(v1) < DBM:GetRaidSubgroup(v2) end)
 		local beaconIcons = 8
@@ -170,9 +163,9 @@ end
 local function warnUnchainedTargets(self)
 	if self.Options.RangeFrame then
 		if not playerUnchained then
-			DBM.RangeCheck:Show(21, unchainedDebuffFilter) -- 21.5 yd with new radar calculations. 21 here since radar code adds 0.5 to activeRange
+			DBM.RangeCheck:Show(21, unchainedDebuffFilter)
 		else
-			DBM.RangeCheck:Show(21)	-- 21.5 yd with new radar calculations. 21 here since radar code adds 0.5 to activeRange(это еще хз конечно как на сирусе)
+			DBM.RangeCheck:Show(21)
 		end
 	end
 	warnUnchainedMagic:Show(table.concat(unchainedTargets, "<, >"))
@@ -185,16 +178,16 @@ end
 local function directionBeaconTargets(self, index)
 	if index then
 		if self:IsDifficulty("normal25") then
-			if (index == 1 or index == 2) then directionIndex = 1		--LEFT
-			elseif (index == 3) then directionIndex = 2					--CENTER
-			else directionIndex = 3 end									--RIGHT
+			if (index == 1 or index == 2) then directionIndex = 1
+			elseif (index == 3) then directionIndex = 2
+			else directionIndex = 3 end
 		elseif self:IsDifficulty("heroic25") then
-			if (index == 1 or index == 2) then directionIndex = 1		--LEFT
-			elseif (index == 3 or index == 4) then directionIndex = 2	--CENTER
-			else directionIndex = 3 end									--RIGHT
+			if (index == 1 or index == 2) then directionIndex = 1
+			elseif (index == 3 or index == 4) then directionIndex = 2
+			else directionIndex = 3 end
 		elseif self:IsDifficulty("normal10", "heroic10") then
-			if index == 1 then directionIndex = 1						--LEFT
-			else directionIndex = 3 end									--RIGHT
+			if index == 1 then directionIndex = 1
+			else directionIndex = 3 end
 		end
 		specWarnFrostBeaconSide:Show(DirectionAssignments[directionIndex])
 		specWarnFrostBeaconSide:Play(DirectionVoiceAssignments[directionIndex] or "scatter")
@@ -206,7 +199,7 @@ local function ResetRange(self)
 		DBM.RangeCheck:DisableBossMode()
 	end
 end
--- mod:SetStage(0)
+
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 36853, "Sindragosa")
 	self:SetStage(1)
@@ -234,7 +227,7 @@ function mod:OnCombatEnd(wipe)
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(69649, 71056, 71057, 71058) or args:IsSpellID(73061, 73062, 73063, 73064) then--Frost Breath
+	if args:IsSpellID(69649, 71056, 71057, 71058) or args:IsSpellID(73061, 73062, 73063, 73064) then
 		warnFrostBreath:Show()
 		timerNextFrostBreath:Start()
 	elseif args.spellId == 71077 then
@@ -246,16 +239,16 @@ function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
 	if spellId == 70126 then
 		beaconTargets[#beaconTargets + 1] = args.destName
-		if DBM:CanUseNameplateIcons() and self.Options.FrostBeacon then
+		if self.Options.FrostBeacon then
 			DBM.Nameplate:Show(args.destGUID, 70126)
 		end
 		if args:IsPlayer() then
 			playerBeaconed = true
-			-- Beacon Direction snippet
+
 			if self.vb.phase == 1 and self.Options.SpecWarn70126moveto then
 				for i = 1, #beaconTargets do
 					local targetName = beaconTargets[i]
-					if targetName == DBM:GetMyPlayerInfo() then
+					if targetName == UnitName("player") then
 						directionBeaconTargets(self, i)
 					end
 				end
@@ -268,14 +261,14 @@ function mod:SPELL_AURA_APPLIED(args)
 			table.insert(beaconIconTargets, DBM:GetRaidUnitId(args.destName))
 			self:UnscheduleMethod("SetBeaconIcons")
 			if (self:IsDifficulty("normal25") and #beaconIconTargets >= 5) or (self:IsDifficulty("heroic25") and #beaconIconTargets >= 6) or (self:IsDifficulty("normal10", "heroic10") and #beaconIconTargets >= 2) then
-				self:SetBeaconIcons()--Sort and fire as early as possible once we have all targets.
+				self:SetBeaconIcons()
 			else
-				if self:LatencyCheck() then--Icon sorting is still sensitive and should not be done by laggy members that don't have all targets.
+				if self:LatencyCheck() then
 					self:ScheduleMethod(0.3, "SetBeaconIcons")
 				end
 			end
 		end
-		if self.vb.phase == 2 then--Phase 2 there is only one icon/beacon, don't use sorting method if we don't have to.
+		if self.vb.phase == 2 then
 			p2_beacon_num = p2_beacon_num + 1
 			timerNextBeacon:Start(16, p2_beacon_num)
 			if self.Options.SetIconOnFrostBeacon then
@@ -309,7 +302,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		else
 			self:Schedule(0.3, warnUnchainedTargets, self)
 		end
-	elseif spellId == 70106 then	--Chilled to the bone (melee)
+	elseif spellId == 70106 then
 		if args:IsPlayer() then
 			timerChilledtotheBone:Start()
 			if (self:IsHeroic() and (args.amount or 1) >= 4) or (args.amount or 1) >= 8 then
@@ -319,7 +312,7 @@ function mod:SPELL_AURA_APPLIED(args)
 				warnChilledtotheBone:Show(args.amount or 1)
 			end
 		end
-	elseif spellId == 69766 then	--Instability (casters)
+	elseif spellId == 69766 then
 		if args:IsPlayer() then
 			timerInstability:Start()
 			if (self:IsHeroic() and (args.amount or 1) >= 4) or (args.amount or 1) >= 8 then
@@ -329,7 +322,7 @@ function mod:SPELL_AURA_APPLIED(args)
 				warnInstability:Show(args.amount or 1)
 			end
 		end
-	elseif args:IsSpellID(70127, 72528, 72529, 72530) then	--Mystic Buffet (phase 2 - everyone)
+	elseif args:IsSpellID(70127, 72528, 72529, 72530) then
 		if args:IsPlayer() then
 			timerMysticBuffet:Start()
 			timerNextMysticBuffet:Start()
@@ -340,7 +333,7 @@ function mod:SPELL_AURA_APPLIED(args)
 				warnMysticBuffet:Show(args.amount or 1)
 			end
 			if self.Options.AchievementCheck and not self.vb.warnedfailed and (args.amount or 1) < 2 then
-				--timerMysticAchieve:Start()
+
 			end
 		end
 		if args:IsDestTypePlayer() then
@@ -369,20 +362,20 @@ function mod:SPELL_AURA_REMOVED(args)
 		end
 	elseif spellId == 70126 then
 		self.vb.activeBeacons = false
-		if DBM:CanUseNameplateIcons() and self.Options.FrostBeacon then
+		if self.Options.FrostBeacon then
 			DBM.Nameplate:Hide(args.destGUID, 70126)
 		end
-	elseif spellId == 70106 then	--Chilled to the bone (melee)
+	elseif spellId == 70106 then
 		if args:IsPlayer() then
 			timerChilledtotheBone:Cancel()
 		end
-	elseif spellId == 69766 then	--Instability (casters)
+	elseif spellId == 69766 then
 		if args:IsPlayer() then
 			timerInstability:Cancel()
 		end
 	elseif args:IsSpellID(70127, 72528, 72529, 72530) then
 		if args:IsPlayer() then
-			--timerMysticAchieve:Cancel()
+
 			timerMysticBuffet:Cancel()
 		end
 	end
@@ -390,15 +383,14 @@ end
 
 function mod:SPELL_CAST_SUCCESS(args)
 	local spellId = args.spellId
-	if spellId == 70117 then--Icy Grip Cast, not blistering cold, but adds an extra 1sec to the warning
+	if spellId == 70117 then
 		specWarnBlisteringCold:Show()
 		specWarnBlisteringCold:Play("runout")
 		timerBlisteringCold:Start()
 		timerNextBlisteringCold:Start()
 
-		if self.Options.RangeFrame then -- todo fxpw
-			-- DBM.RangeCheck:SetBossRange(25, self:GetBossUnitByCreatureId(36853))
-			-- self:Schedule(5.5, ResetRange, self)
+		if self.Options.RangeFrame then
+
 		end
 	end
 end
@@ -418,10 +410,10 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 		warnAirphase:Show()
 		timerNextFrostBreath:Cancel()
 		timerUnchainedMagic:Start(55)
-		timerNextBlisteringCold:Start(80)--Not exact anywhere from 80-110seconds after airphase begin
+		timerNextBlisteringCold:Start(80)
 		timerNextAirphase:Start()
 		timerNextGroundphase:Start()
-		timerTailSmash:Start(68) -- 2 logs from late 2021 with 68 seconds after airphase begin. Need more logs to validate
+		timerTailSmash:Start(68)
 		warnGroundphaseSoon:Schedule(37.5)
 		self.vb.activeBeacons = true
 	elseif (msg == L.YellPhase2 or msg:find(L.YellPhase2)) or (msg == L.YellPhase2Dem or msg:find(L.YellPhase2Dem)) then

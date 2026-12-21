@@ -1,8 +1,10 @@
-local mod = DBM:NewMod("Kazrogal", "DBM-Hyjal")
-local L   = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Kazrogal", addon)
 local CL  = DBM_COMMON_L
 
-mod:SetRevision("20220901020228")
+local L = mod:GetLocalizedStrings()
+
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(17888)
 
 mod:RegisterCombat("combat")
@@ -11,15 +13,13 @@ mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 318818 318824 318823 318834 318833 318841",
 	"SPELL_CAST_SUCCESS 318828 318825 318826 318839",
 	"SPELL_AURA_APPLIED 318819 318825 318845 318822 318828 318839",
-	--"SPELL_AURA_REFRESH ",
+
 	"SPELL_AURA_REMOVED 318822",
 	"UNIT_TARGET",
-	--"SPELL_SUMMON ",
+
 	"UNIT_HEALTH"
 )
 
-
-local warn2phaseSoon = mod:NewPrePhaseAnnounce(2, nil, nil, nil, nil, nil, 2)
 local warnPhase      = mod:NewPhaseChangeAnnounce(2, nil, nil, nil, nil, nil, 2)
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(1))
@@ -30,14 +30,14 @@ local warnFatalBlowofFilth          = mod:NewCastAnnounce(318833, 4, 1.5)
 local specwarnAbbasSoon             = mod:NewSpecialWarningSoon(318825, nil, nil, nil, 1, 3)
 local specWarnBurningSoul           = mod:NewSpecialWarningDispel(318828, "RemoveMagic", nil, nil, 1, 3)
 local specWarnHorrorflames          = mod:NewSpecialWarningInterrupt(318822, "HasInterrupt", nil, nil, 1, 2)
-local specWarnUnstoppableOnslaught  = mod:NewSpecialWarning("|cff71d5ff|Hspell:318822|hНеудержимый натиск|h|r Закончился можно сбивать касты!","HasInterrupt")
+local specWarnUnstoppableOnslaught  = mod:NewSpecialWarning("InterruptAgain","HasInterrupt")
 local specWarnGTFO                  = mod:NewSpecialWarningGTFO(318825, nil, nil, nil, 4, 8)
 local timerMarkCD                   = mod:NewNextCountTimer(24, 318818, nil, nil, nil, 2, nil, CL.IMPORTANT_ICON)
 local timerBurningSoulCD            = mod:NewNextCountTimer(20, 318828, nil, "RemoveMagic", nil, 3, nil, CL.HEALER_ICON)
 local timerHorrorflamesCD           = mod:NewNextCountTimer(16, 318824, nil, nil, nil, 3)
-local timerUnstableAbyssalsCD    	  = mod:NewNextCountTimer(90, 318825, "Падение Абиссалов", nil, nil, 4, nil, CL.DEADLY_ICON)
+local timerUnstableAbyssalsCD    	  = mod:NewNextCountTimer(90, 318825, nil, nil, nil, 4, nil, CL.DEADLY_ICON)
 local timerInfernalStrikeCD         = mod:NewNextTimer(9, 318823, nil, "Tank|Healer", nil, 4, nil, CL.TANK_ICON)
-local timerunstoppableonslaughtBuff = mod:NewBuffActiveTimer(25, 318822, nil, "HasInterrupt", nil, 4, nil, CL.INTERRUPT_ICON) --ad
+local timerunstoppableonslaughtBuff = mod:NewBuffActiveTimer(25, 318822, nil, "HasInterrupt", nil, 4, nil, CL.INTERRUPT_ICON)
 local timerFatalBlowofFilthCD       = mod:NewNextTimer(17, 318833, nil, "Tank|Healer", nil, 4, nil, CL.TANK_ICON)
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(2))
@@ -53,10 +53,6 @@ local warnInfernalStrike3p = mod:NewCastAnnounce(318841, 4, 1.5)
 
 local timerInfernalStrike3pCD = mod:NewNextTimer(6, 318841, nil, "Tank|Healer", nil, 4, nil, CL.TANK_ICON)
 
---local MarkBuff = DBM:GetSpellInfoNew(318819)
--- local warned_F2 = false
--- local warned_F3 = false
--- last = math.floor(UnitMana(player) / UnitManaMax(player) * 100)
 local AbbGuids = {}
 mod.vb.BurningCount = 0
 mod.vb.MarkCount = 0
@@ -66,9 +62,7 @@ mod.vb.FallofFilthCount = 0
 local kik = false
 mod:AddInfoFrameOption(318819, true)
 mod:AddBoolOption("SetAbbIcon", false)
-mod:AddBoolOption("AnnounceVoicePhase", true, "misc")
 local MarkBuff = DBM:GetSpellInfoNew(318819)
--- mod:AddBoolOption("HpOff", true)
 
 local function Abyssals(self)
 	self.vb.AbyssalsCount = self.vb.AbyssalsCount + 1
@@ -76,8 +70,7 @@ local function Abyssals(self)
 	specwarnAbbasSoon:Schedule(mod:GetStage() == 1 and 86 or 16)
 	specwarnAbbasSoon:Schedule(mod:GetStage() == 1 and 89 or 19)
 	self:Schedule((mod:GetStage() == 1 and 90) or 20, Abyssals, self)
-	--warnAbbasSoon:Schedule(55)
-	--warnAbbasSoon:Schedule(59)
+
 end
 
 function mod:OnCombatStart(delay)
@@ -91,8 +84,7 @@ function mod:OnCombatStart(delay)
 	self.vb.FallofFilthCount = 0
 	self.vb.AbbIcon = 8
 	kik = false
-	-- warned_F2 = false
-	-- warned_F3 = false
+
 	timerHorrorflamesCD:Start(15, self.vb.HorrorflamesCount)
 	timerInfernalStrikeCD:Start(7)
 	timerBurningSoulCD:Start(nil, self.vb.BurningCount)
@@ -149,15 +141,10 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	local stage = mod:GetStage()
 	if args:IsSpellID(318828) then
 		self.vb.BurningCount = self.vb.BurningCount + 1
 		timerBurningSoulCD:Start(nil, self.vb.BurningCount + 1)
-		--[[elseif args:IsSpellID(318826) and stage == 3 then
-		self.vb.AbyssalsCount = self.vb.AbyssalsCount + 1
-		timerUnstableAbyssalsCD:Start(20, self.vb.AbyssalsCount + 1)
-		specwarnAbbasSoon:Schedule(16)
-		specwarnAbbasSoon:Schedule(19)]]
+
 	elseif args:IsSpellID(318839) then
 		timerMutilationlCD:Start()
 	end
@@ -168,7 +155,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		warnMark:Show(args.destName)
 	elseif args:IsSpellID(318839) and self:AntiSpam(2) then
 		specWarnMutilation:Show(args.destName)
-		--timerMutilationlCD:Start()
+
 	elseif args:IsSpellID(318825) and self:AntiSpam(4) then
 		specWarnGTFO:Show(args.spellName)
 	elseif args:IsSpellID(318822) and not kik then
@@ -186,13 +173,10 @@ function mod:SPELL_AURA_REMOVED(args)
 	end
 end
 
-local hp
-local stage
 function mod:UNIT_HEALTH(uId)
-	stage = self:GetStage()
-	if self:GetUnitCreatureId(uId) == 17888 then
-		hp = DBM:GetBossHPByUnitID(uId)
-	end
+	if self:GetUnitCreatureId(uId) ~= 17888 then return end
+	local stage = self:GetStage()
+	local hp = DBM:GetBossHPByUnitID(uId)
 	if stage and hp then
 		if hp < 67 and stage == 1 then
 			self:SetStage(2)
@@ -204,11 +188,10 @@ function mod:UNIT_HEALTH(uId)
 			timerMarkCD:Stop()
 			timerBurningSoulCD:Stop()
 			specwarnAbbasSoon:Cancel()
-			specwarnAbbasSoon:Cancel()
 			timerMutilationlCD:Start()
 			timerFallofFilthCD:Start(16.5, self.vb.BurningCount)
 			timerFatalBlowofFilthCD:Start(15)
-		elseif hp < 33 and stage == 2 then -- -_-
+		elseif hp < 33 and stage == 2 then
 			self.vb.AbyssalsCount = 0
 			self:SetStage(3)
 			warnPhase:Show(DBM_CORE_L.AUTO_ANNOUNCE_TEXTS.stage:format(3))
@@ -216,7 +199,7 @@ function mod:UNIT_HEALTH(uId)
 			timerFallofFilthCD:Stop()
 			timerUnstableAbyssalsCD:Start(20)
 			self:Schedule(20, Abyssals, self)
-			timerHorrorflamesCD:Start(10) -- ~~~~~~
+			timerHorrorflamesCD:Start(10)
 			specwarnAbbasSoon:Schedule(8)
 		end
 	end
@@ -227,20 +210,20 @@ local function ScanWhitName(name)
 	for i = 1, GetNumRaidMembers() do
 		local unit = "raid" .. i .. "target"
 		local guid = UnitGUID(unit)
-		-- if name == "Некромант" then
+
 		if guid and UnitName(unit) == name and not AbbGuids[guid] then
 			target = unit
 			AbbGuids[guid] = true
 			return target
 		end
-		-- end
+
 	end
 	return nil
 end
 
 function mod:UNIT_TARGET()
 	if self.Options.SetAbbIcon then
-		local uid = ScanWhitName("Нестабильный абиссал")
+		local uid = ScanWhitName(L.UnstableAbyssal)
 		if uid then
 			if self:GetStage() == 1 then
 				self:SetIcon(uid, self.vb.AbbIcon)

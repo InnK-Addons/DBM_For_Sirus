@@ -1,75 +1,96 @@
-local mod = DBM:NewMod("Magtheridon", "DBM-Magtheridon")
+local addon = ...
+local mod = DBM:NewMod("Magtheridon", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261221000000")
 mod:SetCreatureID(17257)
 
-mod:SetModelID(17257)
 mod:RegisterCombat("yell", L.YellPhase1)
 mod:RegisterCombat("combat", 17257)
 
-mod:RegisterEvents(
-	"CHAT_MSG_MONSTER_YELL",
-	"CHAT_MSG_MONSTER_EMOTE",
-	"SPELL_CAST_START 30510"
-)
+mod:RegisterEvents("CHAT_MSG_MONSTER_EMOTE")
 mod:RegisterEventsInCombat(
-	"SPELL_CAST_START 305158 305159 305160 305134 30616 30510",
-	"SPELL_CAST_SUCCESS 30572 305166 30510",
+	"CHAT_MSG_MONSTER_YELL",
+	"SPELL_CAST_START 305158 305159 305160 305165 305134 30616",
+	"SPELL_CAST_SUCCESS 30572 305166",
 	"UNIT_SPELLCAST_SUCCEEDED",
-	"SPELL_AURA_APPLIED 305131 305135 44032",
+	"SPELL_AURA_APPLIED 305131 305132 305135 44032 30168",
+	"SPELL_AURA_REFRESH 305135",
+	"SPELL_AURA_REMOVED 305135 30168",
 	"UNIT_HEALTH",
-	"SPELL_DAMAGE"
+	"SPELL_DAMAGE 305133"
 )
 
-local MyRealm = select(4, DBM:GetMyPlayerInfo())
+mod:AddBoolOption("AnnounceSeal", false)
 mod:AddInfoFrameOption(44032, true)
 
 mod:AddTimerLine(DBM_CORE_L.NORMAL_MODE)
 
-local timerNovaNormalCD         = mod:NewCDTimer(60, 30616, nil, nil, nil, 3) -- таймер вспышка огненной звезды из обычки
-local timerQuakeCD				= mod:NewCDTimer(50, 30572, nil, nil, nil, 3) -- таймер сотрясения в нормале
-local timerDebris				= mod:NewCastTimer(16, 36449) -- Потолок
+local timerNovaNormalCD         = mod:NewCDTimer(60, 30616, nil, nil, nil, 3)
+local timerQuakeCD				= mod:NewCDTimer(50, 30572, nil, nil, nil, 3)
+local timerDebris				= mod:NewCastTimer(16, 36449)
 
-local warnNovaNormal			= mod:NewSoonAnnounce(30616, 4) -- Вспышка огненной звезды (скилл из обычки)
-local warnQuake					= mod:NewSpellAnnounce(30572, 3) -- сотрясение в нормале (откидывание)
-local warnDebris				= mod:NewSpellAnnounce(36449, 3) -- Потолок
+local warnNovaNormal			= mod:NewSoonAnnounce(30616, 4)
+local warnQuake					= mod:NewSpellAnnounce(30572, 3)
+local warnDebris				= mod:NewSpellAnnounce(36449, 3)
 
 local specWarnNovaNormal 		= mod:NewSpecialWarningSpell(30616, nil, nil, nil, 1, 2)
 
 mod:AddTimerLine(DBM_CORE_L.HEROIC_MODE)
 
-local timerNovaHeroicCD 		= mod:NewCDTimer(80, 305129, nil, nil, nil, 3) -- таймер вспышки скверны из героика
-local timerHandOfMagtCD			= mod:NewCDTimer(15, 305131, nil, nil, nil, 3) -- печать магтеридона
-local timerDevastatingStrikeCD	= mod:NewCDTimer(15, 305134, nil, "Tank|Healer", nil, 1) -- сокрушительный удар
-local timerShatteredArmor		= mod:NewTargetTimer(30, 305135, nil, "Tank|Healer", nil, 1) -- дебаф сокрушнительного удара
+local timerGates = mod:NewTimer(80, "TimerGates", 305158, nil, nil, 3)
+local timerHandOfMagtCD			= mod:NewCDTimer(15, 305131, nil, nil, nil, 3)
+local timerDevastatingStrikeCD	= mod:NewCDTimer(15, 305134, nil, "Tank|Healer", nil, 1)
+local timerShatteredArmor		= mod:NewTargetTimer(30, 305135, nil, "Tank|Healer", nil, 1)
 
-local warnNovaHeroic       		= mod:NewSoonAnnounce(305129, 10) -- Вспышка скверны
-local warnHandOfMagt        	= mod:NewSpellAnnounce(305131, 1) -- Печать магтеридона
-local warnDevastatingStrike 	= mod:NewSpellAnnounce(305134, 3, nil, "Tank|Healer") -- сокрушительный удар
+local warnGatesSoon = mod:NewAnnounce("WarnGatesSoon", 3, 305158)
+local warnHandOfMagt        	= mod:NewTargetAnnounce(305131, 1)
+local warnDevastatingStrike 	= mod:NewSpellAnnounce(305134, 3, nil, "Tank|Healer")
 
-local specWarnNovaHeroic        = mod:NewSpecialWarningSpell(305129, nil, nil, nil, 1, 2) -- Вспышка скверны (скилл из героика)
-local specWarnHandOfMagt        = mod:NewSpecialWarningSpell(305131, nil, nil, nil, 1, 2) -- Печать магтеридона
-local specWarnDevastatingStrike = mod:NewSpecialWarningYou(305134, "Tank", nil, nil, nil, 1, 2) --Оповещение на экран о получении сокрушительного удара
+local gateWarnings = {
+	[305158] = mod:NewSpecialWarningSpell(305158, nil, nil, nil, 1, 2),
+	[305159] = mod:NewSpecialWarningSpell(305159, nil, nil, nil, 1, 2),
+	[305160] = mod:NewSpecialWarningSpell(305160, nil, nil, nil, 1, 2)
+}
+local specWarnHandOfMagt        = mod:NewSpecialWarningSpell(305131, nil, nil, nil, 1, 2)
+local specWarnDevastatingStrike = mod:NewSpecialWarningYou(305134, "Tank", nil, nil, nil, 1, 2)
 
 local berserkTimer				= mod:NewBerserkTimer(600)
-local timerPull   				= mod:NewTimer(9, "Pull", 305131, nil, nil, 6) -- Пулл босса
+local timerPull   				= mod:NewTimer(9, "Pull", 305131, nil, nil, 6)
 
 local warnPhase3Soon			= mod:NewPrePhaseAnnounce(3)
 local warnPhase3				= mod:NewPhaseAnnounce(3)
 
-mod.vb.warned_preP2 = false
-mod.vb.warned_preP3 = false
-
 local MgDebuff = DBM:GetSpellInfoNew(44032)
---
-local handTargets = {}
-local targetShattered
+
+local function setGates(remaining)
+	timerGates:Stop()
+	warnGatesSoon:Cancel()
+	if remaining and remaining > 0 then
+		timerGates:Start(remaining)
+		if remaining > 5 then warnGatesSoon:Schedule(remaining - 5) end
+	end
+end
+
+local function suspend(timer)
+	local remaining = timer:GetRemaining()
+	if remaining > 0 then
+		timer:Stop()
+		return GetTime() + remaining
+	end
+end
+
+local function resume(timer, due)
+	if not due or timer:IsStarted() then return end
+	local remaining = due - GetTime()
+	if remaining <= 0 then remaining = remaining + 15 end
+	if remaining > 0 then timer:Start(remaining) end
+end
 
 local lastQuake = 0
 local elapsed, total
 local fakeQuake = false
---
+
 function mod:Nova()
 	timerNovaNormalCD:Start()
 	warnNovaNormal:Schedule(55)
@@ -115,12 +136,16 @@ function mod:ExtendQuake(extendBy)
 end
 
 function mod:OnCombatStart(delay)
+	self.vb.warned_preP2, self.vb.warned_preP3 = false, false
+	table.wipe(warnHandOfMagt.combinedtext)
+	self.sealDue, self.strikeDue = nil, nil
+	lastQuake = GetTime()
 	DBM:FireCustomEvent("DBM_EncounterStart", 17257, "Magtheridon")
 	self:SetStage(1)
 	if self:IsHeroic() then
-		timerNovaHeroicCD:Start()
-        timerHandOfMagtCD:Start()
-        timerDevastatingStrikeCD:Start()
+		setGates(80 - delay)
+		if delay < 20 then timerHandOfMagtCD:Start(20 - delay) end
+		if delay < 30 then timerDevastatingStrikeCD:Start(30 - delay) end
 	elseif self:IsNormal() then
 		fakeQuake = false
 		self:Quake(30)
@@ -130,53 +155,52 @@ function mod:OnCombatStart(delay)
 end
 
 function mod:CHAT_MSG_MONSTER_EMOTE(msg)
-	if MyRealm == 5 and (msg == L.YellPullShort or msg:find(L.YellPullShort)) then
+	if msg:find(L.YellPullShort, 1, true) then
 		timerPull:Start()
-	end
-	if MyRealm ~= 5 and (msg == L.YellPullAcolytes or msg:find(L.YellPullAcolytes)) then
-		timerPull:Start(120)
 	end
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(305158, 305159, 305160) then
-		warnNovaHeroic:Show()
-		timerNovaHeroicCD:Start()
-        specWarnNovaHeroic:Show(args.sourceName)
-        timerDevastatingStrikeCD:Start()
-    elseif args:IsSpellID(305134) then
-        targetShattered = self:GetBossTarget(17257)
-        warnDevastatingStrike:Show(targetShattered)
-		specWarnDevastatingStrike:Show(targetShattered)
+	local gate = gateWarnings[args.spellId]
+	if gate then
+		gate:Show()
+		timerHandOfMagtCD:DelayUntilCastEnds(2.4)
+		timerDevastatingStrikeCD:DelayUntilCastEnds(2.4)
+		setGates(args.spellId ~= 305160 and 80 or nil)
+	elseif args.spellId == 305165 then
+		setGates()
+	elseif args.spellId == 305134 then
+		local target = self:GetBossTarget(17257)
+		warnDevastatingStrike:Show(target)
+		if target == UnitName("player") then specWarnDevastatingStrike:Show() end
 		timerDevastatingStrikeCD:Start()
-    elseif args:IsSpellID(30616) then
-        specWarnNovaNormal:Show(args.sourceName)
-        self:Nova()
-    end
+	elseif args.spellId == 30616 then
+		specWarnNovaNormal:Show(args.sourceName)
+		self:Nova()
+	end
 end
 
-function mod:SPELL_DAMAGE(_, _, _, _, _, destFlags, spellId) -- слакер пишет в рейд что взорвал печать
+function mod:SPELL_DAMAGE(_, _, _, _, _, destFlags, spellId)
 	if spellId == 305133 and bit.band(destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and bit.band(destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0 then
-		SendChatMessage(L.YellHandfail, "RAID")
+		if self.Options.AnnounceSeal and IsInRaid() then SendChatMessage(L.YellHandfail, "RAID") end
 	end
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
 	if args:IsSpellID(305166) then
-		handTargets[#handTargets + 1] = args.destName
-		if #handTargets >= 3 then
-			warnHandOfMagt:Show(table.concat(handTargets, ">, <"))
-			table.wipe(handTargets)
-		end
 		timerHandOfMagtCD:Start()
 	elseif args:IsSpellID(30572) then
 		fakeQuake = true
-    end
+	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(305131) and args:IsPlayer() then
-		specWarnHandOfMagt:Show()
+	if args:IsSpellID(305131, 305132) then
+		if args.spellId == 305131 then warnHandOfMagt:CombinedShow(0.7, args.destName) end
+		if args:IsPlayer() and self:AntiSpam(1, "seal") then specWarnHandOfMagt:Show() end
+	elseif args.spellId == 30168 and args:GetDestCreatureID() == 17257 and self:IsHeroic() then
+		self.sealDue = suspend(timerHandOfMagtCD)
+		self.strikeDue = suspend(timerDevastatingStrikeCD)
 	elseif args:IsSpellID(305135) then
 		timerShatteredArmor:Start(args.destName)
 	elseif args:IsSpellID(44032) then
@@ -187,8 +211,22 @@ function mod:SPELL_AURA_APPLIED(args)
 	end
 end
 
+function mod:SPELL_AURA_REFRESH(args)
+	if args.spellId == 305135 then timerShatteredArmor:Start(args.destName) end
+end
+
+function mod:SPELL_AURA_REMOVED(args)
+	if args.spellId == 305135 then
+		timerShatteredArmor:Stop(args.destName)
+	elseif args.spellId == 30168 and args:GetDestCreatureID() == 17257 and self:IsHeroic() then
+		resume(timerHandOfMagtCD, self.sealDue)
+		resume(timerDevastatingStrikeCD, self.strikeDue)
+		self.sealDue, self.strikeDue = nil, nil
+	end
+end
+
 function mod:UNIT_SPELLCAST_SUCCEEDED(unit, spellName, ...)
-	if UnitName(unit) == L.name and spellName == L.Quake then
+	if self:GetUnitCreatureId(unit) == 17257 and spellName == GetSpellInfo(30572) then
 		self:ScheduleMethod(0.1, "QuakeFakeDetection")
 	end
 end
@@ -196,10 +234,12 @@ end
 function mod:UNIT_HEALTH(uId)
 	if self:GetUnitCreatureId(uId) == 17257 then
 		if self:IsHeroic() then
-			if not self.vb.warned_preP2  and DBM:GetBossHP(17257) <= 53 then
+			local hp = DBM:GetBossHP(17257)
+			if not hp then return end
+			if not self.vb.warned_preP2 and hp <= 53 then
 				self.vb.warned_preP2 = true
 				warnPhase3Soon:Show()
-			elseif not self.vb.warned_preP3 and DBM:GetBossHP(17257) <= 50 then
+			elseif not self.vb.warned_preP3 and hp <= 50 then
 				self.vb.warned_preP3 = true
 				warnPhase3:Show()
 				self:SetStage(3)
@@ -219,13 +259,13 @@ end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L.YellPhase2 then
-        if self:IsNormal() then
+		if self:IsNormal() then
 			warnDebris:Show()
 			timerDebris:Start()
 			self:ExtendNova(13)
 			self:ExtendQuake(13)
 		elseif self:IsHeroic() then
-			timerNovaHeroicCD:Cancel()
+			setGates()
 		end
 	end
 end
@@ -234,6 +274,7 @@ function mod:OnCombatEnd(wipe)
 	DBM:FireCustomEvent("DBM_EncounterEnd", 17257, "Magtheridon", wipe)
 	self:UnscheduleMethod("Quake")
 	self:UnscheduleMethod("Nova")
+	setGates()
 	if self.Options.InfoFrame then
 		DBM.InfoFrame:Hide()
 	end

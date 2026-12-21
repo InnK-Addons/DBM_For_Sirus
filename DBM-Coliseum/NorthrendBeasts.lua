@@ -1,10 +1,10 @@
-local mod	= DBM:NewMod("NorthrendBeasts", "DBM-Coliseum")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("NorthrendBeasts", addon)
+local L = mod:GetLocalizedStrings()
 
 local CL = DBM_COMMON_L
 
-mod:SetRevision("20220518110528")
-mod:SetMinSyncRevision(7007)
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(34796, 35144, 34799, 34797)
 mod:SetMinCombatTime(30)
 mod:SetUsedIcons(1, 2, 3, 4, 5, 6, 7, 8)
@@ -18,7 +18,7 @@ mod:RegisterEvents(
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 66689 67650 67651 67652 66313 66330 67647 67648 67649 66794 67644 67645 67646 66821 66818 66901 67615 67616 67617 66902 67627 67628 67629",
 	"SPELL_CAST_SUCCESS 67641 66883 67642 67643 66824 67612 67613 67614 66879 67624 67625 67626",
-	"SPELL_AURA_APPLIED 67477 66331 67478 67479 67657 66759 67658 67659 66823 67618 67619 67620 66869 66758 66636 68335",
+	"SPELL_AURA_APPLIED 67477 66331 67478 67479 67657 66759 67658 67659 66823 67618 67619 67620 66869 66758 66636 68335 66407 66408",
 	"SPELL_AURA_APPLIED_DOSE 67477 66331 67478 67479 66636",
 	"SPELL_AURA_REMOVED 66869",
 	"SPELL_DAMAGE 66320 67472 67473 67475 66317 66881 67638 67639 67640",
@@ -26,8 +26,6 @@ mod:RegisterEventsInCombat(
 	"CHAT_MSG_RAID_BOSS_EMOTE",
 	"UNIT_DIED"
 )
-
-local myPomoi5 = select(4, DBM:GetMyPlayerInfo())
 
 local warnImpaleOn			= mod:NewStackAnnounce(66331, 2, nil, "Tank|Healer")
 local warnFireBomb			= mod:NewSpellAnnounce(66317, 3, nil, false)
@@ -56,8 +54,8 @@ local timerNextBoss			= mod:NewTimer(190, "TimerNextBoss", 2457, nil, nil, 1)
 local timerSubmerge			= mod:NewTimer(45, "TimerSubmerge", "Interface\\AddOns\\DBM-Core\\textures\\CryptFiendBurrow.blp", nil, nil, 6)
 local timerEmerge			= mod:NewTimer(10, "TimerEmerge", "Interface\\AddOns\\DBM-Core\\textures\\CryptFiendUnBurrow.blp", nil, nil, 6)
 
-local timerBreath			= mod:NewCastTimer(5, 66689, nil, nil, nil, 3)--3 or 5? is it random target or tank?
-local timerNextStomp		= mod:NewNextTimer(myPomoi5 == 5 and 13.5 or 15, 66330, nil, nil, nil, 2, nil, CL.INTERRUPT_ICON, nil, mod:IsSpellCaster() and 3 or nil, 3)
+local timerBreath			= mod:NewCastTimer(5, 66689, nil, nil, nil, 3)
+local timerNextStomp		= mod:NewNextTimer(13.5, 66330, nil, nil, nil, 2, nil, CL.INTERRUPT_ICON, nil, mod:IsSpellCaster() and 3 or nil, 3)
 local timerNextImpale		= mod:NewNextTimer(10, 66331, nil, "Tank|Healer", nil, 5, nil, CL.TANK_ICON)
 local timerRisingAnger      = mod:NewNextTimer(20.5, 66636, nil, nil, nil, 1)
 local timerStaggeredDaze	= mod:NewBuffActiveTimer(15, 66758, nil, nil, nil, 5, nil, CL.DAMAGE_ICON)
@@ -77,8 +75,8 @@ mod:AddBoolOption("ClearIconsOnIceHowl", true)
 mod:AddRangeFrameOption("10")
 mod:AddBoolOption("IcehowlArrow")
 
-mod:GroupSpells(66902, 66869)--Burning Spray with Burning Bile
-mod:GroupSpells(66901, 66823)--Paralytic Spray with Toxic Bile
+mod:GroupSpells(66902, 66869)
+mod:GroupSpells(66901, 66823)
 
 local bileName = DBM:GetSpellInfo(66869)
 local phases = {}
@@ -86,6 +84,9 @@ mod.vb.burnIcon = 1
 mod.vb.DreadscaleActive = true
 mod.vb.DreadscaleDead = false
 mod.vb.AcidmawDead = false
+
+local specWarnHeadCrack = mod:NewSpecialWarningYou(66407, nil, nil, nil, 1, 2)
+local specWarnBatter = mod:NewSpecialWarningYou(66408, nil, nil, nil, 1, 2)
 
 local function updateHealthFrame(phase)
 	if phases[phase] then
@@ -103,7 +104,7 @@ local function updateHealthFrame(phase)
 		DBM.BossHealth:AddBoss(34797, L.Icehowl)
 	end
 end
--- mod:SetStage(0)
+
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 34796, "The Beasts of Northrend")
 	table.wipe(phases)
@@ -132,13 +133,12 @@ function mod:OnCombatEnd(wipe)
 	end
 end
 
---These remain methods since they can't reverse schedule each other as local functions
 function mod:WormsEmerge()
 	timerSubmerge:Show()
 	if not self.vb.AcidmawDead then
 		if self.vb.DreadscaleActive then
-			timerSweepCD:Start(22)			-- Log review: 22-24s (N/H?)
-			timerParalyticSprayCD:Start(18)	-- Log review: 18-20s (N/H?)
+			timerSweepCD:Start(22)
+			timerParalyticSprayCD:Start(18)
 		else
 			timerSlimePoolCD:Start(14)
 			timerParalyticBiteCD:Start(5)
@@ -174,56 +174,63 @@ end
 
 function mod:SPELL_CAST_START(args)
 	local spellId = args.spellId
-	if args:IsSpellID(66689, 67650, 67651, 67652) then			-- Arctic Breath
+	if args:IsSpellID(66689, 67650, 67651, 67652) then
 		timerBreath:Start()
 		warnBreath:Show()
-	elseif spellId == 66313 then						-- FireBomb (Impaler)
+	elseif spellId == 66313 then
 		warnFireBomb:Show()
-	elseif args:IsSpellID(66330, 67647, 67648, 67649) then		-- Staggering Stomp
+	elseif args:IsSpellID(66330, 67647, 67648, 67649) then
 		timerNextStomp:Start()
-		specWarnSilence:Schedule(19)							-- prewarn ~1,5 sec before next
+		specWarnSilence:Schedule(19)
 		specWarnSilence:ScheduleVoice(19, "silencesoon")
-	elseif args:IsSpellID(66794, 67644, 67645, 67646) then		-- Sweep stationary worm
+	elseif args:IsSpellID(66794, 67644, 67645, 67646) then
 		timerSweepCD:Start()
-	elseif spellId == 66821 then							-- Molten spew
+	elseif spellId == 66821 then
 		timerMoltenSpewCD:Start()
-	elseif spellId == 66818 then							-- Acidic Spew
+	elseif spellId == 66818 then
 		timerAcidicSpewCD:Start()
-	elseif args:IsSpellID(66901, 67615, 67616, 67617) then		-- Paralytic Spray
+	elseif args:IsSpellID(66901, 67615, 67616, 67617) then
 		timerParalyticSprayCD:Start()
-	elseif args:IsSpellID(66902, 67627, 67628, 67629) then		-- Burning Spray
+	elseif args:IsSpellID(66902, 67627, 67628, 67629) then
 		self.vb.burnIcon = 1
 		timerBurningSprayCD:Start()
 	end
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(67641, 66883, 67642, 67643) then			-- Slime Pool Cloud Spawn
+	if args:IsSpellID(67641, 66883, 67642, 67643) then
 		warnSlimePool:Show()
 		timerSlimePoolCD:Show()
-	elseif args:IsSpellID(66824, 67612, 67613, 67614) then		-- Paralytic Bite
+	elseif args:IsSpellID(66824, 67612, 67613, 67614) then
 		timerParalyticBiteCD:Start()
-	elseif args:IsSpellID(66879, 67624, 67625, 67626) then		-- Burning Bite
+	elseif args:IsSpellID(66879, 67624, 67625, 67626) then
 		timerBurningBiteCD:Start()
 	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
+	if args.spellId == 66407 and args:IsPlayer() then
+		specWarnHeadCrack:Show()
+		specWarnHeadCrack:Play("targetyou")
+	elseif args.spellId == 66408 and args:IsPlayer() then
+		specWarnBatter:Show()
+		specWarnBatter:Play("targetyou")
+	end
 	local spellId = args.spellId
-	if args:IsSpellID(67477, 66331, 67478, 67479) then	-- Impale
+	if args:IsSpellID(67477, 66331, 67478, 67479) then
 		timerNextImpale:Start()
 		warnImpaleOn:Show(args.destName, 1)
-	elseif args:IsSpellID(67657, 66759, 67658, 67659) then	-- Frothing Rage
+	elseif args:IsSpellID(67657, 66759, 67658, 67659) then
 		warnRage:Show()
 		specWarnFrothingRage:Show()
 		specWarnFrothingRage:Play("trannow")
-	elseif args:IsSpellID(66823, 67618, 67619, 67620) then	-- Paralytic Toxin
+	elseif args:IsSpellID(66823, 67618, 67619, 67620) then
 		warnToxin:CombinedShow(0.3, args.destName)
 		if args:IsPlayer() then
 			specWarnToxin:Show(bileName)
 			specWarnToxin:Play("targetyou")
 		end
-	elseif spellId == 66869 then	-- Burning Bile
+	elseif spellId == 66869 then
 		warnBile:CombinedShow(0.3, args.destName)
 		if args:IsPlayer() then
 			specWarnBile:Show()
@@ -233,18 +240,18 @@ function mod:SPELL_AURA_APPLIED(args)
 			self:SetIcon(args.destName, self.vb.burnIcon)
 			self.vb.burnIcon = self.vb.burnIcon + 1
 		end
-	elseif spellId == 66758 then	-- Staggered Daze
+	elseif spellId == 66758 then
 		timerStaggeredDaze:Start()
-	elseif spellId == 66636 then	-- Rising Anger
+	elseif spellId == 66636 then
 		WarningSnobold:Show(args.destName)
 		timerRisingAnger:Show()
-	elseif spellId == 68335 then	-- Enrage
+	elseif spellId == 68335 then
 		warnEnrageWorm:Show()
 	end
 end
 
 function mod:SPELL_AURA_APPLIED_DOSE(args)
-	if args:IsSpellID(67477, 66331, 67478, 67479) then	-- Impale
+	if args:IsSpellID(67477, 66331, 67478, 67479) then
 		local amount = args.amount or 1
 		timerNextImpale:Start()
 		if (amount >= 3) or (amount >= 2 and self:IsHeroic()) then
@@ -255,7 +262,7 @@ function mod:SPELL_AURA_APPLIED_DOSE(args)
 				warnImpaleOn:Show(args.destName, amount)
 			end
 		end
-	elseif args.spellId == 66636 then	-- Rising Anger
+	elseif args.spellId == 66636 then
 		local amount = args.amount or 1
 		WarningSnobold:Show()
 		if amount <= 3 then
@@ -276,10 +283,10 @@ function mod:SPELL_AURA_REMOVED(args)
 end
 
 function mod:SPELL_DAMAGE(_, _, _, destGUID, _, _, spellId, spellName)
-	if (spellId == 66320 or spellId == 67472 or spellId == 67473 or spellId == 67475 or spellId == 66317) and destGUID == UnitGUID("player") then	-- Fire Bomb (66317 is impact damage, not avoidable but leaving in because it still means earliest possible warning to move. Other 4 are tick damage from standing in it)
+	if (spellId == 66320 or spellId == 67472 or spellId == 67473 or spellId == 67475 or spellId == 66317) and destGUID == UnitGUID("player") then
 		specWarnGTFO:Show(spellName)
 		specWarnGTFO:Play("runaway")
-	elseif (spellId == 66881 or spellId == 67638 or spellId == 67639 or spellId == 67640) and destGUID == UnitGUID("player") then	-- Slime Pool
+	elseif (spellId == 66881 or spellId == 67638 or spellId == 67639 or spellId == 67640) and destGUID == UnitGUID("player") then
 		specWarnGTFO:Show(spellName)
 		specWarnGTFO:Play("runaway")
 	end
@@ -344,7 +351,7 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 		self:UnscheduleMethod("WormsSubmerge")
 		self:UnscheduleMethod("WormsEmerge")
 		timerCombatStart:Start(5)
-		timerNextCrash:Start() -- 10 + 41
+		timerNextCrash:Start()
 		timerNextBoss:Cancel()
 		timerSubmerge:Cancel()
 		timerEmerge:Cancel()
@@ -362,7 +369,7 @@ function mod:UNIT_DIED(args)
 		timerNextStomp:Stop()
 		timerNextImpale:Stop()
 		timerRisingAnger:Stop()
-		DBM.BossHealth:RemoveBoss(cid) -- remove Gormok from the health frame
+		DBM.BossHealth:RemoveBoss(cid)
 	elseif cid == 35144 then
 		self.vb.AcidmawDead = true
 		timerParalyticSprayCD:Cancel()

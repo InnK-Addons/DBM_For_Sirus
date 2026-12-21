@@ -1,18 +1,20 @@
-local mod = DBM:NewMod("Zluker", "DBM-Karazhan")
+local addon = ...
+local mod = DBM:NewMod("Zluker", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20210502220000")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(10055, 100552, 100555)
+mod:SetModelID(100551)
 mod:RegisterCombat("yell", L.YellZluker)
 
 mod:RegisterEvents(
-	"SPELL_CAST_START 305535",
 	"CHAT_MSG_MONSTER_YELL"
 )
-
+mod:RegisterEventsInCombat(
+	"SPELL_CAST_START 305535"
+)
 local timerMagicCD     = mod:NewCDTimer(79, 305535)
 local timerCombatStart = mod:NewCombatTimer(42)
--- local warnSound						= mod:NewSoundAnnounce()
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L.YellPull or msg:find(L.YellPull) then

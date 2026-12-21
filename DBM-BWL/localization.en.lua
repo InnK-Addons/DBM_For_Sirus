@@ -1,8 +1,5 @@
 local L
 
------------------
---  Razorgore  --
------------------
 L = DBM:GetModLocalization("Razorgore")
 
 L:SetGeneralLocalization({
@@ -22,12 +19,9 @@ L:SetMiscLocalization({
 	YellEgg1 = "You'll pay for forcing me to do this!",
 	YellEgg2 = "Fools! These eggs are more precious than you know!",
 	YellEgg3 = "No - not another one! I'll have your heads for this atrocity!",
-	YellPull 	= "Intruders have breached the hatchery! Sound the alarm! Protect the eggs at all costs!\r\n"--Yes this yell actually has a return and new line in it. as grabbed by transcriptor
+	YellPull 	= "Intruders have breached the hatchery! Sound the alarm! Protect the eggs at all costs!\r\n"
 })
 
--------------------
---  Vaelastrasz  --
--------------------
 L = DBM:GetModLocalization("Vaelastrasz")
 
 L:SetGeneralLocalization({
@@ -38,9 +32,6 @@ L:SetMiscLocalization({
 	Event				= "Too late, friends! Nefarius' corruption has taken hold...I cannot...control myself."
 })
 
------------------
---  Broodlord  --
------------------
 L = DBM:GetModLocalization("Broodlord")
 
 L:SetGeneralLocalization({
@@ -51,37 +42,24 @@ L:SetMiscLocalization({
 	Pull	= "None of your kind should be here!  You've doomed only yourselves!"
 })
 
----------------
---  Firemaw  --
----------------
 L = DBM:GetModLocalization("Firemaw")
 
 L:SetGeneralLocalization({
 	name = "Firemaw"
 })
 
----------------
---  Ebonroc  --
----------------
 L = DBM:GetModLocalization("Ebonroc")
 
 L:SetGeneralLocalization({
 	name = "Ebonroc"
 })
 
-----------------
---  Flamegor  --
-----------------
 L = DBM:GetModLocalization("Flamegor")
 
 L:SetGeneralLocalization({
 	name = "Flamegor"
 })
 
------------------------
---  Vulnerabilities  --
------------------------
--- Chromaggus, Death Talon Overseer and Death Talon Wyrmguard
 L = DBM:GetModLocalization("TalonGuards")
 
 L:SetGeneralLocalization({
@@ -105,9 +83,6 @@ L:SetMiscLocalization({
 	Holy		= "Holy"
 })
 
-------------------
---  Chromaggus  --
-------------------
 L = DBM:GetModLocalization("Chromaggus")
 
 L:SetGeneralLocalization({
@@ -146,9 +121,6 @@ L:SetMiscLocalization({
 	Holy		= "Holy"
 })
 
-----------------
---  Nefarian  --
-----------------
 L = DBM:GetModLocalization("Nefarian-Classic")
 
 L:SetGeneralLocalization({

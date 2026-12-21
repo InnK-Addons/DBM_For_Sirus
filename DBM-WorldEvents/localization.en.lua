@@ -1,8 +1,5 @@
 local L
 
-----------------------
---  Coren Direbrew  --
-----------------------
 L = DBM:GetModLocalization("CorenDirebrew")
 
 L:SetGeneralLocalization({
@@ -24,9 +21,6 @@ L:SetMiscLocalization({
 	YellBarrel	= "Barrel on me!"
 })
 
--------------------------
---  Headless Horseman  --
--------------------------
 L = DBM:GetModLocalization("HeadlessHorseman")
 
 L:SetGeneralLocalization({
@@ -49,9 +43,6 @@ L:SetMiscLocalization({
 	SayCombatEnd		= "This end have I reached before.  What new adventure lies in store?"
 })
 
------------------------
---  Apothecary Trio  --
------------------------
 L = DBM:GetModLocalization("ApothecaryTrio")
 
 L:SetGeneralLocalization({
@@ -72,9 +63,6 @@ L:SetMiscLocalization({
 	SayCombatStart		= "Did they bother to tell you who I am and why I am doing this?"
 })
 
--------------
---  Ahune  --
--------------
 L = DBM:GetModLocalization("Ahune")
 
 L:SetGeneralLocalization({
@@ -105,3 +93,32 @@ L:SetOptionLocalization({
 L:SetMiscLocalization({
 	Pull			= "The Ice Stone has melted!"
 })
+
+L = DBM:GetModLocalization("Snowman")
+
+L:SetGeneralLocalization({
+	name = "Snowman"
+})
+
+L:SetWarningLocalization({
+	OrbDiedCount = "Ice spirits remaining: %s"
+})
+
+L:SetOptionLocalization({
+	OrbDiedCount = "Show warning for Ice spirits remaining: target",
+	PartySay = "Announce in party chat"
+})
+
+L:SetMiscLocalization({
+	Ball = "Giant Snowball is targeting (%S+)",
+	WaveLight = "Current level: (%d+)",
+	Guard = "The Ice Guardian prevents all damage to the Snowman.",
+	Pull = "We must thaw his heart and restore his Winter Veil spirit.",
+	Pull2 = "Behold! Behold the greatest snowman ever created!",
+	End = "The winner has been decided!"
+})
+
+L = DBM:GetModLocalization("Snowman")
+L:SetMiscLocalization({KillSpirits = "Kill the ice spirits!"})
+L:SetWarningLocalization({OrbSoon = "Ice spirits soon"})
+L:SetOptionLocalization({OrbSoon = "Ice spirits soon"})

@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Skeram", "DBM-AQ40", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Skeram", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15263)
 
-mod:SetModelID(15263)
 mod:SetUsedIcons(4, 5, 6, 7, 8)
 mod.noBossDeathKill = true
 
@@ -18,7 +17,6 @@ mod:RegisterEventsInCombat(
 	"UNIT_HEALTH mouseover target"
 )
 
---TODO, special warning optimizing?
 local warnMindControl	= mod:NewTargetNoFilterAnnounce(785, 4)
 local warnTeleport		= mod:NewSpellAnnounce(20449, 3)
 local warnSummon		= mod:NewSpellAnnounce(747, 3)

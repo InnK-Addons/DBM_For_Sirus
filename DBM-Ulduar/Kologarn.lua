@@ -1,21 +1,21 @@
-﻿local mod	= DBM:NewMod("Kologarn", "DBM-Ulduar")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Kologarn", addon)
+local L = mod:GetLocalizedStrings()
 local CL = DBM_COMMON_L
 local bband = bit.band
-mod:SetRevision("20210501000000")
+mod:SetRevision("20261219000000")
 
 mod:SetCreatureID(32930, 32933, 32934)
 mod:RegisterCombat("combat", 32930, 32933, 32934)
 mod:SetUsedIcons(5, 6, 7, 8)
 
-
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_SUCCESS 64003",
-	"SPELL_AURA_APPLIED 312758 312757 312760 312407 312405 312404 64290 64292 312748 312395 64002 63355 312748 64002",
-	"SPELL_AURA_APPLIED_DOSE 312758 312757 312760 312407 312405 312404 64290 64292 312748 312395 64002 63355 312748 64002",
+	"SPELL_AURA_APPLIED 312758 312757 312760 312407 312405 312404 64290 64292 312748 312395 64002 63355",
+	"SPELL_AURA_APPLIED_DOSE 312758 312757 312760 312407 312405 312404 64290 64292 312748 312395 64002 63355",
 	"SPELL_AURA_REMOVED 312758 312757 312760 312407 312405 312404 64290 64292",
 	"SPELL_DAMAGE 312399 312752 63783 63982 312412 312765 63346 63976",
-	-- "SPELL_MISSED",
+
 	"UNIT_DIED"
 )
 mod:RegisterEvents(
@@ -43,16 +43,12 @@ local timerNextEyebeam			= mod:NewCDTimer(18.2, 63346, nil, nil, nil, 3)
 local timerNextGrip				= mod:NewCDTimer(20, 64292, nil, nil, nil, 3)
 local timerRespawnLeftArm		= mod:NewTimer(48, "timerLeftArm", nil, nil, nil, 1)
 local timerRespawnRightArm		= mod:NewTimer(48, "timerRightArm", nil, nil, nil, 1)
-local timerTimeForDisarmed		= mod:NewTimer(10, "achievementDisarmed")	-- 10 HC / 12 nonHC
+local timerTimeForDisarmed		= mod:NewTimer(10, "achievementDisarmed")
 
-
-
--- mod:AddBoolOption("HealthFrame", true)
 mod:AddSetIconOption("SetIconOnGripTarget", 64292, true, false, {7, 6, 5})
 mod:AddSetIconOption("SetIconOnEyebeamTarget", 63346, true, false, {8})
 
 mod.vb.disarmActive = false
---local gripTargets = {}
 
 local function armReset(self)
 	self.vb.disarmActive = false
@@ -77,7 +73,7 @@ function mod:SPELL_CAST_SUCCESS(args)
 end
 
 function mod:UNIT_DIED(args)
-	if self:GetCIDFromGUID(args.destGUID) == 32934 then 		-- Правая рука
+	if self:GetCIDFromGUID(args.destGUID) == 32934 then
 		timerRespawnRightArm:Start()
 		timerNextGrip:Cancel()
 		if not self.vb.disarmActive then
@@ -85,7 +81,7 @@ function mod:UNIT_DIED(args)
 			timerTimeForDisarmed:Start(12)
 			self:Schedule(12, armReset, self)
 		end
-	elseif self:GetCIDFromGUID(args.destGUID) == 32933 then		-- Левая рука
+	elseif self:GetCIDFromGUID(args.destGUID) == 32933 then
 		timerRespawnLeftArm:Start()
 		if not self.vb.disarmActive then
 			self.vb.disarmActive = true
@@ -95,11 +91,10 @@ function mod:UNIT_DIED(args)
 	end
 end
 
-
-function mod:SPELL_DAMAGE(_, _, _, _, _, destFlags, spellId) -- надо чекнуть айдишники
-	if ((spellId == 312399 or spellId == 312752 or spellId == 63783 or spellId == 63982) and (bband(destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and bband(destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0)) then-- Ударная волна
+function mod:SPELL_DAMAGE(_, _, _, _, _, destFlags, spellId)
+	if ((spellId == 312399 or spellId == 312752 or spellId == 63783 or spellId == 63982) and (bband(destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and bband(destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0)) then
 		timerNextShockwave:Start()
-	elseif ((spellId == 312412 or spellId == 312765 or spellId == 63346 or spellId == 63976) and (bband(destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and bband(destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0)) then --Сосредоточенный взгляд
+	elseif ((spellId == 312412 or spellId == 312765 or spellId == 63346 or spellId == 63976) and (bband(destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and bband(destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0)) then
 		specWarnEyebeam:Show()
 	end
 end
@@ -129,17 +124,17 @@ function mod:OnSync(msg, target)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(312758, 312757, 312760, 312407, 312405, 312404, 64290, 64292) then 	--Каменная хватка
+	if args:IsSpellID(312758, 312757, 312760, 312407, 312405, 312404, 64290, 64292) then
 		if self.Options.SetIconOnGripTarget then
 			self:SetIcon(args.destName, 8, 10)
 		end
 		warnGrip:Show(args.destName)
-	elseif args:IsSpellID(312748, 312395, 64002, 63355) then	-- Хруст доспеха
+	elseif args:IsSpellID(312748, 312395, 64002, 63355) then
         warnCrunchArmor:Show(args.destName)
 		if mod:IsDifficulty("heroic10") then
-            timerCrunch10:Start(args.destName)  -- We track duration timer only in 10-man since it's only 6sec and tanks don't switch.
+            timerCrunch10:Start(args.destName)
 		end
-	elseif args:IsSpellID(312748, 64002) then		        -- Хруст доспеха (25-man only)
+	elseif args:IsSpellID(312748, 64002) then
 		local amount = args.amount or 1
 		if args.amount >= 2 then
 			if args:IsPlayer() then
@@ -155,7 +150,7 @@ function mod:SPELL_AURA_APPLIED(args)
 end
 
 function mod:SPELL_AURA_REMOVED(args)
-	if args:IsSpellID(312758, 312757, 312760, 312407, 312405, 312404, 64290, 64292) then  -- Вопрос дохуя хваток
+	if args:IsSpellID(312758, 312757, 312760, 312407, 312405, 312404, 64290, 64292) then
 		self:RemoveIcon(args.destName)
     end
 end

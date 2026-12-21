@@ -1,29 +1,24 @@
----------------------------------------
----------------------------------------
+local addon = ...
+local mod = DBM:NewMod("Gorelac", addon)
 
-local mod = DBM:NewMod("Gorelac", "DBM-Serpentshrine")
--- local L		= mod:GetLocalizedStrings()
 local CL = DBM_COMMON_L
 
-mod:SetRevision("20220609123000") -- fxpw check 20220609123000
-
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(121217)
 mod:RegisterCombat("combat", 121217)
 mod:SetUsedIcons(7, 8)
 
-
-mod:RegisterEvents(
+mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 310566 310549 310564 310565 310557",
 	"SPELL_CAST_SUCCESS 310548 310560 310561 310562 310563",
 	"SPELL_AURA_APPLIED 310546 310547 310548 310549 310566",
 	"SPELL_AURA_REMOVED 310549 310548"
 )
 
-
 local warnStrongBeat    = mod:NewStackAnnounce(310548, 1, nil, "Tank")
 local warnPoisonous     = mod:NewSpellAnnounce(310549, 4)
--- local warnParalysis				= mod:NewSpellAnnounce(310555, 4)
+
 local warnMassiveShell  = mod:NewTargetAnnounce(310560, 2)
 local warnPowerfulShot  = mod:NewTargetAnnounce(310564, 4)
 local warnShrillScreech = mod:NewSpellAnnounce(310566, 4)
@@ -44,7 +39,6 @@ local timerStrongBeatCD    = mod:NewCDTimer(25, 310548, nil, nil, nil, 3, nil, C
 local timerCallGuardiansCD = mod:NewNextTimer(45, 310557, nil, nil, nil, 1, nil, CL.DAMAGE_ICON)
 
 local enrageTimer = mod:NewBerserkTimer(750)
-
 
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 121217, "Gorelac")
@@ -81,7 +75,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		if amount >= 10 then
 			if args:IsPlayer() then
 				specWarnRippingThorn:Show(args.amount)
-				-- specWarnRippingThorn:Play("stackhigh")
+
 			end
 		end
 	elseif spellId == 310547 then
@@ -89,7 +83,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		if amount >= 10 then
 			if args:IsPlayer() then
 				specWarnPoisonousBlood:Show(args.amount)
-				-- specWarnPoisonousBlood:Play("stackhigh")
+
 			end
 		end
 	elseif spellId == 310548 then

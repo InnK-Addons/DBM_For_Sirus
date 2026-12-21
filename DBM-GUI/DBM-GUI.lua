@@ -17,7 +17,7 @@
 --    * zhTW: Hman						herman_c1@hotmail.com
 --    * zhTW: Azael/kc10577				paul.poon.kw@gmail.com
 --    * koKR: nBlueWiz					everfinale@gmail.com
---    * esES: Snamor/1nn7erpLaY      	romanscat@hotmail.com
+--    * esES: Snamor/1nn7erpLaY     	romanscat@hotmail.com
 --
 -- The ex-translators:
 --    * ruRU: BootWin					bootwin@gmail.com
@@ -41,15 +41,17 @@
 --    * Share Alike. If you alter, transform, or build upon this work, you may distribute the resulting work only under the same or similar license to this one.
 --
 --
+local L = DBM_GUI_L
+local CL = DBM_CORE_L
+
+local _, private = ...
+
 DBM_GUI = {
 	tabs	= {},
 	panels	= {}
 }
 
-local L		= DBM_GUI_L
--- local CL	= DBM_CORE_L
-
-local next, type, pairs, strsplit, tonumber, tostring, ipairs, tinsert, tsort, mfloor = next, type, pairs, strsplit, tonumber, tostring, ipairs, table.insert, table.sort, math.floor
+local next, type, pairs, strsplit, tonumber, tostring, ipairs, tinsert, tsort, mfloor, slower = next, type, pairs, strsplit, tonumber, tostring, ipairs, table.insert, table.sort, math.floor, string.lower
 local GetExpansionLevel, IsAddOnLoaded, GameFontNormal, GameFontNormalSmall, GameFontHighlight, GameFontHighlightSmall = GetExpansionLevel, IsAddOnLoaded, GameFontNormal, GameFontNormalSmall, GameFontHighlight, GameFontHighlightSmall
 local RAID_DIFFICULTY1, RAID_DIFFICULTY2, RAID_DIFFICULTY3, RAID_DIFFICULTY4, PLAYER_DIFFICULTY1, PLAYER_DIFFICULTY2, ALL = RAID_DIFFICULTY1, RAID_DIFFICULTY2, RAID_DIFFICULTY3, RAID_DIFFICULTY4, PLAYER_DIFFICULTY1, PLAYER_DIFFICULTY2, ALL
 local LibStub, DBM, DBM_GUI, DBM_OPTION_SPACER = _G["LibStub"], DBM, DBM_GUI, DBM_OPTION_SPACER
@@ -141,7 +143,7 @@ do
 			elseif mediatype == "font" then
 				result[i].font = true
 			elseif mediatype == "sound" then
-				result[i].sound = true
+				result[i].sound = type(result[i].value) == "string"
 			end
 		end
 		for i = 1, #keytable do
@@ -150,7 +152,7 @@ do
 				-- Filter duplicates
 				local insertme = true
 				for _, v2 in next, result do
-					if v2.value == v then
+					if slower(v2.value) == slower(v) then
 						insertme = false
 						break
 					end
@@ -185,14 +187,18 @@ do
 
 	local canWeWork = (LibSerialize and LibDeflate and AceGUI)
 	local popupFrame
+	UISpecialFrames[#UISpecialFrames + 1] = "DBMImportExportFrame"
 
 	local function createPopupFrame(title, subtitle, content, status, importFunc)
+		if popupFrame then popupFrame.frame:Hide() end
 		popupFrame = AceGUI:Create("Frame")
 		popupFrame:SetTitle(title)
 		popupFrame:SetLayout("Flow")
 		popupFrame:SetCallback("OnClose", function(widget)
+			_G.DBMImportExportFrame = nil
+			popupFrame = nil
+			widget.editbox, widget.importFunc = nil, nil
 			AceGUI:Release(widget)
-			collectgarbage()
 		end)
 		popupFrame:SetWidth(535)
 		popupFrame:SetHeight(350)
@@ -206,7 +212,6 @@ do
 
 		-- close on escape
 		_G["DBMImportExportFrame"] = popupFrame.frame
-		UISpecialFrames[#UISpecialFrames + 1] = "DBMImportExportFrame"
 
 		popupFrame.importFunc = importFunc
 		popupFrame:SetStatusText(status or "")
@@ -228,10 +233,12 @@ do
 		else
 			editbox:DisableButton(false)
 			editbox.editBox:SetFocus()
-			editbox.button:SetScript("OnClick", function()
-				DBM_GUI:ImportProfile(editbox:GetText())
-				AceGUI:Release(popupFrame)
-				collectgarbage()
+			editbox:SetCallback("OnEnterPressed", function(_, _, value)
+				local current = popupFrame
+				if DBM_GUI:ImportProfile(value) and current == popupFrame then
+					current.frame:Hide()
+				end
+				return true
 			end)
 		end
 	end
@@ -254,18 +261,17 @@ do
 	end
 
 	function DBM_GUI:ImportProfile(import)
-		local decoded = LibDeflate:DecodeForPrint(import)
-		local data = decoded and LibDeflate:DecompressDeflate(decoded)
+		if not popupFrame or not popupFrame.importFunc or type(import) ~= "string" then return false end
+		local data = LibDeflate:DecodeForPrint(import)
+		local decoded = data and LibDeflate:DecompressDeflate(data)
 		local success, deserialized
-		if data then
-			success, deserialized = LibSerialize:Deserialize(data)
-		end
+		if decoded then success, deserialized = LibSerialize:Deserialize(decoded) end
 		if not success or type(deserialized) ~= "table" then
 			DBM:AddMsg("Failed to deserialize")
 			return false
-		elseif popupFrame.importFunc then
-			return popupFrame.importFunc(deserialized) ~= false
 		end
+		popupFrame.importFunc(deserialized)
+		return true
 	end
 end
 
@@ -298,13 +304,14 @@ function DBM_GUI:ShowHide(forceshow)
 		end
 	end
 end
+
 local catbutton, lastButton, addSpacer
 local function addOptions(mod, catpanel, v)
 	if v == DBM_OPTION_SPACER then
 		addSpacer = true
 	else
 		lastButton = catbutton
-		if type(v) == "table" and v.line then
+		if v.line then
 			catbutton = catpanel:CreateLine(v.text)
 		elseif type(mod.Options[v]) == "boolean" then
 			if mod.Options[v .. "TColor"] then
@@ -369,7 +376,7 @@ local function addOptions(mod, catpanel, v)
 				end
 			end, nil, 32)
 			if not addSpacer then
-				catbutton:SetPoint("TOPLEFT", lastButton, "BOTTOMLEFT", 0, ElvUI and DBM.Options.GroupOptionsBySpell and -20 or -10) -- custom values to attempt to provide better fit for dropdowns
+				catbutton:SetPoint("TOPLEFT", lastButton, "BOTTOMLEFT", 0, -10)
 			end
 		end
 		if addSpacer then
@@ -378,16 +385,17 @@ local function addOptions(mod, catpanel, v)
 		end
 	end
 end
--- local GetAchievementInfo = C_AchievementManager._GetAchievementInfo
+
 function DBM_GUI:CreateBossModPanel(mod)
 	if not mod.panel then
 		DBM:AddMsg("Couldn't create boss mod panel for " .. mod.localization.general.name)
 		return false
 	end
 	local panel = mod.panel
+	panel.frame.bossMod = mod
 	local category
 
-	local iconstat = panel.frame:CreateFontString("DBM_GUI_Mod_Icons" .. mod.localization.general.name, "ARTWORK")
+	local iconstat = panel.frame:CreateFontString(nil, "ARTWORK")
 	iconstat:SetPoint("TOP", panel.frame, 0, -10)
 	iconstat:SetFontObject(GameFontNormal)
 	iconstat:SetText(L.IconsInUse)
@@ -437,10 +445,10 @@ function DBM_GUI:CreateBossModPanel(mod)
 						title, desc, icon = spellID, L.NoDescription, "Interface\\Icons\\Spell_Nature_WispSplode"
 					end
 				-- elseif spellID:find("^ej") then
-				-- 	title, desc, _, icon = DBM:EJ_GetSectionInfo(spellID:gsub("ej", ""))
-				-- elseif spellID:find("^at") then
-				-- 	spellID = spellID:gsub("at", "")
-				-- 	_, title, _, _, _, _, _, desc, _, icon = GetAchievementInfo(spellID)
+				--	title, desc, _, icon = DBM:EJ_GetSectionInfo(spellID:gsub("ej", ""))
+				elseif spellID:find("^at") then
+					spellID = spellID:gsub("at", "")
+					_, title, _, _, _, _, _, desc, _, icon = GetAchievementInfo(spellID)
 				else
 					title = spellID
 				end
@@ -470,23 +478,6 @@ function DBM_GUI:CreateBossModPanel(mod)
 	end
 end
 
-local function GetSpecializationGroup()
-	local numTabs = GetNumTalentTabs()
-	local highestPointsSpent, currentSpecGroup = 0, 1
-	if MAX_TALENT_TABS then
-		for i=1, MAX_TALENT_TABS do
-			if ( i <= numTabs ) then
-				local _, _, pointsSpent = GetTalentTabInfo(i)
-				if pointsSpent > highestPointsSpent then
-					highestPointsSpent = pointsSpent
-					currentSpecGroup = i
-				end
-			end
-		end
-	end
-	return currentSpecGroup
-end
-
 do
 	local function CreateBossModTab(addon, panel, subtab)
 		if not panel then
@@ -509,7 +500,7 @@ do
 						for i = 0, 3 do
 							if optionTable[i] then
 								tinsert(modProfileDropdown, {
-									text	= (i == 0 and charname .. " (" .. ALL .. ")") or charname .. " (" .. L.SPECIALIZATION .. i .. "-" .. (charTable["talent" .. i] or "") .. ")",
+									text	= (i == 0 and charname .. " (" .. ALL .. ")") or charname .. " (" .. CL.SPECIALIZATION .. i .. "-" .. (charTable["talent" .. i] or "") .. ")",
 									value	= charname .. "|" .. tostring(i)
 								})
 							end
@@ -566,13 +557,34 @@ do
 				_G[copyModNoteProfile:GetName() .. "Text"]:SetText("")
 			end)
 
+			local currentModProfile = modProfileArea:CreateDropdown(L.SelectModProfileCurrent, modProfileDropdown, nil, nil, function(value)
+				local name, profile = strsplit("|", value)
+				DBM:LoadModOptions(addon.modId, nil, nil, name, tonumber(profile))
+				DBM:AddMsg("This is not intended to be used as a profile selector, but rather show you which boss mod profile is currently loaded. Any profile that is manually loaded will default back to its original after a UI reload.")
+				DBM:Schedule(0.05, refresh)
+			end, 258)
+			currentModProfile.myheight = 0
+			currentModProfile:SetPoint("TOPLEFT", copyModProfile, "BOTTOMLEFT", 0, -10)
+			currentModProfile:SetScript("OnShow", function()
+				local fullname = DBM.Options.PerCharacterSettings and playerName.."-"..realmName or "Global"
+				local profileID = playerLevel > 9 and DBM_UseDualProfile and DBM:GetProfileTalentTab() or 0
+				if not currentModProfile.value or currentModProfile.value ~=  fullname.."|"..profileID then
+					for _, v in pairs(modProfileDropdown) do
+						if v.value == fullname.."|"..profileID then
+							currentModProfile:SetSelectedValue(v.text)
+							break
+						end
+					end
+				end
+			end)
+
 			local deleteModProfile = modProfileArea:CreateDropdown(L.SelectModProfileDelete, modProfileDropdown, nil, nil, function(value)
 				local name, profile = strsplit("|", value)
 				DBM:DeleteAllModOption(addon.modId, name, tonumber(profile))
 				DBM:Schedule(0.05, refresh)
 			end, 100)
 			deleteModProfile.myheight = 60
-			deleteModProfile:SetPoint("TOPLEFT", copyModSoundProfile, "BOTTOMLEFT", 0, -10)
+			deleteModProfile:SetPoint("TOPLEFT", copyModNoteProfile, "BOTTOMLEFT", 0, -10)
 			deleteModProfile:SetScript("OnShow", function()
 				deleteModProfile.value = nil
 				deleteModProfile.text = nil
@@ -583,13 +595,14 @@ do
 				copyModProfile:GetScript("OnShow")()
 				copyModSoundProfile:GetScript("OnShow")()
 				copyModNoteProfile:GetScript("OnShow")()
+				currentModProfile:GetScript("OnShow")()
 				deleteModProfile:GetScript("OnShow")()
 			end
 
 			-- Start import/export
+			local fullname = DBM.Options.PerCharacterSettings and playerName.."-"..realmName or "Global"
 			local function actuallyImport(importTable)
-				local fullname = DBM.Options.PerCharacterSettings and playerName.."-"..realmName or "Global"
-				local profileID = playerLevel > 9 and DBM_UseDualProfile and GetSpecializationGroup() or 0
+				local profileID = playerLevel > 9 and DBM_UseDualProfile and DBM:GetProfileTalentTab() or 0
 				for _, id in ipairs(DBM.ModLists[addon.modId]) do
 					_G[addon.modId:gsub("-", "") .. "_AllSavedVars"][fullname][id][profileID] = importTable[id]
 					DBM:GetModByName(id).Options = importTable[id]
@@ -601,9 +614,8 @@ do
 			local test = importExportProfilesArea:CreateText(L.ImportExportInfo, nil, true)
 			test:SetPoint("TOPLEFT", 15, -10)
 			local exportProfile = importExportProfilesArea:CreateButton(L.ButtonExportProfile, 120, 20, function()
-				local fullname = DBM.Options.PerCharacterSettings and playerName.."-"..realmName or "Global"
 				local exportProfile = {}
-				local profileID = playerLevel > 9 and DBM_UseDualProfile and GetSpecializationGroup() or 0
+				local profileID = playerLevel > 9 and DBM_UseDualProfile and DBM:GetProfileTalentTab() or 0
 				for _, id in ipairs(DBM.ModLists[addon.modId]) do
 					exportProfile[id] = _G[addon.modId:gsub("-", "") .. "_AllSavedVars"][fullname][id][profileID]
 				end
@@ -614,18 +626,13 @@ do
 			local importProfile = importExportProfilesArea:CreateButton(L.ButtonImportProfile, 120, 20, function()
 				DBM_GUI:CreateImportProfile(function(importTable)
 					local errors = {}
-					for _, id in ipairs(DBM.ModLists[addon.modId]) do
-						local options = importTable[id]
-						if type(options) ~= "table" then
-							DBM:AddMsg("Invalid DBM profile.")
-							return false
-						end
+					for id, table in pairs(importTable) do
 						-- Check if sound packs are missing
-						for settingName, settingValue in pairs(options) do
-							local ending = type(settingName) == "string" and settingName:sub(-6):lower()
+						for settingName, settingValue in pairs(table) do
+							local ending = settingName:sub(-6):lower()
 							if ending == "cvoice" or ending == "wsound" then -- CVoice or SWSound (s is ignored so we only have to sub once)
 								if type(settingValue) == "string" and settingValue:lower() ~= "none" and not DBM:ValidateSound(settingValue, true, true) then
-									tinsert(errors, {id, settingName})
+									tinsert(errors, id .. "-" .. settingName)
 								end
 							end
 						end
@@ -637,7 +644,7 @@ do
 							popup.importFunc = function()
 								local modOptions = {}
 								for _, soundSetting in ipairs(errors) do
-									local modID, settingName = soundSetting[1], soundSetting[2]
+									local modID, settingName = soundSetting:match("([^-]+)-([^-]+)")
 									if not modOptions[modID] then
 										modOptions[modID] = DBM:GetModByName(modID).DefaultOptions
 									end
@@ -655,6 +662,12 @@ do
 			importProfile:SetPoint("LEFT", exportProfile, "RIGHT", 2, 0)
 		end
 
+		if subtab and addon.keyDungeons and not addon.keyDungeons[subtab].ready then
+			local area = panel:CreateArea(addon.subTabs[subtab])
+			area.frame:SetPoint("TOPLEFT", 10, -25)
+			area:CreateText(L.KeyDungeonPending, nil, nil, GameFontHighlight, "LEFT")
+			return
+		end
 		if addon.noStatistics then
 			return
 		end
@@ -748,7 +761,6 @@ do
 					statTypes.heroic = PLAYER_DIFFICULTY2
 				end
 
-
 				local lastArea = 0
 
 				for _, statType in ipairs(statOrder) do
@@ -759,16 +771,14 @@ do
 						lastArea = lastArea + 1
 						local section = sections[lastArea]
 						section.header:SetText(statTypes[statType])
-						area.frame:HookScript("OnShow", function()
-							local kills, pulls, bestRank, bestTime = mod.stats[statType .. "Kills"] or 0, mod.stats[statType .. "Pulls"] or 0, mod.stats[statType .. "BestRank"] or 0, mod.stats[statType .. "BestTime"]
-							section.value1:SetText(kills)
-							section.value2:SetText(pulls - kills)
-							if statType == "challenge" and bestRank > 0 then
-								section.value3:SetText(bestTime and ("%d:%02d (%d)"):format(mfloor(bestTime / 60), bestTime % 60) or "-", bestRank)
-							else
-								section.value3:SetText(bestTime and ("%d:%02d"):format(mfloor(bestTime / 60), bestTime % 60) or "-")
-							end
-						end)
+						local kills, pulls, bestRank, bestTime = mod.stats[statType .. "Kills"] or 0, mod.stats[statType .. "Pulls"] or 0, mod.stats[statType .. "BestRank"] or 0, mod.stats[statType .. "BestTime"]
+						section.value1:SetText(kills)
+						section.value2:SetText(pulls - kills)
+						if statType == "challenge" and bestRank > 0 then
+							section.value3:SetText(bestTime and ("%d:%02d (%d)"):format(mfloor(bestTime / 60), bestTime % 60) or "-", bestRank)
+						else
+							section.value3:SetText(bestTime and ("%d:%02d"):format(mfloor(bestTime / 60), bestTime % 60) or "-")
+						end
 					end
 				end
 				Title:SetPoint("TOPLEFT", area.frame, "TOPLEFT", 10, -10 - (L.FontHeight * 5 * noHeaderLine) - (L.FontHeight * 6 * singleLine) - (L.FontHeight * 10 * doubleLine))
@@ -786,46 +796,50 @@ do
 				end
 			end
 		end
-		_G["DBM_GUI_OptionsFrame"]:DisplayFrame(panel.frame)
 	end
 
 	local category = {}
 	local subTabId = 0
+	local expansions = {
+		"CLASSIC", "BC", "WOTLK"
+	}
 
 	function DBM_GUI:UpdateModList()
 		for _, addon in ipairs(DBM.AddOns) do
 			local cat = addon.category:upper()
-			if not category[cat] then
-				-- Create a Panel for "Wrath of the Lich King", "The Burning Crusade", "Classic" or "Other"
-				category[cat] = DBM_GUI:CreateNewPanel(L["TabCategory_"..cat] or L.TabCategory_OTHER, nil, cat == "WOTLK")
-				if L["TabCategory_"..cat] then
-					local ptext = category[cat]:CreateText(L["TabCategory_"..cat])
-					ptext:SetPoint('TOPLEFT', category[cat].frame, "TOPLEFT", 10, -10)
-				end
+			if cat == "KEYS" then
+				category[cat] = self
+			elseif not category[cat] then
+				local title = _G["EXPANSION_NAME" .. (DBM:tIndexOf(expansions, cat) or 99) - 1] or L.TabCategory_OTHER
+				local expanded = #DBM.AddOns == 1 or cat == expansions[GetExpansionLevel() + 1]
+				category[cat] = private.CreatePanel(self, title, nil, expanded)
 			end
 
 			if not addon.panel then
-				-- Create a Panel for "Naxxramas" "Eye of Eternity" ...
-				addon.panel = category[cat]:CreateNewPanel(addon.name or "Error: No-modId")
-
-				if not IsAddOnLoaded(addon.modId) then
-					local button = addon.panel:CreateButton(L.Button_LoadMod, 200, 30)
-					button.modid = addon
-					button.headline = addon.panel:CreateText(L.BossModLoad_now, 350, nil, nil, "CENTER")
-					button.headline:SetHeight(50)
-					button.headline:SetPoint("CENTER", button, "CENTER", 0, 80)
-
-					button:SetScript("OnClick", function(self)
-						if DBM:LoadMod(self.modid, true) then
-							self:Hide()
-							self.headline:Hide()
-							CreateBossModTab(self.modid, self.modid.panel)
-						end
-					end)
-					button:SetPoint("CENTER", 0, -20)
-				else
-					CreateBossModTab(addon, addon.panel)
+				addon.panel = private.CreatePanel(category[cat], addon.name)
+			end
+			if IsAddOnLoaded(addon.modId) then
+				if addon.loadButton then
+					addon.loadButton:Hide()
+					addon.loadButton.headline:Hide()
+					addon.loadButton = nil
 				end
+				if not addon.panel.initialized then
+					CreateBossModTab(addon, addon.panel)
+					addon.panel.initialized = true
+				end
+			elseif not addon.loadButton then
+				local button = addon.panel:CreateButton(L.Button_LoadMod, 200, 30)
+				addon.loadButton = button
+				button.headline = addon.panel:CreateText(L.BossModLoad_now, 350, nil, nil, "CENTER")
+				button.headline:SetHeight(50)
+				button.headline:SetPoint("CENTER", button, "CENTER", 0, 80)
+				button:SetScript("OnClick", function()
+					if DBM:LoadMod(addon, true) then
+						DBM_GUI_OptionsFrame:DisplayFrame(addon.panel.frame)
+					end
+				end)
+				button:SetPoint("CENTER", 0, -20)
 			end
 
 			if addon.panel and addon.subTabs and IsAddOnLoaded(addon.modId) then
@@ -837,21 +851,18 @@ do
 				for k, v in pairs(addon.subTabs) do
 					if not addon.subPanels[k] then
 						subTabId = subTabId + 1
-						addon.subPanels[k] = addon.panel:CreateNewPanel("SubTab" .. subTabId, nil, false, nil, v)
+						addon.subPanels[k] = private.CreatePanel(addon.panel, "SubTab" .. subTabId, nil, false, nil, v)
 						CreateBossModTab(addon, addon.subPanels[k], k)
 					end
 				end
 			end
 
 			for _, mod in ipairs(DBM.Mods) do
-				if mod.modId == addon.modId then
-					if not mod.panel and (not addon.subTabs or (addon.subPanels and addon.subPanels[mod.subTab])) then
-						if addon.subTabs and addon.subPanels[mod.subTab] then
-							mod.panel = addon.subPanels[mod.subTab]:CreateNewPanel(mod.id or "Error: DBM.Mods", addon.optionsTab, nil, nil, mod.localization.general.name)
-						else
-							mod.panel = addon.panel:CreateNewPanel(mod.id or "Error: DBM.Mods", addon.optionsTab, nil, nil, mod.localization.general.name)
-						end
-						DBM_GUI:CreateBossModPanel(mod)
+				if mod.modId == addon.modId and not mod.panel then
+					local parent = addon.subPanels and addon.subPanels[mod.subTab]
+					if parent or not addon.subTabs then
+						mod.panel = private.CreatePanel(parent or addon.panel, mod.id, addon.optionsTab, nil, nil, mod.localization.general.name)
+						self:CreateBossModPanel(mod)
 					end
 				end
 			end

@@ -1,7 +1,8 @@
-local mod = DBM:NewMod("Nalorakk", "DBM-ZulAman")
+local addon = ...
+local mod = DBM:NewMod("Nalorakk", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220831130000")
+mod:SetRevision("20261220000000")
 
 mod:SetCreatureID(23576)
 mod:RegisterCombat("yell", L.YellPullNal)

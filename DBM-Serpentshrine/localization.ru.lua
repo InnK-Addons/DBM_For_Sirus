@@ -2,7 +2,6 @@ if GetLocale() ~= "ruRU" then return end
 local DBML = DBM_CORE_L
 local L
 
---Hydross
 L = DBM:GetModLocalization("Hydross")
 
 L:SetGeneralLocalization {
@@ -44,8 +43,6 @@ L:SetMiscLocalization {
 	KorIcon = "Коррозия {rt%d} установлена на: %s"
 }
 
-
---Tidewalker
 L = DBM:GetModLocalization("Tidewalker")
 
 L:SetGeneralLocalization {
@@ -74,7 +71,6 @@ L:SetMiscLocalization {
 	EmoteGlobes  = "%s призывает водяные шары!"
 }
 
---Leotheras
 L = DBM:GetModLocalization("Leotheras")
 
 L:SetGeneralLocalization {
@@ -114,7 +110,6 @@ L:SetMiscLocalization {
 	Klei             = "Клеймо {rt%d} установлено на %s"
 }
 
---LurkerBelow
 L = DBM:GetModLocalization("LurkerBelow")
 
 L:SetGeneralLocalization {
@@ -143,7 +138,6 @@ L:SetMiscLocalization {
 	EmoteSpout = "%s делает глубокий вдох."
 }
 
---Fathomlord
 L = DBM:GetModLocalization("Fathomlord")
 
 L:SetGeneralLocalization {
@@ -180,7 +174,6 @@ L:SetMiscLocalization {
 	Karib      = "Карибдис",
 }
 
---Vashj
 L = DBM:GetModLocalization("Vashj")
 
 L:SetGeneralLocalization {
@@ -219,15 +212,12 @@ L:SetMiscLocalization {
 	StaticIcon       = "Статический заряд {rt%d} установлен на %s"
 }
 
---Gorelac
 L = DBM:GetModLocalization("Gorelac")
 
 L:SetGeneralLocalization {
 	name = "Горе'лац"
 }
 
-
---TrashMobs
 L = DBM:GetModLocalization("TrashMobs")
 
 L:SetGeneralLocalization {

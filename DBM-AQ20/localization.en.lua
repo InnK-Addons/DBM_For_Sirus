@@ -1,17 +1,11 @@
 local L
 
----------------
--- Kurinnaxx --
----------------
 L = DBM:GetModLocalization("Kurinnaxx")
 
 L:SetGeneralLocalization({
 	name 		= "Kurinnaxx"
 })
 
-------------
--- Rajaxx --
-------------
 L = DBM:GetModLocalization("Rajaxx")
 
 L:SetGeneralLocalization({
@@ -37,18 +31,12 @@ L:SetMiscLocalization({
 	Wave8		= "Impudent fool! I will kill you myself!"
 })
 
-----------
--- Moam --
-----------
 L = DBM:GetModLocalization("Moam")
 
 L:SetGeneralLocalization({
 	name 		= "Moam"
 })
 
-----------
--- Buru --
-----------
 L = DBM:GetModLocalization("Buru")
 
 L:SetGeneralLocalization({
@@ -71,18 +59,12 @@ L:SetMiscLocalization({
 	PursueEmote 	= "%s sets eyes on"
 })
 
--------------
--- Ayamiss --
--------------
 L = DBM:GetModLocalization("Ayamiss")
 
 L:SetGeneralLocalization({
 	name 		= "Ayamiss the Hunter"
 })
 
---------------
--- Ossirian --
---------------
 L = DBM:GetModLocalization("Ossirian")
 
 L:SetGeneralLocalization({
@@ -102,9 +84,6 @@ L:SetOptionLocalization({
 	TimerVulnerable	= "Show timer for weaknesses"
 })
 
-----------------
--- AQ20 Trash --
-----------------
 L = DBM:GetModLocalization("AQ20Trash")
 
 L:SetGeneralLocalization({

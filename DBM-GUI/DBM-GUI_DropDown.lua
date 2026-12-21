@@ -53,71 +53,66 @@ local function replaceSpellLinks(id)
 	return ("|cff71d5ff|Hspell:%d|h%s|h|r"):format(spellId, spellName)
 end
 
-local tabFrame1 = CreateFrame("Frame", "DBM_GUI_DropDown", UIParent, "OptionsFrameListTemplate")
-for _, button in ipairs(tabFrame1.buttons) do
-	button:Hide()
+function DBM_GUI:CreateListFrame(name, parent, step, update)
+	local list = CreateFrame("Frame", name, parent)
+	list.offset = 0
+	list:SetBackdrop({
+		bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
+		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+		tile = true, tileSize = 16, edgeSize = 16,
+		insets = { left = 3, right = 3, top = 5, bottom = 3 }
+	})
+	list:SetBackdropColor(0.1, 0.1, 0.1, 0.6)
+	list:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+	local track = CreateFrame("Frame", "$parentList", list)
+	track:Hide()
+	track:SetWidth(24)
+	track:SetPoint("TOPRIGHT", -3, -3)
+	track:SetPoint("BOTTOMRIGHT", -3, 3)
+	track:SetBackdrop({edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12})
+	track:SetBackdropBorderColor(0.6, 0.6, 0.6, 0.6)
+	local slider = CreateFrame("Slider", "$parentScrollBar", track, "UIPanelScrollBarTemplate")
+	slider:SetPoint("TOPRIGHT", 0, -20)
+	slider:SetPoint("BOTTOMLEFT", 0, 19)
+	local up = _G[slider:GetName() .. "ScrollUpButton"]
+	local down = _G[slider:GetName() .. "ScrollDownButton"]
+	up:SetScript("OnClick", function() slider:SetValue(slider:GetValue() - step) end)
+	down:SetScript("OnClick", function() slider:SetValue(slider:GetValue() + step) end)
+	local function updateButtons()
+		local _, max = slider:GetMinMaxValues()
+		if slider:GetValue() > 0 then up:Enable() else up:Disable() end
+		if slider:GetValue() < max then down:Enable() else down:Disable() end
+	end
+	slider:SetScript("OnMinMaxChanged", updateButtons)
+	slider:SetScript("OnValueChanged", function(_, value)
+		updateButtons()
+		local offset = mfloor(value / step + 0.5)
+		if offset ~= list.offset then
+			list.offset = offset
+			update(list)
+		end
+	end)
+	slider:SetMinMaxValues(0, 0)
+	slider:SetValueStep(step)
+	slider:SetValue(0)
+	list:EnableMouseWheel(true)
+	list:SetScript("OnMouseWheel", function(_, delta)
+		if not track:IsShown() then return end
+		slider:SetValue(slider:GetValue() - delta * step)
+	end)
+	return list, track, slider
 end
-_G[tabFrame1:GetName() .. "Bottom"]:SetVertexColor(1, 1, 1)
+
+local tabFrame1, tabFrame1List, tabFrame1ScrollBar = DBM_GUI:CreateListFrame("DBM_GUI_DropDown", DBM_GUI_OptionsFrame, 1, function(list)
+	if list.dropdown then list:Refresh() end
+end)
 tabFrame1:Hide()
 tabFrame1:SetFrameStrata("TOOLTIP")
-tabFrame1:SetClampedToScreen(true)
-tabFrame1.offset = 0
-tabFrame1:SetBackdrop({
-	bgFile		="Interface\\ChatFrame\\ChatFrameBackground",
-	edgeFile	="Interface\\Tooltips\\UI-Tooltip-Border",
-	tile		= true,
-	tileSize	= 16,
-	edgeSize	= 16,
-	insets		= { left = 3, right = 3, top = 5, bottom = 3 }
-})
-tabFrame1:SetBackdropColor(0.1, 0.1, 0.1, 0.6)
 tabFrame1:SetBackdropBorderColor(0.4, 0.4, 0.4)
-
-local tabFrame1List = _G[tabFrame1:GetName() .. "List"]
-tabFrame1List:SetScript("OnVerticalScroll", function(self, offset)
-	local scrollbar = _G[self:GetName() .. "ScrollBar"]
-	local _, max = scrollbar:GetMinMaxValues()
-	scrollbar:SetValue(offset)
-	if offset ~= 0 then
-		_G[self:GetName() .. "ScrollBarScrollUpButton"]:Enable()
-	else
-		_G[self:GetName() .. "ScrollBarScrollUpButton"]:Disable()
-	end
-	if scrollbar:GetValue() - max ~= 0 then
-		_G[self:GetName() .. "ScrollBarScrollDownButton"]:Enable()
-	else
-		_G[self:GetName() .. "ScrollBarScrollDownButton"]:Disable()
-	end
-	tabFrame1.offset = mfloor(offset)
-	tabFrame1:Refresh()
-end)
-tabFrame1List:SetBackdropBorderColor(0.6, 0.6, 0.6, 0.6)
 tabFrame1List:SetWidth(18)
-
-local tabFrame1ScrollBar = _G[tabFrame1List:GetName() .. "ScrollBar"]
-tabFrame1ScrollBar:SetMinMaxValues(0, 11)
-tabFrame1ScrollBar:SetValueStep(1)
-tabFrame1ScrollBar:SetValue(0)
-
-local scrollUpButton = _G[tabFrame1ScrollBar:GetName() .. "ScrollUpButton"]
-scrollUpButton:SetSize(12, 12)
-scrollUpButton:Disable()
-scrollUpButton:SetScript("OnClick", function(self)
-	self:GetParent():SetValue(self:GetParent():GetValue() - 1)
-end)
-local scrollDownButton = _G[tabFrame1ScrollBar:GetName() .. "ScrollDownButton"]
-scrollDownButton:SetSize(12, 12)
-scrollDownButton:Enable()
-scrollDownButton:SetScript("OnClick", function(self)
-	self:GetParent():SetValue(self:GetParent():GetValue() + 1)
-end)
-
+_G[tabFrame1ScrollBar:GetName() .. "ScrollUpButton"]:SetSize(12, 12)
+_G[tabFrame1ScrollBar:GetName() .. "ScrollDownButton"]:SetSize(12, 12)
 _G[tabFrame1ScrollBar:GetName() .. "ThumbTexture"]:SetSize(12, 16)
-
-tabFrame1:EnableMouseWheel(true)
-tabFrame1:SetScript("OnMouseWheel", function(_, delta)
-	tabFrame1ScrollBar:SetValue(tabFrame1ScrollBar:GetValue() - delta)
-end)
 
 local ClickFrame = CreateFrame("Button", nil, UIParent)
 ClickFrame:SetFrameStrata("TOOLTIP")
@@ -133,13 +128,13 @@ end)
 tabFrame1.buttons = {}
 for i = 1, 10 do
 	local button = CreateFrame("Button", tabFrame1:GetName() .. "Button" .. i, tabFrame1, "UIDropDownMenuButtonTemplate")
-_G[button:GetName() .. "Check"]:Hide()
+	_G[button:GetName() .. "Check"]:Hide()
 -- _G[button:GetName() .. "UnCheck"]:Hide()
 	button:SetFrameLevel(tabFrame1ScrollBar:GetFrameLevel() - 1)
 	if i == 1 then
 		button:SetPoint("TOPLEFT", tabFrame1, "TOPLEFT", 11, -4) -- VERIFY
 	else
-		button:SetPoint("TOPLEFT", tabFrame1.buttons[i - 1], "BOTTOMLEFT")
+		button:SetPoint("TOPLEFT", tabFrame1.buttons[i - 1]:GetName(), "BOTTOMLEFT")
 	end
 	button:SetScript("OnEnter", function(self)
 		_G[self:GetName() .. "Highlight"]:Show()
@@ -203,33 +198,19 @@ function tabFrame1:ShowFontMenu()
 end
 
 function tabFrame1:Refresh()
-	if #self.dropdown.values == 0 then -- Quirky case where there may be no elements in the dropdown???
-		return
-	end
+	local count = #self.dropdown.values
+	if count == 0 then self:Hide() return end
+	local limit = mmax(0, count - #self.buttons)
+	tabFrame1ScrollBar:SetMinMaxValues(0, limit)
+	self.offset = mfloor(tabFrame1ScrollBar:GetValue() + 0.5)
 	self:Show()
-	if self.offset < 0 then
-		self.offset = 0
-	end
-	local valuesWOButtons = (#self.dropdown.values - #self.buttons)
-	if #self.dropdown.values > #self.buttons and self.offset > valuesWOButtons then
-		self.offset = valuesWOButtons
-	end
 	if self.dropdown.values[1].font or (#self.dropdown.values > 1 and self.dropdown.values[2].flag) then
 		self:ShowFontMenu()
 	else
 		self:ShowMenu()
 	end
-	self:SetHeight(#self.buttons * 16 + 8)
-	if #self.dropdown.values > #self.buttons then
-		tabFrame1List:Show()
-		tabFrame1ScrollBar:SetMinMaxValues(0, valuesWOButtons)
-	else
-		if #self.dropdown.values < #self.buttons then
-			tabFrame1List:Hide()
-			self:SetHeight(#self.dropdown.values * 16 + 8)
-		end
-		tabFrame1ScrollBar:SetValue(0)
-	end
+	self:SetHeight(math.min(count, #self.buttons) * 16 + 8)
+	if limit > 0 then tabFrame1List:Show() else tabFrame1List:Hide() end
 	local bwidth = 0
 	for _, button in pairs(self.buttons) do
 		bwidth = mmax(bwidth, button:GetTextWidth() + 16)
@@ -260,7 +241,13 @@ function DBM_GUI:CreateDropdown(title, values, vartype, var, callfunc, width, he
 	-- Check Values
 	if type(values) == "table" then
 		for _, entry in next, values do
-			entry.text = entry.text or "Missing entry.text"
+			if entry.text then
+				if entry.text:find("%$spell:") then
+					entry.text = entry.text:gsub("%$spell:(%d+)", replaceSpellLinks)
+				end
+			else
+				entry.text = "Missing entry.text"
+			end
 			entry.value = entry.value or entry.text
 		end
 	end
@@ -302,6 +289,8 @@ function DBM_GUI:CreateDropdown(title, values, vartype, var, callfunc, width, he
 		else
 			tabFrame1:ClearAllPoints()
 			tabFrame1:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", 0, -3)
+			tabFrame1.dropdown = nil
+			tabFrame1ScrollBar:SetValue(0)
 			tabFrame1.dropdown = self:GetParent()
 			tabFrame1:Refresh()
 		end
@@ -319,10 +308,6 @@ function DBM_GUI:CreateDropdown(title, values, vartype, var, callfunc, width, he
 	elseif vartype and vartype == "DBT" then
 		dropdown:SetScript("OnShow", function()
 			dropdown:SetSelectedValue(DBT.Options[var])
-		end)
-	elseif vartype and vartype == "DBTST" then
-		dropdown:SetScript("OnShow", function()
-			dropdown:SetSelectedValue(DBTST.Options[var])
 		end)
 	elseif vartype then
 		dropdown:SetScript("OnShow", function()

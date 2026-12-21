@@ -1,227 +1,147 @@
-local mod = DBM:NewMod("TeronGorefiend", "DBM-BlackTemple")
-local L   = mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(22871)
-
-mod:SetUsedIcons(4, 5, 6, 7, 8)
-
-mod:RegisterCombat("combat")
-
+local _, BT = ...
+local mod, L = BT.New("TeronGorefiend", 22871)
+mod:RegisterEvents("CHAT_MSG_MONSTER_YELL")
 mod:RegisterEventsInCombat(
-	"SPELL_CAST_START 373799 373791 373807 373795",
+	"SPELL_CAST_START 373799 373807 373795",
 	"SPELL_AURA_APPLIED 373795 373811 373792 373793 373801 373804",
 	"SPELL_AURA_APPLIED_DOSE 373795 373811 373792 373793",
 	"SPELL_CAST_SUCCESS 373803 373796 373804 373791",
 	"SPELL_DAMAGE 373793 373792"
 )
 
-mod:RegisterEvents(
-	"CHAT_MSG_MONSTER_YELL"
-)
+local frost, suffering, darkness = DBM:GetSpellInfo(373791), DBM:GetSpellInfo(373799), DBM:GetSpellInfo(373807)
+local freezing, repose = DBM:GetSpellInfo(373795), DBM:GetSpellInfo(373811)
 
+mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(1) .. " - " .. frost)
+local warnFreezing = mod:NewStackAnnounce(373795, 2, nil, "Tank")
+local warnCold = mod:NewSpecialWarningGTFO(373796, "SpellCaster", nil, nil, 4, 2)
+local warnMove = mod:NewSpecialWarningMove(373793, nil, nil, nil, 1, 6)
+local intro = mod:NewCombatTimer(20)
+local nextFreeze = mod:NewCDTimer(6, 373795, nil, "Tank", nil, 3)
+local coldCast = mod:NewCastTimer(7, 373798, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
+local cold = mod:NewCDTimer(10, 373796, nil, "SpellCaster", nil, 4, nil, DBM_COMMON_L.DEADLY_ICON, nil, 1)
+local phase = mod:NewPhaseTimer(120, nil, "NextStage", nil, nil, 4)
+local warnPhase = mod:NewSpecialWarning("StageSoon", nil, nil, nil, 1, 2)
 
-mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(1) .. " : " .. "|cff00f7ffВласть Белого Хлада|r")
-local warnFreezingStacks = mod:NewStackAnnounce(373795, 2, nil, "Tank")
+mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(2) .. " - " .. suffering)
+local warnDisease = mod:NewTargetAnnounce(373801, 3)
+local warnBlood = mod:NewTargetAnnounce(373804, 3)
+local warnBloodYou = mod:NewSpecialWarningYou(373804, nil, nil, nil, 4, 2)
+local warnDodge = mod:NewSpecialWarningDodge(373803, nil, nil, nil, 4, 2)
+local blood = mod:NewCDTimer(15, 373804, nil, "SpellCaster", nil, 3)
+local disease = mod:NewCDTimer(10, 373801, nil, "RemoveDisease")
+local decapitate = mod:NewCDTimer(12, 373803, nil, "Melee", nil, 5, nil, DBM_COMMON_L.DEADLY_ICON, nil, 1)
 
-local specWarnCold       = mod:NewSpecialWarningGTFO(373796, "SpellCaster", nil, nil, 4, 2)
---local specWarnColdMove		= mod:NewSpecialWarningKeepMove(373793, nil, nil, nil, 1, 2)
-local specWarnColdMove   = mod:NewSpecialWarningMove(373793, nil, nil, nil, 1, 6)
-
-local timerCombatStart   = mod:NewCombatTimer(20)
-local timerNextFreezing  = mod:NewCDTimer(6, 373795, nil, "Tank", nil, 3)
-local timerColdCast      = mod:NewCastTimer(7, 373798, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
-local timerCold          = mod:NewCDTimer(10, 373796, nil, "SpellCaster", nil, 4, nil, DBM_COMMON_L.DEADLY_ICON, nil, 1)
-local StageTimer         = mod:NewPhaseTimer(120, nil, "Скоро Фаза: %s", nil, nil, 4)
-
-local FreezBuff          = DBM:GetSpellInfoNew(373795)
-
-mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(2) .. " : " .. "|cffff1919Власть Страданий|r")
-
---local warnReposeStacks	= mod:NewStackAnnounce(373811, 2, nil, "Tank")
-local warnDisease          = mod:NewTargetAnnounce(373801, 3)
-local warnBlood            = mod:NewTargetAnnounce(373804, 3)
-
-local specWarnBloodYou     = mod:NewSpecialWarningYou(373804, nil, nil, nil, 4, 2)
-local specWarnPhase2       = mod:NewSpecialWarning("СКОРО ФАЗА |cffff1919Власть Страданий|r", nil, nil, nil, 1, 2)
-local specWarnDecapitation = mod:NewSpecialWarningDodge(373803, nil, nil, nil, 4, 2)
-
-local timerNextBlood       = mod:NewCDTimer(15, 373804, nil, "SpellCaster", nil, 3)
-local timerNextDisease     = mod:NewCDTimer(10, 373801, nil, "RemoveDisease")
-local timerDecapitation    = mod:NewCDTimer(12, 373803, nil, "Melee", nil, 5, nil, DBM_COMMON_L.DEADLY_ICON, nil, 1)
-
-
-mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(3) .. " : " .. "|cfffc9bffВласть Тьмы|r")
-
-local specWarnPhase3   = mod:NewSpecialWarning("СКОРО ФАЗА |cfffc9bffВласть Тьмы|r", nil, nil, nil, 1, 2)
-local warnReposeStacks = mod:NewStackAnnounce(373811, 2, nil, "Tank")
-
-local timerNextRepose  = mod:NewCDTimer(6, 373811, nil, "Tank", nil, 3)
-local berserkTimer     = mod:NewBerserkTimer(90)
---local timerRepos			= mod:NewTimer(60, "Стаки: %d, %s", 373811, "Tank", nil, 3) -- Прим удар
-
-local ReposeBuff       = DBM:GetSpellInfoNew(373811)
+mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(3) .. " - " .. darkness)
+local warnRepose = mod:NewStackAnnounce(373811, 2, nil, "Tank")
+local nextRepose = mod:NewCDTimer(6, 373811, nil, "Tank", nil, 3)
+local berserk = mod:NewBerserkTimer(90)
 mod:AddRangeFrameOption(9, nil, true)
 mod:AddBoolOption("RaidTimer", false)
-local StageAura = { "Власть Страданий", "Власть Тьмы" }
---local CrushedTargets = {}
-mod.vb.Aura = 0
 mod:AddInfoFrameOption(373795, true)
-local DiseaseTargets = {}
-local BloodTargets = {}
 
-local function warnDiseaseTargets(self)
-	warnDisease:Show(table.concat(DiseaseTargets, "<, >"))
-	table.wipe(DiseaseTargets)
-end
-local function warnBloodTargets(self)
-	warnBlood:Show(table.concat(BloodTargets, "<, >"))
-	table.wipe(BloodTargets)
+local function nextStage(self, name, delay)
+	phase:Stop()
+	warnPhase:Cancel()
+	if delay < 110 then warnPhase:Schedule(110 - delay, name) end
+	BT.Open(phase, 120, delay, name)
+	if self.Options.RaidTimer and delay < 120 then DBM:CreatePizzaTimer(120 - delay, L.StageChange) end
 end
 
-local function Combat(self)
-	self.vb.Aura = 0
-	specWarnPhase2:Schedule(110)
-	timerCold:Start()
-	StageTimer:Start(nil, StageAura[self.vb.Aura + 1])
-	if self.Options.RaidTimer then
-		DBM:CreatePizzaTimer(120, "2-3 фаза")
+function mod:CHAT_MSG_MONSTER_YELL(msg)
+	if not self:IsInCombat() and msg:find(L.CamStart, 1, true) and self:AntiSpam(10, "intro") then
+		intro:Start()
+		if self.Options.RaidTimer then DBM:CreatePizzaTimer(20, L.Pull) end
 	end
 end
 
 function mod:OnCombatStart(delay)
-	self.vb.Aura = 0
-	if self.Options.RangeFrame then
-		DBM.RangeCheck:Show(9)
-	end
+	intro:Stop()
+	self:SetStage(1)
+	if self.Options.RangeFrame then DBM.RangeCheck:Show(9) end
+	BT.Open(cold, 10, delay)
+	nextStage(self, suffering, delay)
 end
 
-function mod:OnCombatEnd(wipe)
-	if self.Options.InfoFrame then
-		DBM.InfoFrame:Hide()
-	end
+function mod:OnCombatEnd(_, cleanup)
+	if cleanup then return end
+	if self.Options.InfoFrame then DBM.InfoFrame:Hide() end
+	if self.Options.RangeFrame then DBM.RangeCheck:Hide() end
+	if self.Options.RaidTimer then DBT:CancelBar(L.StageChange) end
 end
 
 function mod:SPELL_CAST_START(args)
-	if args.spellId == 373799 then
-		self.vb.Aura = 1
-		specWarnDecapitation:Schedule(10)
-		timerNextDisease:Start(13)
-		timerNextBlood:Start()
-		timerDecapitation:Start()
-		StageTimer:Start(nil, StageAura[self.vb.Aura + 1])
-		timerCold:Stop()
-		timerNextFreezing:Stop()
-		specWarnPhase3:Schedule(110)
-		if self.Options.RaidTimer then
-			DBM:CreatePizzaTimer(120, "2-3 фаза")
-		end
-		if self.Options.InfoFrame then
-			DBM.InfoFrame:Hide()
-		end
-	elseif args.spellId == 373795 then
-		timerNextFreezing:Start()
-		--elseif args.spellId == 373791 then
-		--	specWarnPhase2:Schedule(110)
-		--	timerCold:Start()
-		--	StageTimer:Start(nil, StageAura[self.vb.Aura+1])
-	elseif args.spellId == 373807 then
-		timerNextBlood:Stop()
-		timerNextDisease:Stop()
-		timerNextRepose:Start()
-		timerDecapitation:Stop()
-		specWarnDecapitation:Cancel()
-		berserkTimer:Start()
+	local id = args.spellId
+	if id == 373799 and self:IsStage(1) then
+		self:SetStage(2)
+		cold:Stop()
+		coldCast:Stop()
+		nextFreeze:Stop()
+		warnDodge:Schedule(10)
+		disease:Start(13)
+		blood:Start()
+		decapitate:Start()
+		nextStage(self, darkness, 0)
+		if self.Options.InfoFrame then DBM.InfoFrame:Hide() end
+	elseif id == 373795 then
+		nextFreeze:Start()
+	elseif id == 373807 and not self:IsStage(3) then
+		self:SetStage(3)
+		phase:Stop()
+		warnPhase:Cancel()
+		blood:Stop()
+		disease:Stop()
+		decapitate:Stop()
+		warnDodge:Cancel()
+		nextRepose:Start()
+		berserk:Start()
 	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	local amount = args.amount or 1
-	if args.spellId == 373811 then
-		warnReposeStacks:Show(args.destName, amount)
+	local id = args.spellId
+	if id == 373811 or id == 373795 then
+		local stacks = id == 373811 and warnRepose or warnFreezing
+		stacks:Show(args.destName, args.amount or 1)
 		if self.Options.InfoFrame then
-			DBM.InfoFrame:SetHeader(ReposeBuff)
-			DBM.InfoFrame:Show(30, "playerdebuffstacks", ReposeBuff, 2)
+			local name = id == 373811 and repose or freezing
+			DBM.InfoFrame:SetHeader(name)
+			DBM.InfoFrame:Show(30, "playerdebuffstacks", name, 2)
 		end
-	elseif args.spellId == 373795 then
-		warnFreezingStacks:Show(args.destName, amount)
-		if self.Options.InfoFrame then
-			DBM.InfoFrame:SetHeader(FreezBuff)
-			DBM.InfoFrame:Show(30, "playerdebuffstacks", FreezBuff, 2)
-		end
-	elseif args:IsSpellID(373793, 373792) then
-		if args:IsPlayer() then
-			specWarnColdMove:Show()
-		end
-	elseif args.spellId == 373801 then
-		if self:AntiSpam(1, 373801) then
-			timerNextDisease:Start()
-		end
-		DiseaseTargets[#DiseaseTargets + 1] = args.destName
-		self:Unschedule(warnDiseaseTargets)
-		self:Schedule(0.1, warnDiseaseTargets, self)
-	elseif args.spellId == 373804 then
-		BloodTargets[#BloodTargets + 1] = args.destName
-		self:Unschedule(warnBloodTargets)
-		self:Schedule(0.1, warnBloodTargets, self)
-		if args:IsPlayer() then
-			specWarnBloodYou:Show()
-		end
+	elseif id == 373793 or id == 373792 then
+		if args:IsPlayer() and self:AntiSpam(2, "cold") then warnMove:Show() end
+	elseif id == 373801 then
+		if self:AntiSpam(1, 373801) then disease:Start() end
+		warnDisease:CombinedShow(0.1, args.destName)
+	elseif id == 373804 then
+		warnBlood:CombinedShow(0.1, args.destName)
+		if args:IsPlayer() then warnBloodYou:Show() end
 	end
 end
 
 mod.SPELL_AURA_APPLIED_DOSE = mod.SPELL_AURA_APPLIED
---mod.SPELL_AURA_REFRESH = mod.SPELL_AURA_APPLIED
-
---[[
-function mod:SPELL_AURA_REMOVED(args)
-	if args.spellId == 40243 then
-		if self.Options.CrushIcon then
-			self:RemoveIcon(args.destName)
-		end
-	elseif args.spellId == 40251 then
-		timerDeath:Stop(args.destName)
-		timerVengefulSpirit:Start(args.destName)
-		if args:IsPlayer() then
-			specWarnDeathEnding:Cancel()
-			specWarnDeathEnding:CancelVoice()
-		end
-	end
-end]]
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args.spellId == 373803 then
-		specWarnDecapitation:Schedule(10)
-		timerDecapitation:Start()
-	elseif args.spellId == 373796 then
-		timerCold:Start()
-		timerColdCast:Start()
-		specWarnCold:Show(args.sourceName)
-	elseif args.spellId == 373804 then
-		timerNextBlood:Start()
-	elseif args.spellId == 373791 then
-		specWarnPhase2:Schedule(110)
-		timerCold:Start()
-		StageTimer:Start(nil, StageAura[self.vb.Aura + 1])
+	local id = args.spellId
+	if id == 373803 then
+		warnDodge:Cancel()
+		warnDodge:Schedule(10)
+		decapitate:Start()
+	elseif id == 373796 then
+		cold:Start()
+		coldCast:Start()
+		warnCold:Show(args.spellName)
+	elseif id == 373804 then
+		blood:Start()
+	elseif id == 373791 and self:IsStage(1) and self:AntiSpam(3, 373791) then
+		cold:Stop()
+		cold:Start()
+		nextStage(self, suffering, 0)
 	end
 end
 
-function mod:CHAT_MSG_MONSTER_YELL(msg)
-	if msg == L.CamStart or msg:find(L.CamStart) then
-		timerCombatStart:Start()
-		if self.Options.RaidTimer then
-			DBM:CreatePizzaTimer(20, "Пул")
-		end
-		self:Unschedule(Combat)
-		self:Schedule(20, Combat, self)
-	end
-end
-
-function mod:SPELL_DAMAGE(_, _, _, destGUID, _, _, spellId)
-	local s = tonumber(string.format("%d", (GetUnitSpeed("Player") / 7) * 100))
-	if (spellId == 373792 or spellId == 373793) and destGUID == UnitGUID("player") then
-		if s == 0 then
-			specWarnColdMove:Show()
-		end
+function mod:SPELL_DAMAGE(_, _, _, destGUID)
+	if destGUID == UnitGUID("player") and GetUnitSpeed("player") == 0 and self:AntiSpam(2, "cold") then
+		warnMove:Show()
 	end
 end

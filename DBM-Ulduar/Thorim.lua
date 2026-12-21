@@ -1,8 +1,9 @@
-local mod    = DBM:NewMod("Thorim", "DBM-Ulduar")
-local L      = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Thorim", addon)
+local L = mod:GetLocalizedStrings()
 local CL     = DBM_COMMON_L
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(32865)
 mod:SetUsedIcons(7)
 
@@ -11,7 +12,7 @@ mod:RegisterKill("yell", L.YellKill)
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 312542 312895",
-	"SPELL_AURA_APPLIED 312889 312536 62042 312898 312545 62130 312911 312910 312558 312557 62526 62527",
+	"SPELL_AURA_APPLIED 312889 312536 62042 312898 312545 62130 312911 312910 312558 312557 62526 62527 62507",
 	"SPELL_AURA_APPLIED_DOSE 312889 312536 62042 312898 312545 62130 312911 312910 312558 312557 62526 62527",
 	"SPELL_CAST_SUCCESS 62042 62507 312897 312896 312898 312545 62604 312895 312542 300871 64390 64213",
 	"SPELL_DAMAGE 62017 312539 312892 312897"
@@ -35,12 +36,11 @@ local specWarnUnbalancingStrike     = mod:NewSpecialWarningTaunt(312898, nil, ni
 mod:AddBoolOption("AnnounceFails", false, "announce")
 
 local enrageTimer            = mod:NewBerserkTimer(369)
-local timerStormhammer       = mod:NewBuffActiveTimer(16, 62042, nil, nil, nil, 3) --Cast timer? Review if i ever do this boss again.
+local timerStormhammer       = mod:NewBuffActiveTimer(16, 62042, nil, nil, nil, 3)
 local timerLightningCharge   = mod:NewCDTimer(16, 312897, nil, nil, nil, 3)
 local timerUnbalancingStrike = mod:NewCDTimer(15, 312898, nil, "Tank", nil, 5, nil, CL.TANK_ICON)
 local timerHardmode          = mod:NewTimer(175, "TimerHardmode", 312898)
--- local timerFrostNova				= mod:NewNextTimer(20, 62605)
--- local timerFrostNovaCast			= mod:NewCastTimer(2.5, 62605)
+
 local timerChainLightning    = mod:NewNextTimer(13, 312895)
 local timerFBVolley          = mod:NewCDTimer(13, 62604)
 
@@ -85,26 +85,26 @@ function mod:OnCombatEnd()
 end
 
 function mod:SPELL_CAST_START(args)
-	-- local spellId = args.spellId
-	if args:IsSpellID(312542, 312895) then -- Chain Lightning by Thorim
+
+	if args:IsSpellID(312542, 312895) then
 		timerChainLightning:Start()
 	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	-- local spellId = args.spellId
-	if args:IsSpellID(312889, 312536) then -- Storm Hammer
+
+	if args:IsSpellID(312889, 312536) then
 		warnStormhammer:Show(args.destName)
-	elseif args:IsSpellID(62507) then -- Touch of Dominion
+	elseif args:IsSpellID(62507) then
 		timerHardmode:Start(150)
-	elseif args:IsSpellID(312898, 312545, 62130) then -- Unbalancing Strike
+	elseif args:IsSpellID(312898, 312545, 62130) then
 		if args:IsPlayer() then
 			specWarnUnbalancingStrikeSelf:Show()
 			specWarnUnbalancingStrikeSelf:Play("defensive")
 		else
 			specWarnUnbalancingStrike:Show(args.destName)
 		end
-	elseif args:IsSpellID(312911, 312910, 312558, 312557, 62526, 62527) then -- Runic Detonation
+	elseif args:IsSpellID(312911, 312910, 312558, 312557, 62526, 62527) then
 		if args:IsPlayer() then
 			yellBomb:Yell()
 		elseif self:CheckNearby(10, args.destName) then
@@ -123,18 +123,18 @@ mod.SPELL_AURA_APPLIED_DOSE = mod.SPELL_AURA_APPLIED
 
 function mod:SPELL_CAST_SUCCESS(args)
 	local spellId = args.spellId
-	if spellId == 62042 then -- Storm Hammer
+	if spellId == 62042 then
 		timerStormhammer:Schedule(2)
-	elseif args:IsSpellID(312897, 312896) then -- Lightning Charge
+	elseif args:IsSpellID(312897, 312896) then
 		warnLightningCharge:Show()
 		timerLightningCharge:Start()
-	elseif args:IsSpellID(312898, 312545) then -- Unbalancing Strike
+	elseif args:IsSpellID(312898, 312545) then
 		if self:IsDifficulty("normal10", "heroic10") then
 			timerUnbalancingStrike:Start(22)
 		else
 			timerUnbalancingStrike:Start()
 		end
-	elseif spellId == 62604 then -- Frostbolt Volley by Sif
+	elseif spellId == 62604 then
 		timerFBVolley:Start()
 	elseif args:IsSpellID(312895, 312542, 300871, 64390, 64213) then
 		timerChainLightning:Start()
@@ -142,7 +142,7 @@ function mod:SPELL_CAST_SUCCESS(args)
 end
 
 function mod:SPELL_DAMAGE(_, _, _, _, destName, destFlags, spellId)
-	if spellId == 62017 or spellId == 312539 or spellId == 312892 then -- Lightning Shock
+	if spellId == 62017 or spellId == 312539 or spellId == 312892 then
 		if bit.band(destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0
 			and bit.band(destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0
 			and self:AntiSpam(5) then
@@ -157,10 +157,9 @@ function mod:SPELL_DAMAGE(_, _, _, _, destName, destFlags, spellId)
 end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
-	if msg == L.YellPhase2 or msg:find(L.YellPhase2) then -- Bossfight (tank and spank)
+	if msg == L.YellPhase2 or msg:find(L.YellPhase2) then
 		self:SendSync("Phase2")
-		-- elseif msg == L.YellKill or msg:find(L.YellKill) then
-		-- 	enrageTimer:Stop()
+
 	end
 end
 

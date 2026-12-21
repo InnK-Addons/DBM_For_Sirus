@@ -1,16 +1,16 @@
-local mod	= DBM:NewMod("Chess", "DBM-Karazhan")
+local addon = ...
+local mod	= DBM:NewMod("Chess", addon)
 local L		= mod:GetLocalizedStrings()
 
 local playerFactoin = UnitFactionGroup("player")
-mod:SetRevision("20220518110528") -- fxpw check 202206151120000
+mod:SetRevision("20261220000000")
 if playerFactoin == "Alliance" then
-	mod:SetCreatureID(21752)--Warchief Blackhand
+	mod:SetCreatureID(21752)
 else
-	mod:SetCreatureID(21684)--King Llane
+	mod:SetCreatureID(21684)
 end
-mod:SetModelID(18720)
 
-mod:RegisterCombat("combat")--Actually not how we register combat, bogus because SetWipeTime needs it
+mod:RegisterCombat("combat")
 mod:SetWipeTime(600)
 
 mod:RegisterEventsInCombat(
@@ -19,7 +19,6 @@ mod:RegisterEventsInCombat(
 	"CHAT_MSG_RAID_BOSS_EMOTE"
 )
 
---Verify cheat timer
 local timerHeroism			= mod:NewBuffActiveTimer(10, 37471)
 local timerBloodlust		= mod:NewBuffActiveTimer(10, 37472)
 local timerRecentlyInGame	= mod:NewBuffFadesTimer(10, 30529, nil, nil, nil, 5)
@@ -44,7 +43,7 @@ function mod:SPELL_CAST_SUCCESS(args)
 end
 
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
-	if msg == L.EchoCheats then
-		timerNextCheat:Start()--All other cheats should be every 108 like clockwork. Only the second is random. Ie, 111, 120, 108 repeating, OR 111, 108 repeating.
+	if msg:find(L.EchoCheats, 1, true) then
+		timerNextCheat:Start()
 	end
 end

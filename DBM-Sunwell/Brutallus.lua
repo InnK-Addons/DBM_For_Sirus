@@ -1,7 +1,8 @@
-local mod = DBM:NewMod("Brutallus", "DBM-Sunwell")
+local addon = ...
+local mod = DBM:NewMod("Brutallus", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(24882)
 mod:SetUsedIcons(1, 2, 3, 4, 5, 6, 7, 8)
 
@@ -31,8 +32,6 @@ local timerStompCD  = mod:NewCDTimer(31, 45185, nil, nil, nil, 2)
 local timerBurn     = mod:NewTargetTimer(60, 46394, nil, "false", 2, 3)
 local timerBurnCD   = mod:NewCDTimer(20, 46394, nil, nil, nil, 3)
 
---local berserkTimer = mod:NewBerserkTimer(mod:IsTimewalking() and 300 or 360)
-
 mod:AddSetIconOption("BurnIcon", 46394, true, false, { 1, 2, 3, 4, 5, 6, 7, 8 })
 mod:AddRangeFrameOption(4, 46394)
 mod:AddMiscLine(DBM_CORE_L.OPTION_CATEGORY_DROPDOWNS)
@@ -52,7 +51,7 @@ function mod:OnCombatStart(delay)
 	self.vb.burnIcon = 8
 	timerBurnCD:Start(-delay)
 	timerStompCD:Start(-delay)
-	--berserkTimer:Start(-delay)
+
 	if self.Options.RangeFrame and self.Options.RangeFrameActivation == "AlwaysOn" then
 		DBM.RangeCheck:Show(4)
 	end
@@ -85,9 +84,9 @@ function mod:SPELL_AURA_APPLIED(args)
 			yellBurn:Yell()
 		end
 		if self.Options.RangeFrame and self.Options.RangeFrameActivation == "OnDebuff" then
-			if DBM:UnitDebuff("player", args.spellName) then --You have debuff, show everyone
+			if DBM:UnitDebuff("player", args.spellName) then
 				DBM.RangeCheck:Show(4, nil)
-			else --You do not have debuff, only show players who do
+			else
 				DBM.RangeCheck:Show(4, DebuffFilter)
 			end
 		end
@@ -101,10 +100,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		timerStompCD:Start()
 	elseif args.spellId == 45150 and args:IsPlayer() then
 		local amount = args.amount or 1
-		--[[if (amount >= 4) or (amount >= 2 and self:IsTimewalking()) then
-			specWarnMeteor:Show(amount)
-			specWarnMeteor:Play("stackhigh")
-		end]]
+		if amount >= 4 then specWarnMeteor:Show(amount) end
 	end
 end
 

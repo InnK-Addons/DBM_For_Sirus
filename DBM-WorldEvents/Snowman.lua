@@ -1,27 +1,30 @@
-local mod = DBM:NewMod("Snowman", "DBM-WorldEvents")
+local addon = ...
+local mod = DBM:NewMod("Snowman", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(81373, 81402, 81405)
+mod:SetRevision("20261220000000")
+mod:SetZone(932)
+mod:SetCreatureID(15866, 15869, 15837)
+mod:SetModelID(15710)
 
-mod:RegisterCombat("combat", 15866, 15869, 15837)
---mod:RegisterKill("say", L.SayCombatEnd)
+mod:RegisterCombat("combat")
 
 mod:RegisterEvents(
-    "SPELL_AURA_APPLIED 311798 321125 321126",
-    "SPELL_AURA_REMOVED 311798 321125 321126",
-    "SPELL_CAST_SUCCESS 311800",
-    "CHAT_MSG_RAID_BOSS_EMOTE",
-    "CHAT_MSG_MONSTER_SAY",
-    "CHAT_MSG_BG_SYSTEM_NEUTRAL",
-    "UNIT_DIED",
-    "UNIT_HEALTH"
+	"CHAT_MSG_RAID_BOSS_EMOTE",
+	"CHAT_MSG_MONSTER_SAY",
+	"CHAT_MSG_BG_SYSTEM_NEUTRAL"
 )
-
+mod:RegisterEventsInCombat(
+	"SPELL_AURA_APPLIED 311798",
+	"SPELL_AURA_REMOVED 311798",
+	"SPELL_CAST_SUCCESS 311800",
+	"UNIT_DIED",
+	"UNIT_HEALTH"
+)
 local warnBall        = mod:NewTargetAnnounce(311877, 3)
-local warnShild       = mod:NewStackAnnounce(311798, 3)
+local warnShield       = mod:NewStackAnnounce(311798, 3)
 local warnOrbDied     = mod:NewAnnounce("OrbDiedCount", 3)
-local warnOrbSoon     = mod:NewAnnounce("Скоро появятся Ледяные духи!!!!!", 2)
+local warnOrbSoon     = mod:NewAnnounce("OrbSoon", 2)
 
 local specWarnGuardSw = mod:NewSpecialWarningSwitch(302946, nil, nil, nil, 1, 2)
 local specWarnOrbSw   = mod:NewSpecialWarningSwitch(52954, nil, nil, nil, 1, 2)
@@ -30,13 +33,12 @@ local yellBall        = mod:NewYell(311877)
 
 local timerBallCD     = mod:NewCDTimer(60, 311877, nil, nil, nil, 2, nil, DBM_COMMON_L.DEADLY_ICON, nil, 1)
 
-mod:AddSetIconOption("BallIcon", 311877, true, false, { 7 })
 mod:AddBoolOption("PartySay", false)
-local currentWave
+local currentWave = 0
 local History = false
 local Hard = false
-local shit = false
-local Sneg = 5
+local shieldActive = false
+local shieldStacks = 5
 local Orbs = 0
 local OrbsStack = 0
 
@@ -71,7 +73,9 @@ local SnowConfig = {
     }
 }
 
-local function Stages(self)
+mod.vb.activeBoss = 0
+
+local function Stages()
     if not Hard and (currentWave >= 20 or (currentWave > 6 and currentWave < 9)) then
         timerBallCD:Start(30)
     elseif Hard then
@@ -80,50 +84,40 @@ local function Stages(self)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-    if args:IsSpellID(311798) then -- 311800
-        shit = true
-        if History then
-            Sneg = 25
-        elseif not Hard and not History then
-            if currentWave < 20 then
-                Sneg = 5
-            else
-                Sneg = 10
-            end
-            Sneg = 5
-        elseif Hard then
-            Sneg = 25
-        end
-        warnShild:Show(L.name, Sneg)
+    if args:IsSpellID(311798) then
+        shieldActive = true
+        shieldStacks = (History or Hard) and 25 or (currentWave >= 20 and 10 or 5)
+        warnShield:Show(L.name, shieldStacks)
     end
 end
 
 function mod:SPELL_AURA_REMOVED(args)
     if args:IsSpellID(311798) then
-        shit = false
+        shieldActive = false
     end
 end
 
 function mod:CHAT_MSG_BG_SYSTEM_NEUTRAL(msg)
     if msg == L.End or msg:find(L.End) then
-        Hard = false
-        History = false
+        self:Unschedule(Stages)
         timerBallCD:Stop()
+        if self.inCombat then DBM:EndCombat(self) end
     end
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
     if args:IsSpellID(311800) then
-        if shit then
-            Sneg = Sneg - 1
-            warnShild:Show(L.name, Sneg)
+        if shieldActive and shieldStacks > 0 then
+            shieldStacks = shieldStacks - 1
+            warnShield:Show(L.name, shieldStacks)
         end
     end
 end
 
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg, _, _, _, target)
-    if msg:match(L.Ball) and target then
-        target = DBM:GetUnitFullName(target)
+    local name = msg:match(L.Ball)
+    if name then
+        target = (target and target ~= "" and target) or name
         if target == UnitName("player") then
             specWarnBallYou:Show()
             yellBall:Yell()
@@ -141,6 +135,12 @@ function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg, _, _, _, target)
     end
 end
 
+function mod:OnCombatEnd()
+    Hard, History, shieldActive = false, false, false
+    currentWave, Orbs, OrbsStack = 0, 0, 0
+    table.wipe(warnedBalls)
+end
+
 function mod:CHAT_MSG_MONSTER_SAY(msg)
     if msg == L.Pull or msg:find(L.Pull) or msg == L.Pull2 then
         local text = select(3, GetWorldStateUIInfo(4))
@@ -153,13 +153,13 @@ function mod:CHAT_MSG_MONSTER_SAY(msg)
         end
         currentWave = tonumber(text:match(L.WaveLight)) or 0
         self:Unschedule(Stages)
-        self:Schedule(0.1, Stages, self)
+        self:Schedule(0.1, Stages)
     end
 end
 
 function mod:UNIT_DIED(args)
     if self:GetCIDFromGUID(args.destGUID) == 15846 then
-        if not History then
+        if not History and Orbs > 0 then
             Orbs = Orbs - 1
             warnOrbDied:Show(Orbs)
             OrbsStack = Orbs
@@ -168,16 +168,14 @@ function mod:UNIT_DIED(args)
 end
 
 function mod:UNIT_HEALTH(uId)
-    if self:GetUnitCreatureId(uId) ~= 15866 and self:GetUnitCreatureId(uId) ~= 15869 and self:GetUnitCreatureId(uId) ~= 15837 then return end
-    if self:GetUnitCreatureId(uId) == 15869 then
-        Hard = true
-        History = false
-    elseif self:GetUnitCreatureId(uId) == 15866 then
-        Hard = false
-        History = false
-    elseif self:GetUnitCreatureId(uId) == 15837 then
-        History = true
+    local id = self:GetUnitCreatureId(uId)
+    if id ~= 15866 and id ~= 15869 and id ~= 15837 then return end
+    if not self.combatInfo.killMobs[id] or self.vb.activeBoss ~= id then
+        self.vb.activeBoss = id
+        self:RegisterKill("kill", id)
     end
+    Hard = id == 15869
+    History = id == 15837
 
     local Mode = Hard and SnowConfig.Hard[currentWave] or SnowConfig.Normal[currentWave]
     if not Mode then return end
@@ -192,8 +190,8 @@ function mod:UNIT_HEALTH(uId)
                 warnedBalls.Soon = true
                 warnOrbSoon:Show()
             else
-                if self.Options.PartySay then
-                    SendChatMessage("ДУХИ убейте", "PARTY")
+                if self.Options.PartySay and IsInGroup() then
+                    SendChatMessage(L.KillSpirits, "PARTY")
                 end
                 Orbs = 5 + OrbsStack
                 warnedBalls.Soon = false

@@ -1,14 +1,15 @@
-local mod	= DBM:NewMod("CorenDirebrew", "DBM-WorldEvents")
+local addon = ...
+local mod	= DBM:NewMod("CorenDirebrew", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(23872)
 
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
 	"SPELL_AURA_APPLIED 47376 47340 47442 51413",
-	"SPELL_CAST_START"
+	"SPELL_CAST_START 47310"
 )
 
 local warnBarrel			= mod:NewTargetAnnounce(51413, 4)
@@ -38,17 +39,17 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(47376) then											-- Brew
+	if args:IsSpellID(47376) then
 		timerBrew:Start(args.destName)
 		if args:IsPlayer() then
 			specWarnBrew:Show()
 		end
-	elseif args:IsSpellID(47340) then										-- Brew Stun
+	elseif args:IsSpellID(47340) then
 		timerBrewStun:Start(args.destName)
 		if args:IsPlayer() then
 			specWarnBrewStun:Show()
 		end
-	elseif args:IsSpellID(47442, 51413) then								-- Barreled!
+	elseif args:IsSpellID(47442, 51413) then
 		warnBarrel:Show(args.destName)
 		timerBarrel:Start(args.destName)
 		if self.Options.YellOnBarrel and args:IsPlayer() then

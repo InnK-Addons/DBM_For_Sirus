@@ -1,7 +1,8 @@
-local mod = DBM:NewMod("Thekal", "DBM-ZG", 1)
+local addon = ...
+local mod = DBM:NewMod("Thekal", addon)
 local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(14509, 11348, 11347)
 
 mod:SetBossHPInfoToHighest()
@@ -28,7 +29,6 @@ local specWarnHeal		= mod:NewSpecialWarningInterrupt(24208, "HasInterrupt", nil,
 local timerSimulKill	= mod:NewTimer(15, "TimerSimulKill", 24173)
 local timerBlind		= mod:NewTargetTimer(10, 21060, nil, nil, nil, 3)
 local timerGouge		= mod:NewTargetTimer(4, 12540, nil, nil, nil, 3)
-
 
 function mod:OnCombatStart(delay)
 	self:SetStage(1)
@@ -68,13 +68,13 @@ function mod:SPELL_SUMMON(args)
 end
 
 function mod:CHAT_MSG_MONSTER_EMOTE(msg)
-	if msg == L.PriestDied then -- Starts timer before ressurection of adds.
+	if msg == L.PriestDied then
 		self:SendSync("PriestDied")
 	end
 end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
-	if msg == L.YellPhase2 and self.vb.phase < 2 then -- Bossfight (tank and spank)
+	if msg == L.YellPhase2 and self.vb.phase < 2 then
 		self:SendSync("YellPhase2")
 	end
 end

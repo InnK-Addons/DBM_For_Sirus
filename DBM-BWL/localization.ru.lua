@@ -2,9 +2,6 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
------------------
---  Razorgore  --
------------------
 L = DBM:GetModLocalization("Razorgore")
 
 L:SetGeneralLocalization({
@@ -27,9 +24,6 @@ L:SetMiscLocalization({
 	YellPull = "Враги в инкубаторе! Бейте тревогу! Защищайте яйца любой ценой!"
 })
 
--------------------
---  Vaelastrasz  --
--------------------
 L = DBM:GetModLocalization("Vaelastrasz")
 
 L:SetGeneralLocalization({
@@ -40,9 +34,6 @@ L:SetMiscLocalization({
 	Event = "Слишком поздно, друзья мои! Порча Нефария подчинила меня... Я не могу... справиться с собой."
 })
 
------------------
---  Broodlord  --
------------------
 L = DBM:GetModLocalization("Broodlord")
 
 L:SetGeneralLocalization({
@@ -53,37 +44,24 @@ L:SetMiscLocalization({
 	Pull = "Таких, как вы, здесь быть не должно! Смерть грозит лишь вам!"
 })
 
----------------
---  Firemaw  --
----------------
 L = DBM:GetModLocalization("Firemaw")
 
 L:SetGeneralLocalization({
 	name = "Огнечрев"
 })
 
----------------
---  Ebonroc  --
----------------
 L = DBM:GetModLocalization("Ebonroc")
 
 L:SetGeneralLocalization({
 	name = "Черноскал"
 })
 
-----------------
---  Flamegor  --
-----------------
 L = DBM:GetModLocalization("Flamegor")
 
 L:SetGeneralLocalization({
 	name = "Пламегор"
 })
 
------------------------
---  Vulnerabilities  --
------------------------
--- Chromaggus, Death Talon Overseer and Death Talon Wyrmguard
 L = DBM:GetModLocalization("TalonGuards")
 
 L:SetGeneralLocalization({
@@ -107,9 +85,6 @@ L:SetMiscLocalization({
 	Holy		= "Светлой магии"
 })
 
-------------------
---  Chromaggus  --
-------------------
 L = DBM:GetModLocalization("Chromaggus")
 
 L:SetGeneralLocalization({
@@ -152,9 +127,6 @@ L:SetMiscLocalization({
 	Holy		= "Светлой магии"
 })
 
-----------------
---  Nefarian  --
-----------------
 L = DBM:GetModLocalization("Nefarian-Classic")
 
 L:SetGeneralLocalization({
@@ -195,5 +167,6 @@ L:SetMiscLocalization({
 	YellRogue = "Разбойники? Хватит прятаться, покажитесь!",
 	YellWarlock	= "Чернокнижники, ну не беритесь вы за волшебство, которого сами не понимаете! Видите, что получилось?",
 	YellHunter	= "Охотники со своими жалкими пугачами!",
+	YellDK = "Рыцари смерти",
 	YellMage	= "И маги тоже? Осторожнее надо быть, когда играешь с магией…"
 })

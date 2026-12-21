@@ -1,21 +1,19 @@
-local mod = DBM:NewMod("HyjalWaveTimers", "DBM-Hyjal")
+local addon = ...
+local mod = DBM:NewMod("HyjalWaveTimers", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20210605153940")
-mod:SetUsedIcons(7, 8)
+mod:SetRevision("20261220000000")
+mod:SetModelID(17898)
 mod:SetUsedIcons(4, 5, 6, 7, 8)
 mod:RegisterEvents(
 	"GOSSIP_SHOW",
 	"QUEST_PROGRESS",
-	"UNIT_HEALTH",
 	"UNIT_DIED",
+	"UNIT_HEALTH",
 	"UPDATE_WORLD_STATES",
 	"UNIT_TARGET",
-	"SPELL_AURA_APPLIED 319232 319502 319503 31538",
-	"SPELL_AURA_REMOVED 319232 319502 319503",
-	"COMBAT_LOG_EVENT_UNFILTERED"
--- "SWING_DAMAGE",
--- "SWING_MISSED"
+	"SPELL_AURA_APPLIED 319502 319503 31538",
+	"SPELL_AURA_REMOVED 319232 319502 319503"
 )
 mod.noStatistics            = true
 
@@ -30,7 +28,6 @@ local specWarnSlimeNear     = mod:NewSpecialWarningClose(319230, nil, nil, nil, 
 local yellSlime             = mod:NewYell(319230)
 local yellBrandofHorror     = mod:NewYell(319502)
 local yellBrandofHorrorFade = mod:NewShortFadesYell(319502)
--- local specWarnSuicide              = mod:NewSpecialWarningGTFO(319236, nil, nil, nil, 1, 5)
 
 local timerWave             = mod:NewTimer(125, "TimerWave", nil, nil, nil, 1)
 
@@ -40,17 +37,7 @@ mod:AddBoolOption("DetailedWave")
 
 local lastWave = 0
 local boss = 0
-local bossNames = {
-	[0] = L.GeneralBoss,
-	[1] = L.RageWinterchill,
-	[2] = L.Anetheron,
-	[3] = L.Kazrogal,
-	[4] = L.Azgalor
-}
-mod.frameForPudge = CreateFrame("Frame", nil, UIParent)
-mod.frameForPudge.Scan = false
 mod.vb.NecromancerIcon = 6
-mod.vb.IsEventsRegisterd = false
 
 local NecrGuids = {}
 local function ScanWhitName(name)
@@ -58,7 +45,7 @@ local function ScanWhitName(name)
 	for i = 1, GetNumRaidMembers() do
 		local unit = "raid" .. i .. "target"
 		local guid = UnitGUID(unit)
-		if name == "Некромант" then
+		if name == L.NecromancerName then
 			if UnitName(unit) == name and guid and not NecrGuids[guid] then
 				target = unit
 				NecrGuids[guid] = true
@@ -68,7 +55,7 @@ local function ScanWhitName(name)
 	end
 	return nil
 end
--- local pudgeScan = false
+
 function mod:Slime(targetname)
 	if not targetname then return end
 	if self.Options.SetIconOnSlime then
@@ -92,19 +79,19 @@ function mod:GOSSIP_SHOW()
 		if selection == L.RageGossip then
 			boss = 1
 			self:SendSync("boss", 1)
-			lastWave = 6
+			lastWave = 0
 		elseif selection == L.AnetheronGossip then
 			boss = 2
 			self:SendSync("boss", 2)
-			lastWave = 6
+			lastWave = 0
 		elseif selection == L.KazrogalGossip then
 			boss = 3
 			self:SendSync("boss", 3)
-			lastWave = 6
+			lastWave = 0
 		elseif selection == L.AzgalorGossip then
 			boss = 4
 			self:SendSync("boss", 4)
-			lastWave = 6
+			lastWave = 0
 		end
 	end
 end
@@ -114,16 +101,15 @@ mod.QUEST_PROGRESS = mod.GOSSIP_SHOW
 function mod:UPDATE_WORLD_STATES()
 	local text = select(3, GetWorldStateUIInfo(4))
 	if not text then return end
-	local currentWave = text:match(L.WaveCheck)
-	if not currentWave then
-		currentWave = 0
-	end
-	self:WaveFunction(currentWave)
+	local currentWave = tonumber(text:match(L.WaveCheck) or text:match("(%d+)%s*/%s*5%s*$"))
+	if currentWave then self:WaveFunction(currentWave) end
 end
 
 function mod:OnSync(msg, arg)
-	if msg == "boss" then
-		boss = tonumber(arg)
+	local id = tonumber(arg)
+	if msg == "boss" and id and id >= 1 and id <= 4 and id ~= boss then
+		boss = id
+		lastWave = 0
 	end
 end
 
@@ -157,36 +143,33 @@ end
 function mod:SPELL_AURA_REMOVED(args)
 	if args:IsSpellID(319232) then
 		self:BossTargetScanner(50640, "Slime", 0.05, 6)
-	elseif args:IsSpellID(319502, 319503) then
-	elseif args:IsPlayer() then
+	elseif args:IsSpellID(319502, 319503) and args:IsPlayer() then
 		yellBrandofHorrorFade:Cancel()
 	end
 end
 
 function mod:WaveFunction(currentWave)
 	local timer = 0
-	currentWave = tonumber(currentWave)
+	if currentWave < 1 or currentWave > 5 then return end
+	if currentWave == 1 and lastWave == 5 then lastWave = 0 end
 	if currentWave > lastWave then
 		table.wipe(NecrGuids)
-		if boss == 0 then --unconfirmed or firs for trash
+		if boss == 0 then
 			timer = 125
 			if self.Options.DetailedWave and boss == 0 then
-				if currentWave == 1 then --
-					self.frameForPudge.Scan = false
+				if currentWave == 1 then
 					warnWave:Show(L.WarnWave_2:format(currentWave, 5, L.Ghoul, 2, L.Necromancer))
 				elseif currentWave == 2 then
 					warnWave:Show(L.WarnWave_3:format(currentWave, 5, L.Ghoul, 2, L.Fiend, 2, L.Necromancer))
 				elseif currentWave == 3 then
-					self.frameForPudge.Scan = true
 					warnWave:Show(L.WarnWave_3:format(currentWave, 2, L.Fiend, 2, L.Necromancer, 1, L.Pudge1))
 				elseif currentWave == 4 then
-					self.frameForPudge.Scan = false
 					warnWave:Show(L.WarnWave_3:format(currentWave, 4, L.Fiend, 2, L.Necromancer, 1, L.Pudge2))
 				elseif currentWave == 5 then
 					warnWave:Show(L.WarnWave_3:format(currentWave, 4, L.Fiend, 3, L.Necromancer, 1, L.Pudge2))
 				end
 			end
-			-- if boss == 0 or boss == 1 or boss == 2 then
+
 		elseif boss == 1 or boss == 2 then
 			timer = 180
 			if currentWave == 5 then
@@ -194,15 +177,12 @@ function mod:WaveFunction(currentWave)
 			end
 			if self.Options.DetailedWave and (boss == 1 or boss == 0) then
 				if currentWave == 1 then
-					self.frameForPudge.Scan = false
 					warnWave:Show(L.WarnWave_2:format(currentWave, 5, L.Ghoul, 2, L.Necromancer))
 				elseif currentWave == 2 then
 					warnWave:Show(L.WarnWave_3:format(currentWave, 5, L.Ghoul, 2, L.Fiend, 2, L.Necromancer))
 				elseif currentWave == 3 then
-					self.frameForPudge.Scan = true
 					warnWave:Show(L.WarnWave_3:format(currentWave, 2, L.Fiend, 2, L.Necromancer, 1, L.Pudge1))
 				elseif currentWave == 4 then
-					self.frameForPudge.Scan = false
 					warnWave:Show(L.WarnWave_3:format(currentWave, 4, L.Fiend, 2, L.Necromancer, 1, L.Pudge2))
 				elseif currentWave == 5 then
 					warnWave:Show(L.WarnWave_3:format(currentWave, 4, L.Fiend, 3, L.Necromancer, 1, L.Pudge2))
@@ -219,8 +199,7 @@ function mod:WaveFunction(currentWave)
 				elseif currentWave == 5 then
 					warnWave:Show(L.WarnWave_3:format(currentWave, 6, L.Ghoul, 4, L.Banshee, 2, L.Necromancer))
 				end
-				-- else
-				-- 	warnWave:Show(L.WarnWave_0:format(currentWave))
+
 			end
 			self:SendSync("boss", boss)
 		elseif boss == 3 or boss == 4 then
@@ -255,27 +234,19 @@ function mod:WaveFunction(currentWave)
 				elseif currentWave == 5 then
 					warnWave:Show(L.WarnWave_3:format(currentWave, 4, L.Abomination, 4, L.Necromancer, 6, L.Stalker))
 				end
-				-- 	else
-				-- 		warnWave:Show(L.WarnWave_0:format(currentWave))
+
 			end
 			self:SendSync("boss", boss)
 		end
 		timerWave:Start(timer)
 		lastWave = currentWave
-		-- elseif lastWave > currentWave then
-		-- 	if lastWave == 5 then
-		-- 		warnWave:Show(bossNames[boss])
-		-- 	end
-		-- 	timerWave:Cancel()
-		-- 	lastWave = currentWave
-		-- elseif UnitIsDeadOrGhost("player") then
-		-- 	timerWave:Cancel()
+
 	end
 end
 
 function mod:UNIT_TARGET()
 	if self.Options.SetNecromancerIcon then
-		local uid = ScanWhitName("Некромант")
+		local uid = ScanWhitName(L.NecromancerName)
 		if uid then
 			self:SetIcon(uid, self.vb.NecromancerIcon)
 			mod.vb.NecromancerIcon = mod.vb.NecromancerIcon - 1
@@ -286,48 +257,12 @@ function mod:UNIT_TARGET()
 	end
 end
 
-local upd = 0
-
-mod.frameForPudge:Show()
-mod.frameForPudge:SetScript("OnUpdate", function(self, up)
-	if self.Scan then
-		upd = upd + up
-		if upd > 0.7 then
-			for i = 1, GetNumRaidMembers() do
-				local unit = "raid" .. i .. "target"
-				local name = UnitName(unit)
-				if name == L.Pudge1 then
-					-- if UnitName(unit) == name then
-					local hp = UnitHealth(unit) / UnitHealthMax(unit) * 100
-					if hp and hp > 1 and hp < 15 then
-						if mod:AntiSpam(3, 1) then
-							specWarnSlimeFinal:Show()
-						end
-					end
-					-- end
-				end
-			end
-			upd = 0
-		end
+function mod:UNIT_HEALTH(unit)
+	if lastWave ~= 3 or boss > 1 or UnitName(unit) ~= L.Pudge1 then return end
+	local maximum = UnitHealthMax(unit)
+	if maximum <= 0 then return end
+	local hp = UnitHealth(unit) / maximum
+	if hp > 0.01 and hp < 0.15 and self:AntiSpam(3, 1) then
+		specWarnSlimeFinal:Show()
 	end
-end)
--- function mod:SWING_DAMAGE(sourceGUID, sourceName, sourceFlags, destGUID, destName)
--- 	-- if self:GetCIDFromGUID(destGUID) == 3410 and bit.band(sourceFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0 then
--- 	if destName == "Изрыгатель слизи" then
--- 	-- if self:GetCIDFromGUID(destGUID) == 50640 and bit.band(sourceFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0 and self:IsInCombat() then
--- 	-- if sourceGUID ~= UnitGUID("player") then
--- 		local uid = ScanWhitName("Изрыгатель слизи")
--- 		if uid then
--- 			local hp = UnitHealth(uid) / UnitHealthMax(uid) * 100
--- 			if hp and hp < 25 then
--- 				print("da3")
--- 				Suicide(UnitName(uid))
--- 			end
--- 		end
--- 	end
--- 		-- end
--- 	-- end
--- 	-- end
--- end
-
--- mod.SWING_MISSED = mod.SWING_DAMAGE
+end

@@ -2,18 +2,12 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
----------------
--- Kurinnaxx --
----------------
 L = DBM:GetModLocalization("Kurinnaxx")
 
 L:SetGeneralLocalization({
 	name 		= "Куриннакс"
 })
 
-------------
--- Rajaxx --
-------------
 L = DBM:GetModLocalization("Rajaxx")
 
 L:SetGeneralLocalization({
@@ -29,7 +23,7 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
-	Wave1		= "Они пришли. Постарайся не дать себя убить, ",
+	Wave12		= "Они пришли. Постарайся не дать себя убить, ",
 	Wave12Alt	= "Раджакс, напомни, когда я в последний раз обещал тебя убить?",
 	Wave3		= "Час возмездия близок! Да охватит мрак сердца наших врагов!",
 	Wave4		= "Мы не будем больше ждать за закрытыми дверьми и каменными стенами! Мы не будем больше отказываться от возмездия! Даже драконы содрогнутся перед нашим гневом!",
@@ -39,18 +33,12 @@ L:SetMiscLocalization({
 	Wave8		= "Настырная тварь! Я сам тебя убью!"
 })
 
-----------
--- Moam --
-----------
 L = DBM:GetModLocalization("Moam")
 
 L:SetGeneralLocalization({
 	name 		= "Моам"
 })
 
-----------
--- Buru --
-----------
 L = DBM:GetModLocalization("Buru")
 
 L:SetGeneralLocalization({
@@ -73,18 +61,12 @@ L:SetMiscLocalization({
 	PursueEmote 	= "%s смотрит на"
 })
 
--------------
--- Ayamiss --
--------------
 L = DBM:GetModLocalization("Ayamiss")
 
 L:SetGeneralLocalization({
 	name 		= "Аямисса Охотница"
 })
 
---------------
--- Ossirian --
---------------
 L = DBM:GetModLocalization("Ossirian")
 
 L:SetGeneralLocalization({
@@ -104,9 +86,6 @@ L:SetOptionLocalization({
 	TimerVulnerable	= "Показывать таймер до слабости"
 })
 
-----------------
--- AQ20 Trash --
-----------------
 L = DBM:GetModLocalization("AQ20Trash")
 
 L:SetGeneralLocalization({

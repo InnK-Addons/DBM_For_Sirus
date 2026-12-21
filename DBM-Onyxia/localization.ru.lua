@@ -2,9 +2,6 @@ if GetLocale() ~= "ruRU" then return end
 
 local L
 
---------------
---  Onyxia  --
---------------
 L = DBM:GetModLocalization("Onyxia")
 
 L:SetGeneralLocalization({
@@ -22,7 +19,7 @@ L:SetTimerLocalization({
 L:SetOptionLocalization({
 	TimerWhelps				= "Отсчет времени до дракончиков Ониксии",
 	WarnWhelpsSoon			= "Предупреждать заранее о дракончиках Ониксии",
-	SoundWTF3				= "Воспроизводить забавное озвучивание легендарного классического рейда на Ониксию (англ.)"
+	SoundAlerts = "Звуки для смены фаз, взмаха хвостом и появления дракончиков"
 })
 
 L:SetMiscLocalization({

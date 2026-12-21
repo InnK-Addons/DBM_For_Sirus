@@ -14,19 +14,19 @@ do
 		local transcriptor = _G["Transcriptor"]
 		if DBM.Options.DebugLevel > 2 or (transcriptor and transcriptor:IsLogging()) then
 			local active = UnitExists(uId) and "true" or "false"
-			self:Debug("UNIT_TARGET event fired for "..UnitName(uId)..". Active: "..active)
+			self:Debug("UNIT_TARGET event fired for "..(UnitName(uId) or uId)..". Active: "..active)
 		end
 	end
 
 	function module:UNIT_SPELLCAST_SUCCEEDED(uId, spellName)
-		self:Debug("UNIT_SPELLCAST_SUCCEEDED fired: "..UnitName(uId).."'s "..spellName, 3)
+		self:Debug("UNIT_SPELLCAST_SUCCEEDED fired: "..(UnitName(uId) or uId).."'s "..(spellName or "?"), 3)
 	end
 
 	--Spammy events that core doesn't otherwise need are now dynamically registered/unregistered based on whether or not user is actually debugging
 	function module:OnDebugToggle()
 		if DBM.Options.DebugMode and not eventsRegistered then
 			eventsRegistered = true
-			self:RegisterShortTermEvents("UNIT_SPELLCAST_SUCCEEDED boss1 boss2 boss3 boss4 boss5", "UNIT_TARGET")
+			self:RegisterShortTermEvents("UNIT_SPELLCAST_SUCCEEDED boss1 boss2 boss3 boss4 boss5", "UNIT_TARGET boss1 boss2 boss3 boss4 boss5 target focus")
 		elseif not DBM.Options.DebugMode and eventsRegistered then
 			eventsRegistered = false
 			self:UnregisterShortTermEvents()

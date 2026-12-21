@@ -1,321 +1,169 @@
-local mod = DBM:NewMod("Akama", "DBM-BlackTemple")
-local L   = mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(22841)
-
-mod:RegisterCombat("combat")
+local _, BT = ...
+local mod, L = BT.New("Akama", 22841)
+mod:SetUsedIcons(3, 4, 5, 6, 7, 8)
 mod:RegisterKill("yell", L.YellKill)
---mod:SetWipeTime(50)--Adds come about every 50 seconds, so require at least this long to wipe combat if they die instantly
-
+mod:SetBossHealthInfo(22841, L.name, 23421, L.Sorcerer, 23524, L.Spiritbinder, 23523, L.Elementalist, 23318, L.Rogue, 23216, L.Defender)
+mod:RegisterEvents("SPELL_AURA_REMOVED 34189")
 mod:RegisterEventsInCombat(
 	"SPELL_AURA_APPLIED 322728 322748 322747 322746 322745 322749 371509 322732 322734 322739 374653",
-	--"SPELL_AURA_APPLIED_DOSE",
-	"SPELL_AURA_REMOVED 322728 371509 322732 322743 374653",
-	"SPELL_CAST_START 322727 322728 322731 322737 371519 322739",
-	"SPELL_CAST_SUCCESS 371507 371511",
-	--"SPELL_INTERRUPT ",
-	--"SPELL_SUMMON",
+	"SPELL_AURA_REMOVED 371509 322732",
+	"SPELL_CAST_START 322727 322728 322737 371519 322739",
 	"SPELL_HEAL 322750",
 	"CHAT_MSG_RAID_BOSS_EMOTE",
+	"UNIT_HEALTH boss1 boss2 target focus",
 	"UNIT_DIED"
 )
-mod:RegisterEvents(
-	"SPELL_AURA_REMOVED 34189",
-	"CHAT_MSG_MONSTER_YELL",
-	"UNIT_TARGET",
-	"UNIT_HEALTH"
-)
 
---local warnDefenderSoon	= mod:NewSoonAnnounce("warnAshtongueDefender", 2, 41180)
---local warnSorc			= mod:NewAnnounce("warnAshtongueSorcerer", 2, 40520)
-local warnPhase2       = mod:NewPhaseAnnounce(2)
-local warnDominateMind = mod:NewTargetAnnounce(322728, 3)
-local warnDom          = mod:NewCastAnnounce(322739, 3, 1)
-
-
-local specWarnDom         = mod:NewSpecialWarningTarget(322739, nil, nil, nil, 1, 1)
-local specWarnShadowclean = mod:NewSpecialWarningInterrupt(322727, "HasInterrupt", nil, nil, 1, 2)
-local specWarnDevastating = mod:NewSpecialWarningInterrupt(371519, "HasInterrupt", nil, nil, 1, 2)
---local specWarnFadeDebuff 	= mod:NewSpecialWarningFades(322743, nil, nil, nil, 3, 4)
---local specWarnPePa		= mod:NewSpecialWarningAdds(40476, nil, nil, nil, 1, 2)
-local specWarnMind        = mod:NewSpecialWarningSpell(322728, nil, nil, nil, 1, 3)
-local specWarnDPS         = mod:NewSpecialWarning(
-	"|cffffe00a|Hspell:374653|hОстаточные эманации|h|r ПОЯВИЛОСЬ, МОЖНО БИТЬ АКАМУ!!!!", nil, nil, nil, 1, 3)
-local specWarnFadeDebuff  = mod:NewSpecialWarning(
-	"|cff71d5ff|Hspell:322743|hЗа гранью|h|r СПАЛО, МОЖНО БИТЬ ЧАРОТВОРЦА!!!!", nil, nil, nil, 3, 2)
-local specWarnReflect     = mod:NewSpecialWarningReflect(371509, nil, nil, nil, 2, 3)
---local specWarnClean		= mod:NewSpecialWarningSpell(371511, nil, nil, nil, 1, 3)
-local specWarnInferno     = mod:NewSpecialWarningCast(322737, nil, nil, nil, 1, 2)
-local specCowardice       = mod:NewSpecialWarning("НЕ СБИЛИ |cff71d5ff|Hspell:322750|hЛик Тени|h|r БОСС ОТХИЛИЛСЯ!!!!",
-	nil, nil, nil, 2, 2)
-local specWarnDef         = mod:NewSpecialWarningSoon(40474, "-Healer", nil, nil, 1, 2)
-local specWarnAdds        = mod:NewSpecialWarningSoon(42035, "-Healer", nil, nil, 1, 2)
-
-
-
-local timerCombatStart    = mod:NewCombatTimer(12)
-local timerDefendCD       = mod:NewAddsCustomTimer(70, 40474, "Защитники: %d", nil, nil, 5) --NewAddsCustomTimer
-local timerAddsCD         = mod:NewAddsCustomTimer(40, 42035, "Адды: %d", nil, nil, 5)
---local timerDefenderCD	= mod:NewTimer(25, "timerAshtongueDefender", 41180, nil, nil, 1)
---local timerSorcCD		= mod:NewTimer(25, "timerAshtongueSorcerer", 40520, nil, nil, 1)
-local timerInfernoCast    = mod:NewCastTimer(3.5, 322737, nil, nil, nil, 2)
---local timerPlagueCD       = mod:NewCDTimer(32, 322731, nil, nil, nil, 5)   --чума (должна диспелится)
-local timerDominateMindCD = mod:NewCDTimer(48, 322728, nil, nil, nil, 3)
-local timerShadowcleanCD  = mod:NewCDTimer(13.5, 322727, nil, nil, nil, 4) --масс диспел
---local timercleanCD        = mod:NewCDTimer(15, 371511, nil, nil, nil, 4)   --диспел 5 челов
-local timerDispelAkama    = mod:NewNextCountTimer(50, 322743, nil, nil, nil, 1)
---local timerWaveCD			= mod:NewCDTimer(7, 371507, nil, nil, nil, 3)
-local timerReflect        = mod:NewCDTimer(12, 371509, nil, "SpellCaster", nil, 3)
-local timerInferno        = mod:NewCDTimer(18, 322737, nil, nil, nil, 3)
-local timerReflectBuff    = mod:NewBuffActiveTimer(3, 371509, nil, nil, nil, 3)
-local timerDpsBuff        = mod:NewBuffActiveTimer(10, 374653, nil, nil, nil, 5)
-local berserkTimer        = mod:NewBerserkTimer(360)
-local Stage2              = mod:NewPhaseTimer(360, nil, "Фаза: %d", nil, nil, 4)
-local timerDomCD          = mod:NewCDTimer(27, 322739, nil, nil, nil, 4)
-
---mod:AddBoolOption("SetNecromancerIcon", false)
---mod:AddNamePlateOption("Nameplate1", 371509, true)
-mod:AddNamePlateOption("Nameplate2", 322732, true)
+local warnPhase = mod:NewPhaseAnnounce(2)
+local warnMind = mod:NewTargetAnnounce(322728, 3)
+local warnDom = mod:NewCastAnnounce(322739, 3, 1)
+local warnDomTarget = mod:NewSpecialWarningTarget(322739, nil, nil, nil, 1, 1)
+local warnCleanse = mod:NewSpecialWarningInterrupt(322727, "HasInterrupt", nil, nil, 1, 2)
+local warnDevastation = mod:NewSpecialWarningInterrupt(371519, "HasInterrupt", nil, nil, 1, 2)
+local warnControl = mod:NewSpecialWarningSpell(322728, nil, nil, nil, 1, 3)
+local warnShade = mod:NewSpecialWarning("AttackShade", nil, nil, nil, 1, 3, nil, 374653)
+local warnSorcerer = mod:NewSpecialWarning("AttackSorcerer", nil, nil, nil, 3, 2, nil, 322743)
+local warnReflect = mod:NewSpecialWarningReflect(371509, nil, nil, nil, 2, 3)
+local warnInferno = mod:NewSpecialWarningCast(322737, nil, nil, nil, 1, 2)
+local warnHeal = mod:NewSpecialWarning("MissedHeal", nil, nil, nil, 2, 2, nil, 322750)
+local warnDefenders = mod:NewSpecialWarningSoon(40474, "-Healer", nil, nil, 1, 2)
+local warnAdds = mod:NewSpecialWarningSoon(42035, "-Healer", nil, nil, 1, 2)
+local intro = mod:NewCombatTimer(12)
+local defenders = mod:NewAddsCustomTimer(70, 40474, "Defenders", nil, nil, 5)
+local adds = mod:NewAddsCustomTimer(40, 42035, "Adds", nil, nil, 5)
+local infernoCast = mod:NewCastTimer(3.5, 322737, nil, nil, nil, 2)
+local control = mod:NewCDTimer(48, 322728, nil, nil, nil, 3)
+local cleanse = mod:NewCDTimer(13.5, 322727, nil, nil, nil, 4)
+local release = mod:NewNextCountTimer(50, 322743, nil, nil, nil, 1)
+local reflect = mod:NewCDTimer(12, 371509, nil, "SpellCaster", nil, 3)
+local inferno = mod:NewCDTimer(18, 322737, nil, nil, nil, 3)
+local reflectBuff = mod:NewBuffActiveTimer(3, 371509, nil, nil, nil, 3)
+local vulnerability = mod:NewBuffActiveTimer(10, 374653, nil, nil, nil, 5)
+local phase = mod:NewPhaseTimer(360, nil, "Stage", nil, nil, 4)
+local domination = mod:NewCDTimer(27, 322739, nil, nil, nil, 4)
+local berserk = mod:NewBerserkTimer(360)
+local icons = {[322748] = 5, [322747] = 6, [322746] = 4, [322745] = 7, [322749] = 3, [322739] = 8}
+mod:AddNamePlateOption("Nameplate2", 322732, true, true)
 mod:AddBoolOption("RaidSay", false)
-mod:AddSetIconOption("SetIconOnBeacon", 322748, true, true, { 1, 2, 3, 4, 5, 6, 7, 8 })
---mod:AddSetIconOption("SetIconOnDominateMind", 322728, true, false, {4, 5, 6})
-
---mod.vb.NecromancerIcon = 1
-local EndAkama = false
-local dominateMindTargets = {}
-mod.vb.warnDefenderCount = 1
-mod.vb.AddsLoop = 1
-mod.vb.ControlAkama = 1
---mod.vb.dominateMindIcon = 6
---local Adds = {}
---local addsLoops = {50, 70}
+mod:AddSetIconOption("SetIconOnBeacon", 322748, true, 5, {3, 4, 5, 6, 7, 8})
 
 local function addsLoop(self)
-	self.vb.AddsLoop = self.vb.AddsLoop + 1
-	self.vb.warnDefenderCount = self.vb.warnDefenderCount + 1
-	timerReflect:Start()
-	specWarnDef:Schedule(65)
-	timerDefendCD:Start(70, self.vb.warnDefenderCount)
-	specWarnAdds:Schedule(35)
-	timerAddsCD:Start(40, self.vb.AddsLoop)
+	self.vb.wave = self.vb.wave + 1
+	reflect:Start()
+	warnDefenders:Schedule(65)
+	defenders:Start(70, self.vb.wave)
+	warnAdds:Schedule(35)
+	adds:Start(40, self.vb.wave)
 	self:Schedule(70, addsLoop, self)
 end
 
-local function warnMindTargets(self)
-	warnDominateMind:Show(table.concat(dominateMindTargets, "<, >"))
-	table.wipe(dominateMindTargets)
+local function resetState(self)
+	self.vb.wave = 1
+	self.vb.release = 1
 end
+
+mod.OnTimerRecovery = resetState
 
 function mod:OnCombatStart(delay)
+	resetState(self)
 	DBM:FireCustomEvent("DBM_EncounterStart", 22841, "Shade of Akama")
+	intro:Stop()
 	self:SetStage(1)
-	EndAkama = false
-	self.vb.warnDefenderCount = 1
-	self.vb.AddsLoop = 1
-	--self.vb.dominateMindIcon = 6
-	self.vb.ControlAkama = 1
-	Stage2:Start(-delay, 2)
-	timerDispelAkama:Start(30 - delay, self.vb.ControlAkama)
-	timerDominateMindCD:Start(30 - delay)
-	self:Schedule(10 - delay, addsLoop, self)
-	timerAddsCD:Start(10 - delay, self.vb.AddsLoop)
-	self:RegisterShortTermEvents(
-		"SWING_DAMAGE",
-		"SWING_MISSED",
-		"UNIT_SPELLCAST_SUCCEEDED"
-	)
-	if self.Options.HealthFrame then
-		DBM.BossHealth:Show(L.name)
-		DBM.BossHealth:AddBoss(22841, L.name)
-		DBM.BossHealth:AddBoss(23421, L.Ciao)
-		DBM.BossHealth:AddBoss(23524, L.Dusha)
-		DBM.BossHealth:AddBoss(23523, L.Groz)
-		DBM.BossHealth:AddBoss(23318, L.CrisaTH)
-		DBM.BossHealth:AddBoss(23216, L.GigaChad)
-	end
-	--timerAddsCD:Start(18, DBM_COMMON_L.EAST or "East")
+	BT.Open(phase, 360, delay, 2)
+	BT.Open(release, 30, delay, 1)
+	BT.Open(control, 30, delay)
+	self:Schedule(math.max(0, 10 - delay), addsLoop, self)
+	BT.Open(adds, 10, delay, 1)
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 22841, "Shade of Akama", wipe)
-	self:UnregisterShortTermEvents()
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(322728) then
-		specWarnMind:Show()
-		timerDominateMindCD:Start()
-	elseif args:IsSpellID(322727) then
-		if self:CheckInterruptFilter(args.sourceGUID, false, true) then
-			specWarnShadowclean:Show(args.sourceName)
-		end
-		timerShadowcleanCD:Start()
-	elseif args:IsSpellID(371519) then
-		if self:CheckInterruptFilter(args.sourceGUID, false, true) then
-			specWarnDevastating:Show(args.sourceName)
-		end
-	elseif args:IsSpellID(322737) then
-		timerInfernoCast:Start()
-		specWarnInferno:Schedule(3)
-		timerInferno:Start()
-	elseif args:IsSpellID(322739) then
+	local id = args.spellId
+	if id == 322728 then
+		warnControl:Show()
+		control:Start()
+	elseif id == 322727 then
+		if self:CheckInterruptFilter(args.sourceGUID, false, true) then warnCleanse:Show(args.sourceName) end
+		cleanse:Start()
+	elseif id == 371519 then
+		if self:CheckInterruptFilter(args.sourceGUID, false, true) then warnDevastation:Show(args.sourceName) end
+	elseif id == 322737 then
+		infernoCast:Start()
+		warnInferno:Schedule(3)
+		inferno:Start()
+	elseif id == 322739 then
 		warnDom:Show()
-		timerDomCD:Start()
+		domination:Start()
 	end
 end
 
-function mod:SPELL_CAST_SUCCESS(args)
-	--if args:IsSpellID(371507) and self:AntiSpam(2,2) then
-	--	specWarnWave:Show()
-	--	timerWaveCD:Start()
-	--if args:IsSpellID(371511) then
-	--	specWarnClean:Show()
-	--	timercleanCD:Start()
-	--end
-end
-
---[[
-322748,"Пепельная Эгида - Тьма"
-322747,"Пепельная Эгида - Лед"
-322746,"Пепельная Эгида - Природа"
-322745,"Пепельная Эгида - Огонь"
-322749,"Пепельная Эгида - Тайная магия
-]]
-
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(322728) then
-		dominateMindTargets[#dominateMindTargets + 1] = args.destName
-		self:Unschedule(warnMindTargets)
-		self:Schedule(0.1, warnMindTargets, self)
-		-- DBM:Debug("MC on "..args.destName,2)
-	elseif args:IsSpellID(322748) then
-		if self.Options.SetIconOnBeacon then
-			self:ScanForMobs(args.destGUID, 1, 5, 1, 0.1, 20, "SetIconOnBeacon")
-		end
-	elseif args:IsSpellID(322747) then
-		if self.Options.SetIconOnBeacon then
-			self:ScanForMobs(args.destGUID, 1, 6, 1, 0.01, 20, "SetIconOnBeacon")
-		end
-	elseif args:IsSpellID(322746) then
-		if self.Options.SetIconOnBeacon then
-			self:ScanForMobs(args.destGUID, 1, 4, 1, 0.01, 20, "SetIconOnBeacon")
-		end
-	elseif args:IsSpellID(322745) then
-		if self.Options.SetIconOnBeacon then
-			self:ScanForMobs(args.destGUID, 1, 7, 1, 0.01, 20, "SetIconOnBeacon")
-		end
-	elseif args:IsSpellID(322749) then
-		if self.Options.SetIconOnBeacon then
-			self:ScanForMobs(args.destGUID, 1, 3, 1, 0.01, 20, "SetIconOnBeacon")
-		end
-	elseif args:IsSpellID(371509) and self:AntiSpam(8, 1) then
-		specWarnReflect:Show(args.destName)
-		timerReflectBuff:Start()
-	elseif args:IsSpellID(322732) then
-		if self.Options.Nameplate2 then
-			DBM.Nameplate:Show(args.destGUID, 322732)
-		end
-	elseif args:IsSpellID(322734) and self.vb.phase == 1 then
+	local id = args.spellId
+	if icons[id] and self.Options.SetIconOnBeacon and args.destGUID then
+		self:ScanForMobs(args.destGUID, 1, icons[id], 1, nil, 20, "SetIconOnBeacon")
+	end
+	if id == 322728 then
+		warnMind:CombinedShow(0.1, args.destName)
+	elseif id == 371509 and self:AntiSpam(8, 371509) then
+		warnReflect:Show(args.destName)
+		reflectBuff:Start()
+	elseif id == 322732 and self.Options.Nameplate2 and args.destGUID then
+		DBM.Nameplate:Show(args.destGUID, 322732)
+	elseif id == 322734 and self:IsStage(1) then
+		self:SetStage(2)
 		self:Unschedule(addsLoop)
-		specWarnDef:Cancel()
-		specWarnAdds:Cancel()
-		timerDefendCD:Stop()
-		timerAddsCD:Stop()
-		timerDispelAkama:Stop()
-		Stage2:Stop()
-		warnPhase2:Show()
-		timerInferno:Start(15)
-		timerDomCD:Start(31)
-		berserkTimer:Start()
-		self:NextStage()
-	elseif args:IsSpellID(322739) then
-		specWarnDom:Show(args.destName)
-		if self.Options.SetIconOnBeacon then
-			self:ScanForMobs(args.destGUID, 1, 8, 1, 0.01, 20, "SetIconOnBeacon")
-		end
-	elseif args:IsSpellID(374653) then
-		specWarnDPS:Show()
-		timerDpsBuff:Start()
+		warnDefenders:Cancel()
+		warnAdds:Cancel()
+		defenders:Stop()
+		adds:Stop()
+		release:Stop()
+		phase:Stop()
+		control:Stop()
+		warnPhase:Show()
+		inferno:Start(15)
+		domination:Start(31)
+		berserk:Start()
+	elseif id == 322739 then
+		warnDomTarget:Show(args.destName)
+	elseif id == 374653 then
+		warnShade:Show()
+		vulnerability:Start()
 	end
 end
 
 function mod:SPELL_AURA_REMOVED(args)
-	local spellId = args.spellId
-	if spellId == 34189 and args:GetDestCreatureID() == 23191 then --Coming out of stealth (he's been activated)
-		timerCombatStart:Start()
-		--elseif args:IsSpellID(322728) then
-	elseif args:IsSpellID(371509) then
-		timerReflect:Start()
-	elseif args:IsSpellID(322732) then
-		if self.Options.Nameplate2 then
-			DBM.Nameplate:Hide(args.destGUID, 322732)
-		end
+	if args.spellId == 34189 and args:GetDestCreatureID() == 23191 and not self:IsInCombat() then
+		intro:Start()
+	elseif args.spellId == 371509 and self:IsInCombat() then
+		reflect:Start()
+	elseif args.spellId == 322732 then
+		DBM.Nameplate:Hide(args.destGUID, 322732)
 	end
 end
 
-function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg, mob)
-	if self.vb.phase == 1 and (msg == L.SummonPepel or msg:find(L.SummonPepel)) then
-		self.vb.ControlAkama = self.vb.ControlAkama + 1
-		timerDispelAkama:Start(nil, self.vb.ControlAkama)
-		specWarnFadeDebuff:Show()
+function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
+	if self:IsStage(1) and msg:find(L.SummonPepel, 1, true) and self:AntiSpam(2, 322743) then
+		self.vb.release = self.vb.release + 1
+		release:Start(nil, self.vb.release)
+		warnSorcerer:Show()
 	end
 end
 
-function mod:SPELL_HEAL(_, _, _, _, destName, _, spellId)
-	--local spellId = args.spellId
-	if spellId == 322750 then
-		specCowardice:Show()
-		if self.Options.RaidSay then
-			SendChatMessage("ПРОШЕЛ ХИЛ!!!!!!!!!", "RAID")
-		end
-	end
+function mod:SPELL_HEAL()
+	warnHeal:Show()
+	if self.Options.RaidSay and IsInRaid() then SendChatMessage(L.HealMessage, "RAID") end
 end
 
---[[
-function mod:SWING_DAMAGE(_, sourceName)
-	if sourceName == L.name and self.vb.phase == 1 then
-		self:UnregisterShortTermEvents()
-		self:SetStage(2)
-		warnPhase2:Show()
-		timerAddsCD:Stop()
-		timerDefenderCD:Stop()
-		timerSorcCD:Stop()
-		self:Unschedule(addsWestLoop)
-		self:Unschedule(addsEastLoop)
-		self:Unschedule(sorcLoop)
-		self:Unschedule(defenderLoop)
-	end
+function mod:UNIT_DIED(args)
+	DBM.Nameplate:Hide(args.destGUID, 322732)
 end
-mod.SWING_MISSED = mod.SWING_DAMAGE
 
-function mod:UNIT_SPELLCAST_SUCCEEDED(uId, _, spellId)
-	if (spellId == 40607 or spellId == 40955) and self.vb.phase == 1 and self:AntiSpam(3, 1) then--Fixate/Summon Shade of Akama Trigger
-		self:UnregisterShortTermEvents()
-		self:SetStage(2)
-		warnPhase2:Show()
-		timerAddsCD:Stop()
-		timerDefenderCD:Stop()
-		timerSorcCD:Stop()
-		self:Unschedule(addsWestLoop)
-		self:Unschedule(addsEastLoop)
-		self:Unschedule(sorcLoop)
-		self:Unschedule(defenderLoop)
-	end
-end
-]]
---[[function mod:UNIT_TARGET()
-	if self.Options.SetNecromancerIcon then
-		local uid = ScanWhitName("Пеплоуст-чаротворец")
-		if uid then
-			self:SetIcon(uid, 8)
-		end
-	end
-end]]
-
-function mod:UNIT_HEALTH(uId)
-	if UnitHealth(uId) / UnitHealthMax(uId) <= 0.01 and self:GetUnitCreatureId(uId) == 23191 and not EndAkama then
-		EndAkama = true
-		DBM:EndCombat(self)
-	end
+function mod:UNIT_HEALTH(unit)
+	if self:GetUnitCreatureId(unit) ~= 23191 then return end
+	local maximum = UnitHealthMax(unit)
+	if maximum > 0 and UnitHealth(unit) * 100 <= maximum then DBM:EndCombat(self) end
 end

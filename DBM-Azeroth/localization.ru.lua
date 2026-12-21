@@ -1,7 +1,6 @@
 if GetLocale() ~= "ruRU" then return end
  local L
 
--- Azuregos (Azshara)
 L = DBM:GetModLocalization("Azuregos")
 
 L:SetGeneralLocalization({
@@ -12,7 +11,6 @@ L:SetMiscLocalization({
 	Pull		= "Это место под моей защитой. Тайные мистерии останутся неоскверненными."
 })
 
--- Taerar (Ashenvale)
 L = DBM:GetModLocalization("Taerar")
 
 L:SetGeneralLocalization({
@@ -23,7 +21,6 @@ L:SetMiscLocalization({
 	Pull		= "Мир – это всего лишь мимолетный сон. Пусть правит КОШМАР!"
 })
 
--- Ysondre (Feralas)
 L = DBM:GetModLocalization("Ysondre")
 
 L:SetGeneralLocalization({
@@ -34,7 +31,6 @@ L:SetMiscLocalization({
 	Pull		= "Нити ЖИЗНИ разорваны! Отомстим за Спящих!"
 })
 
--- Lethon (Hinterlands)
 L = DBM:GetModLocalization("Lethon")
 
 L:SetGeneralLocalization({
@@ -45,7 +41,6 @@ L:SetMiscLocalization({
 	Pull		= "Я чувствую ТЕНЬ, нависшую над вашими сердцами. Нечестивцам не будет покоя!"
 })
 
--- Emeriss (Duskwood)
 L = DBM:GetModLocalization("Emeriss")
 
 L:SetGeneralLocalization({

@@ -1,14 +1,13 @@
-local mod = DBM:NewMod("Anub'arak_Coliseum", "DBM-Coliseum")
-local L   = mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Anub'arak_Coliseum", addon)
+local L = mod:GetLocalizedStrings()
 
 local CL  = DBM_COMMON_L
 
-mod:SetRevision("20220518110528")
-mod:SetMinSyncRevision(7007)
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(34564)
 mod:SetUsedIcons(1, 2, 3, 4, 5, 8)
 mod:SetMinSyncRevision(20220623000000)
-
 
 mod:RegisterCombat("combat")
 
@@ -27,7 +26,7 @@ local preWarnShadowStrike  = mod:NewSoonAnnounce(66134, 3)
 local warnShadowStrike     = mod:NewSpellAnnounce(66134, 4)
 local warnPursue           = mod:NewTargetNoFilterAnnounce(67574, 4)
 local warnFreezingSlash    = mod:NewTargetNoFilterAnnounce(66012, 2, nil, "Tank|Healer")
-local warnHoP              = mod:NewTargetNoFilterAnnounce(10278, 2, nil, false) --Heroic strat revolves around kiting pursue and using Hand of Protection.
+local warnHoP              = mod:NewTargetNoFilterAnnounce(10278, 2, nil, false)
 local warnEmerge           = mod:NewAnnounce("WarnEmerge", 3,
 	"Interface\\AddOns\\DBM-Core\\textures\\CryptFiendUnBurrow.blp")
 local warnEmergeSoon       = mod:NewAnnounce("WarnEmergeSoon", 1,
@@ -39,7 +38,7 @@ local warnSubmergeSoon     = mod:NewAnnounce("WarnSubmergeSoon", 2,
 local warnPhase3           = mod:NewPhaseAnnounce(3)
 
 local specWarnPursue       = mod:NewSpecialWarningRun(67574, nil, nil, 2, 4, 2)
-local specWarnShadowStrike = mod:NewSpecialWarningSpell(66134, "Tank", nil, 2, 1) --Don't have a good voice for this. Need a "stun mob now"
+local specWarnShadowStrike = mod:NewSpecialWarningSpell(66134, "Tank", nil, 2, 1)
 local specWarnPCold        = mod:NewSpecialWarningYou(66013, false, nil, nil, 1, 2)
 
 local timerAdds            = mod:NewTimer(45, "timerAdds", 45419, nil, nil, 1, CL.TANK_ICON)
@@ -50,7 +49,7 @@ local timerEmerge          = mod:NewTimer(65, "TimerEmerge",
 local timerFreezingSlash   = mod:NewCDTimer(20, 66012, nil, "Tank|Healer", nil, 5, nil, CL.TANK_ICON)
 local timerPCold           = mod:NewBuffActiveTimer(15, 66013, nil, nil, nil, 5, nil, CL.HEALER_ICON)
 local timerShadowStrike    = mod:NewNextTimer(30, 66134, nil, nil, nil, 3, nil, CL.DEADLY_ICON, nil, 3)
-local timerHoP             = mod:NewBuffActiveTimer(10, 10278, nil, nil, nil, 5) --So we will track bops to make this easier.
+local timerHoP             = mod:NewBuffActiveTimer(10, 10278, nil, nil, nil, 5)
 
 local enrageTimer          = mod:NewBerserkTimer(570)
 
@@ -83,7 +82,6 @@ local function ShadowStrike(self)
 	end
 end
 
--- Warmane workaround, since emerge boss emote is not being fired
 local function EmergeFix(self)
 	self:SetStage(1)
 	self.vb.Burrowed = false
@@ -98,7 +96,7 @@ local function EmergeFix(self)
 		ShadowStrike(self)
 	end
 end
--- mod:SetStage(0)
+
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 34564, "Anub'arak")
 	self:SetStage(1)
@@ -133,7 +131,7 @@ end
 
 function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
-	if spellId == 67574 then -- Pursue
+	if spellId == 67574 then
 		if args:IsPlayer() then
 			specWarnPursue:Show()
 			specWarnPursue:Play("justrun")
@@ -144,7 +142,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		if self.Options.PursueIcon then
 			self:SetIcon(args.destName, 8, 15)
 		end
-	elseif args:IsSpellID(66013, 67700, 68509, 68510) then -- Penetrating Cold
+	elseif args:IsSpellID(66013, 67700, 68509, 68510) then
 		timerPCold:Show()
 		if args:IsPlayer() then
 			specWarnPCold:Show()
@@ -154,9 +152,9 @@ function mod:SPELL_AURA_APPLIED(args)
 			local maxIcon = self:IsDifficulty("normal25", "heroic25") and 5 or 2
 			self:SetSortedIcon("roster", 1, args.destName, 1, maxIcon, false, "AnnouncePcoldIcons")
 		end
-	elseif spellId == 66012 then                    -- Freezing Slash
+	elseif spellId == 66012 then
 		warnFreezingSlash:Show(args.destName)
-	elseif spellId == 10278 and self:IsInCombat() then -- Hand of Protection
+	elseif spellId == 10278 and self:IsInCombat() then
 		warnHoP:Show(args.destName)
 		timerHoP:Start(args.destName)
 	end
@@ -165,20 +163,20 @@ end
 mod.SPELL_AURA_REFRESH = mod.SPELL_AURA_APPLIED
 
 function mod:SPELL_AURA_REMOVED(args)
-	if args:IsSpellID(66013, 67700, 68509, 68510) then -- Penetrating Cold
+	if args:IsSpellID(66013, 67700, 68509, 68510) then
 		if self.Options.SetIconsOnPCold then
 			self:RemoveIcon(args.destName)
 			if self.Options.AnnouncePColdIconsRemoved and DBM:GetRaidRank() > 1 then
 				SendChatMessage(L.PcoldIconRemoved:format(args.destName), "RAID")
 			end
 		end
-	elseif args.spellId == 10278 and self:IsInCombat() then -- Hand of Protection
+	elseif args.spellId == 10278 and self:IsInCombat() then
 		timerHoP:Cancel(args.destName)
 	end
 end
 
 function mod:SPELL_CAST_START(args)
-	if args:IsSpellID(66118, 67630, 68646, 68647) then -- Swarm (start p3)
+	if args:IsSpellID(66118, 67630, 68646, 68647) then
 		self:SetStage(3)
 		warnPhase3:Show()
 		warnEmergeSoon:Cancel()
@@ -193,7 +191,7 @@ function mod:SPELL_CAST_START(args)
 		if self.Options.RemoveHealthBuffsInP3 then
 			mod:ScheduleMethod(0.1, "RemoveBuffs")
 		end
-	elseif args.spellId == 66134 and self:IsHeroic() and self:AntiSpam(2, 1) then -- Shadow Strike
+	elseif args.spellId == 66134 and self:IsHeroic() and self:AntiSpam(2, 1) then
 		self:Unschedule(ShadowStrike)
 		ShadowStrike(self)
 		if self.Options.SpecWarn66134spell then
@@ -205,12 +203,12 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args.spellId == 66012 then -- Freezing Slash (caught one log where AURA_APPLIED was not present in one of the casts, so start timer on cast success instead)
+	if args.spellId == 66012 then
 		timerFreezingSlash:Start()
 	end
 end
 
-function mod:CHAT_MSG_MONSTER_YELL(msg) -- Warmane workaround since submerge emote sometimes is not being fired
+function mod:CHAT_MSG_MONSTER_YELL(msg)
 	if msg and msg == L.YellBurrow then
 		self:SetStage(2)
 		self.vb.Burrowed = true
@@ -225,23 +223,14 @@ function mod:CHAT_MSG_MONSTER_YELL(msg) -- Warmane workaround since submerge emo
 			timerShadowStrike:Cancel()
 			preWarnShadowStrike:Cancel()
 		end
-		self:Schedule(65, EmergeFix, self) -- Warmane workaround, since emerge boss emote is not being fired
+		self:Schedule(65, EmergeFix, self)
 	end
 end
 
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
-	-- if msg and msg:find(L.Burrow) then
-	-- 	self:SetStage(2)
-	-- 	self.vb.Burrowed = true
-	-- 	timerAdds:Cancel()
-	-- 	warnAdds:Cancel()
-	-- 	warnSubmerge:Show()
-	-- 	warnEmergeSoon:Schedule(58.5)
-	-- 	timerEmerge:Start()
-	-- 	timerFreezingSlash:Stop()
-	-- 	self:Schedule(65, EmergeFix, self)	-- Warmane workaround, since emerge boss emote is not being fired
+
 	if msg and msg:find(L.Emerge) then
-		self:Unschedule(EmergeFix) -- Warmane workaround: failsafe if script gets fixed eventually
+		self:Unschedule(EmergeFix)
 		self:SetStage(1)
 		self.vb.Burrowed = false
 		timerEmerge:Cancel()
@@ -257,9 +246,10 @@ function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
 	end
 end
 
-function mod:RemoveBuffs()                       -- Remove HP buffs for p3
-	CancelUnitBuff("player", (GetSpellInfo(47440))) -- Commanding Shout
-	CancelUnitBuff("player", (GetSpellInfo(48161))) -- Power Word: Fortitude
-	CancelUnitBuff("player", (GetSpellInfo(48162))) -- Prayer of Fortitude
-	CancelUnitBuff("player", (GetSpellInfo(72590))) -- Runescroll of Fortitude
+function mod:RemoveBuffs()
+	if not self.Options.RemoveHealthBuffsInP3 or not self:IsInCombat() then return end
+	CancelUnitBuff("player", (GetSpellInfo(47440)))
+	CancelUnitBuff("player", (GetSpellInfo(48161)))
+	CancelUnitBuff("player", (GetSpellInfo(48162)))
+	CancelUnitBuff("player", (GetSpellInfo(72590)))
 end

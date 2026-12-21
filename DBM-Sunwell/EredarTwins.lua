@@ -1,7 +1,8 @@
-local mod = DBM:NewMod("Twins", "DBM-Sunwell")
+local addon = ...
+local mod = DBM:NewMod("Twins", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(25165, 25166)
 mod:SetUsedIcons(7, 8)
 
@@ -39,12 +40,10 @@ local specWarnFlameTouch  = mod:NewSpecialWarningStack(45348, false, 5, nil, nil
 
 local timerBladeCD   = mod:NewCDTimer(11.5, 45248, nil, "Melee", 2, 2)
 local timerBlowCD    = mod:NewCDTimer(20, 45256, nil, nil, nil, 3)
-local timerConflagCD = mod:NewCDTimer(31, 45333, nil, nil, nil, 3, nil, nil, true) -- Added "keep" arg. Considerable variation, and 31s default might an overexageration
+local timerConflagCD = mod:NewCDTimer(31, 45333, nil, nil, nil, 3, nil, nil, true)
 local timerNovaCD    = mod:NewCDTimer(31, 45329, nil, nil, nil, 3)
 local timerConflag   = mod:NewCastTimer(3.5, 45333, nil, false, 2)
 local timerNova      = mod:NewCastTimer(3.5, 45329, nil, false, 2)
-
---local berserkTimer			= mod:NewBerserkTimer(mod:IsTimewalking() and 300 or 360)
 
 mod:AddRangeFrameOption("12")
 mod:AddSetIconOption("ConflagIcon", 45333, false, false, { 7 })
@@ -52,8 +51,8 @@ mod:AddSetIconOption("NovaIcon", 45329, false, false, { 8 })
 
 function mod:OnCombatStart(delay)
 	self:SetStage(1)
-	--berserkTimer:Start(-delay)
-	timerConflagCD:Start(18) -- variable (18-22?)
+
+	timerConflagCD:Start(18)
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Show()
 	end
@@ -135,21 +134,19 @@ function mod:SPELL_CAST_START(args)
 	if args.spellId == 45248 then
 		warnBlade:Show()
 		timerBladeCD:Start()
-	elseif args.spellId == 45329 then -- Shadow Nova
+	elseif args.spellId == 45329 then
 		timerNova:Start()
 		timerNovaCD:Start()
 		self:BossTargetScanner(25165, "ShadowNovaTarget", 0.05, 6)
-	elseif args.spellId == 45342 then -- Conflagration
+	elseif args.spellId == 45342 then
 		timerConflag:Start()
 		timerConflagCD:Start()
 		self:BossTargetScanner(self:GetCIDFromGUID(args.sourceGUID), "ConflagrationTarget", 0.05, 6)
 	end
 end
 
--- CHAT_MSG_RAID_BOSS_EMOTE bugged on Warmane: https://www.warmane.com/bugtracker/report/106891
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg, _, _, _, target)
 	if (msg == L.Nova or msg:find(L.Nova)) and target then
-		DBM:AddMsg("Nova emote is working again. Notify me (Zidras) on discord or open a bug report.")
 		target = DBM:GetUnitFullName(target)
 		timerNova:Start()
 		timerNovaCD:Start()
@@ -167,7 +164,6 @@ function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg, _, _, _, target)
 			self:SetIcon(target, 7, 5)
 		end
 	elseif (msg == L.Conflag or msg:find(L.Conflag)) and target then
-		DBM:AddMsg("Conflagration emote is working again. Notify me (Zidras) on discord or open a bug report.")
 		target = DBM:GetUnitFullName(target)
 		timerConflag:Start()
 		timerConflagCD:Start()
@@ -188,7 +184,7 @@ function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg, _, _, _, target)
 end
 
 function mod:UNIT_DIED(args)
-	if self:GetCIDFromGUID(args.destGUID) == 21566 then -- Grand Warlock Alythess
+	if self:GetCIDFromGUID(args.destGUID) == 21566 then
 		self:SetStage(2)
 	end
 end

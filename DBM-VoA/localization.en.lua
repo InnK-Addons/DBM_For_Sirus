@@ -1,8 +1,5 @@
 local L
 
-----------------------------------
---  Archavon the Stone Watcher  --
-----------------------------------
 L = DBM:GetModLocalization("Archavon")
 
 L:SetGeneralLocalization({
@@ -25,9 +22,6 @@ L:SetMiscLocalization({
 	TankSwitch		= "%%s lunges for (%S+)!",
 })
 
---------------------------------
---  Emalon the Storm Watcher  --
---------------------------------
 L = DBM:GetModLocalization("Emalon")
 
 L:SetGeneralLocalization({
@@ -43,9 +37,6 @@ L:SetOptionLocalization({
 	timerMobOvercharge	= "Show timer for Overcharged mob (stacking debuff)"
 })
 
----------------------------------
---  Koralon the Flame Watcher  --
----------------------------------
 L = DBM:GetModLocalization("Koralon")
 
 L:SetGeneralLocalization({
@@ -56,9 +47,6 @@ L:SetTimerLocalization({
 	KoralonEnrage	= "Koralon berserk"
 })
 
--------------------------------
---  Toravon the Ice Watcher  --
--------------------------------
 L = DBM:GetModLocalization("Toravon")
 
 L:SetGeneralLocalization({

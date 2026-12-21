@@ -1,17 +1,16 @@
-local mod	= DBM:NewMod("Buru", "DBM-AQ20", 1)
+local addon = ...
+local mod	= DBM:NewMod("Buru", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15370)
 
-mod:SetModelID(15370)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
 	"CHAT_MSG_MONSTER_EMOTE"
 )
 
---TODO, see if CLASSIC data set has a spellID for pursuit before it can use generic alerts and voice pack suppot
 local WarnDismember				= mod:NewStackAnnounce(96, 3, nil, "Tank", 3)
 local warnPursue				= mod:NewAnnounce("WarnPursue", 3, 12021, false, 2)
 

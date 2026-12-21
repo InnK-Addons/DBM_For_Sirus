@@ -1,10 +1,10 @@
-local mod	= DBM:NewMod("Malygos", "DBM-EyeOfEternity")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Malygos", addon)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(28859)
 
---mod:RegisterCombat("yell", L.YellPull)
 mod:RegisterCombat("combat")
 mod:SetWipeTime(45)
 
@@ -13,7 +13,7 @@ mod:RegisterEvents(
 )
 
 mod:RegisterEventsInCombat(
-	"SPELL_AURA_APPLIED 60936 57407",
+	"SPELL_AURA_APPLIED 60936 57407 55853",
 	"SPELL_CAST_START 57430 56505 57428 57429",
 	"SPELL_CAST_SUCCESS 56105 57430",
 	"CHAT_MSG_RAID_BOSS_EMOTE",
@@ -39,12 +39,11 @@ local yellStaticField			= mod:NewYellMe(57430)
 local timerSpark				= mod:NewNextTimer(30, 56140, nil, nil, nil, 1, 59381, DBM_COMMON_L.DAMAGE_ICON)
 local timerVortex				= mod:NewCastTimer(11, 56105, nil, nil, nil, 5, nil, DBM_COMMON_L.HEALER_ICON)
 local timerVortexCD				= mod:NewNextTimer(60, 56105, nil, nil, nil, 2)
-local timerBreath				= mod:NewBuffActiveTimer(8, 56505, nil, nil, nil, 5) --lasts 5 seconds plus 3 sec cast.
+local timerBreath				= mod:NewBuffActiveTimer(8, 56505, nil, nil, nil, 5)
 local timerBreathCD				= mod:NewCDTimer(59, 56505, nil, nil, nil, 2)
-local timerStaticFieldCD		= mod:NewCDTimer(12.5, 57430, nil, nil, nil, 3) --High 15-25 second variation
---local timerAchieve      		= mod:NewAchievementTimer(360, "И ты не вечен")
+local timerStaticFieldCD		= mod:NewCDTimer(12.5, 57430, nil, nil, nil, 3)
+
 local timerIntermission 		= mod:NewPhaseTimer(22)
---local timerAttackable 			= mod:NewTimer(24, "Malygos Wipes Debuffs") -- Not enough info nor locales on the code from previous contributor to know what this is intended for. Disabled for now
 
 local enrageTimer				= mod:NewBerserkTimer(615)
 
@@ -86,19 +85,20 @@ function mod:StaticFieldTarget()
 		warnStaticField:Show(announcetarget)
 	end
 end
--- mod:SetStage(0)
+
 function mod:OnCombatStart(delay)
 	tableBuild = false
 	self:SetStage(1)
-	timerVortexCD:Start(40) -- 44.6-delay
+	timerVortexCD:Start(40)
 	enrageTimer:Start(-delay)
-	--timerAchieve:Start(-delay)
+
 	table.wipe(guids)
 end
 
 function mod:SPELL_AURA_APPLIED(args)
+	if args.spellId == 55853 then self:Vortex() end
 	if args:IsSpellID(60936, 57407) then
-		DBM:Debug("SURGE" .. guids[args.destGUID], 2)
+		DBM:Debug("SURGE " .. tostring(guids[args.destGUID]), 2)
 		local target = guids[args.destGUID or 0]
 		if target then
 			surgeTargets[#surgeTargets + 1] = target
@@ -116,20 +116,19 @@ function mod:SPELL_AURA_APPLIED(args)
 	end
 end
 
--- not really sure which one this spell is casted by. Use both i guess
 function mod:SPELL_CAST_START(args)
 	local spellId = args.spellId
 	if self:GetCIDFromGUID(args.sourceGUID) == 28859 then
-		DBM:Debug("SCStart " .. spellId .. GetSpellLink(spellId) , 2)
+		DBM:Debug("SCStart " .. spellId .. (GetSpellLink(spellId) or "") , 2)
 	end
-	if spellId == 56505 then--His deep breath
+	if spellId == 56505 then
 		specWarnBreath:Show()
 		specWarnBreath:Play("findshield")
 		timerBreath:Start()
 		timerBreathCD:Start()
 	elseif args:IsSpellID(57430) then
 		self:ScheduleMethod(0.1, "StaticFieldTarget")
-		--warnStaticField:Show()
+
 		timerStaticFieldCD:Start()
 	end
 end
@@ -137,25 +136,19 @@ end
 function mod:SPELL_CAST_SUCCESS(args)
 	local spellId = args.spellId
 	if self:GetCIDFromGUID(args.sourceGUID) == 28859 then
-		DBM:Debug("SCSuccess " .. spellId .. GetSpellLink(spellId) , 2)
+		DBM:Debug("SCSuccess " .. spellId .. (GetSpellLink(spellId) or "") , 2)
 	end
 	if spellId == 56105 then
-		timerVortexCD:Start()
-		warnVortexSoon:Schedule(54)
-		warnVortex:Show()
-		timerVortex:Start()
-		if timerSpark:GetTime() < 11 and timerSpark:IsStarted() then
-			timerSpark:Update(18, 30)
-		end
+		self:Vortex()
 	elseif spellId == 57430 then
 		self:ScheduleMethod(0.1, "StaticFieldTarget")
-		--warnStaticField:Show()
+
 		timerStaticFieldCD:Start()
 	end
 end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
-	--Secondary pull trigger, so we can detect combat when he's pulled while already in combat (which is about 99% of time)
+
 	if (msg == L.YellPull or msg:find(L.YellPull)) and not self:IsInCombat() then
 		DBM:StartCombat(self, 0)
 	elseif msg:sub(0, L.YellPhase2:len()) == L.YellPhase2 then
@@ -166,23 +159,20 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 		self:SendSync("Phase3")
 	elseif msg == L.EnoughScream then
 		timerBreathCD:Stop()
---		timerAttackable:Start()
+
 		timerStaticFieldCD:Start(24+15.5)
 	end
 end
 
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
---	if msg == L.EmoteSpark or msg:find(L.EmoteSpark) then
---		self:SendSync("Spark")
+
 	if msg == L.EmoteSurge or msg:find(L.EmoteSurge) then
 		self:SendSync("MalygosSurge", UnitName("player"))
 	end
 end
 
---local free triggers but not reliable in instances that didn't impliment bossN args so backup emote/yell triggers still in place.
---Anti spam will be handled by sync handler
 function mod:UNIT_SPELLCAST_SUCCEEDED(_, spellName)
---	"<39.8> [UNIT_SPELLCAST_SUCCEEDED] Malygos:Possible Target<Omegal>:target:Summon Power Spark::0:56140", -- [998]
+
 	if spellName == GetSpellInfo(56140) then
 		warnSpark:Show()
 		timerSpark:Start()
@@ -190,9 +180,7 @@ function mod:UNIT_SPELLCAST_SUCCEEDED(_, spellName)
 end
 
 function mod:OnSync(event, arg)
---	if event == "Spark" then
---		warnSpark:Show()
---		timerSpark:Start()
+
 	if event == "Phase2" then
 		self:SetStage(2)
 		timerSpark:Cancel()
@@ -200,7 +188,7 @@ function mod:OnSync(event, arg)
 		warnVortexSoon:Cancel()
 		warnPhase2:Show()
 		timerIntermission:Start()
-		timerBreathCD:Start(92) -- 94
+		timerBreathCD:Start(92)
 	elseif event == "BreathSoon" then
 		warnBreathInc:Show()
 	elseif event == "Phase3" then
@@ -208,12 +196,23 @@ function mod:OnSync(event, arg)
 		warnPhase3:Show()
 		self:Schedule(6, buildGuidTable)
 		timerBreathCD:Cancel()
---		timerStaticFieldCD:Start(49.5)--Consistent?
+
 	elseif event == "MalygosSurge" then
 		warnSurge:CombinedShow(0.2, arg)
 		if arg == UnitName("player") then
 			specWarnP3SurgeOfPowerSoon:Show()
 			specWarnP3SurgeOfPowerSoon:Play("findshield")
 		end
+	end
+end
+
+function mod:Vortex()
+	if not self:AntiSpam(10, "vortex") then return end
+	timerVortexCD:Start()
+	warnVortexSoon:Schedule(54)
+	warnVortex:Show()
+	timerVortex:Start()
+	if timerSpark:GetTime() < 11 and timerSpark:IsStarted() then
+		timerSpark:Update(18, 30)
 	end
 end

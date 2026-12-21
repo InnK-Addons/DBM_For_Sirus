@@ -1,8 +1,6 @@
-local mod	= DBM:NewMod("HRTrash", "DBM-Party-BC", 1, 248)
-local L		= mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-
+local _, BC = ...
+local mod, L = BC.New("HRTrash", 1)
+mod:SetModelID(17280)
 mod:RegisterEvents(
 	"CHAT_MSG_MONSTER_YELL"
 )
@@ -10,7 +8,7 @@ mod:RegisterEvents(
 local timerDogs = mod:NewTimer(16, "Dogs", 53186)
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
-	if msg == L.yellDogs then
+	if self.Options.Enabled and msg == L.yellDogs then
 		timerDogs:Start()
 	end
 end

@@ -1,23 +1,17 @@
-local mod	= DBM:NewMod("Anubarak", "DBM-Party-WotLK", 2)
-local L		= mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(29120)
-
+local _, P = ...
+local mod = P.New("Anubarak", 2, 29120)
 mod:RegisterCombat("combat")
-
 mod:RegisterEventsInCombat(
-	"SPELL_CAST_START 53472 59433"
+	"SPELL_CAST_START 53472 59433",
+	"SPELL_AURA_REMOVED 53467 53468"
 )
 
-local warningPound		= mod:NewSpellAnnounce(53472, 3)
+local warningPound = mod:NewSpellAnnounce(53472, 3)
 
---local timerAchieve		= mod:NewAchievementTimer(240, 1860)
+local timerEmerge = mod:NewTimer(60, "TimerEmerge", 53467)
 
-function mod:OnCombatStart(delay)
-	if not self:IsDifficulty("normal5") then
-		--timerAchieve:Start(-delay)
-	end
+function mod:SPELL_AURA_REMOVED()
+	if self:AntiSpam(5) then timerEmerge:Start() end
 end
 
 function mod:SPELL_CAST_START(args)

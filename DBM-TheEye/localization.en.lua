@@ -1,15 +1,10 @@
 local L
 local DBML = DBM_CORE_L
------------
---  Alar --
------------
+
 L = DBM:GetModLocalization("Alar")
 
 L:SetGeneralLocalization{
 	name = "Al'ar"
-}
-
-L:SetWarningLocalization{
 }
 
 L:SetTimerLocalization{
@@ -20,22 +15,10 @@ L:SetOptionLocalization{
 	NextPlatform	= "Show timer for when Al'ar changes platforms"
 }
 
-L:SetMiscLocalization{
-}
-
-------------------
---  Void Reaver --
-------------------
 L = DBM:GetModLocalization("VoidReaver")
 
 L:SetGeneralLocalization{
 	name = "Void Reaver"
-}
-
-L:SetWarningLocalization{
-}
-
-L:SetTimerLocalization{
 }
 
 L:SetOptionLocalization{
@@ -46,9 +29,6 @@ L:SetMiscLocalization{
 	YellOrb	= "Arcane Orb on ME!"
 }
 
---------------------------------
---  High Astromancer Solarian --
---------------------------------
 L = DBM:GetModLocalization("Solarian")
 
 L:SetGeneralLocalization{
@@ -70,8 +50,8 @@ L:SetTimerLocalization{
 }
 
 L:SetOptionLocalization{
-	TimerNextPlat = "Отсчет времени до перелета на следующую платформу",
-	TwilightCutterCast = "Предупреждать заранее о $spell:308631 ",
+	TimerNextPlat = "Show time until the next platform",
+	TwilightCutterCast = "Show an early warning for $spell:308631",
 	WarnSplit		= "Show warning for Split",
 	WarnSplitSoon	= "Show pre-warning for Split",
 	WarnAgent		= "Show warning for Agents spawn",
@@ -90,9 +70,6 @@ L:SetMiscLocalization{
 	YellPhase2		= "I become"
 }
 
----------------------------
---  Kael'thas Sunstrider --
----------------------------
 L = DBM:GetModLocalization("KaelThas")
 
 L:SetGeneralLocalization{
@@ -132,7 +109,7 @@ L:SetOptionLocalization{
 
 L:SetMiscLocalization{
 	YellPull1	= "Energy. Power. My people are addicted to it... a dependence made manifest after the Sunwell was destroyed. Welcome... to the future. A pity you are too late to stop it. No one can stop me now! Selama ashal'anore!",
-	YellPull2	= "Energy. Power. My people are addicted to it... a dependence made manifest after the Sunwell was destroyed. Welcome to the future. A pity you are too late to stop it. No one can stop me now! Selama ashal'anore!",--Apparently a variation exists and either can be used?
+	YellPull2	= "Energy. Power. My people are addicted to it... a dependence made manifest after the Sunwell was destroyed. Welcome to the future. A pity you are too late to stop it. No one can stop me now! Selama ashal'anore!",
 	YellPhase2	= "As you see, I have many weapons in my arsenal....",
 	YellPhase3	= "Perhaps I underestimated you. It would be unfair to make you fight all four advisors at once, but... fair treatment was never shown to my people. I'm just returning the favor.",
 	YellPhase4	= "Alas, sometimes one must take matters into one's own hands. Balamore shanal!",
@@ -155,3 +132,139 @@ L:SetMiscLocalization{
 	Staff		= "Staff of Disintegration",
 	Egg			= "Phoenix Egg"
 }
+
+L = DBM:GetModLocalization("Alar")
+
+L:SetTimerLocalization({
+	TimerNextPlat = "Next platform"
+})
+
+L:SetWarningLocalization({
+	WarnPlatSoon = "New platform soon",
+	WarnPhase2Soon = "Phase 2 soon",
+	WarnPhase2 = "Phase 2 - run!",
+	WarnFireSign = "Mark of Fire"
+})
+
+L:SetOptionLocalization({
+	TimerNextPlat = "Show timer for Next platform",
+	WarnPlatSoon = "Show warning for New platform soon",
+	YellOnFeather = "Yell when targeted by a feather",
+	FeatherIcon = "Mark feather targets",
+	FeatherArrow = "Show the arrow for feathers",
+	WarnPhase2Soon = "Show warning for Phase 2 soon",
+	WarnPhase2 = "Show warning for Phase 2 - run!",
+	WarnFireSign = "Show warning for Mark of Fire"
+})
+
+L = DBM:GetModLocalization("Solarian")
+
+L:SetTimerLocalization({
+	TimerAdds = "Agents",
+	TimerPriests = "Priests"
+})
+
+L:SetOptionLocalization({
+	TimerAdds = "Show timer for Agents",
+	TimerPriests = "Show timer for Priests",
+	Zrec = "Show priests",
+	SetPriestIcon = "Mark priests"
+})
+
+L:SetMiscLocalization({
+	YellPull = "Tal anu'men no Sin'dorei!",
+	YellAdds = "You are hopelessly outmatched!",
+	YellPriests = "I will crush your delusions of grandeur!",
+	PriestH = "Solarian Priest",
+	PriestN = "Solarium Priest",
+	Provid = "Solarian Seer"
+})
+
+L = DBM:GetModLocalization("VoidReaver")
+
+L:SetWarningLocalization({
+	Phase1 = "Reduced damage phase",
+	Phase2 = "Increased damage phase"
+})
+
+L:SetOptionLocalization({
+	Phase1 = "Show warning for Reduced damage phase",
+	Phase2 = "Show warning for Increased damage phase",
+	SetIconOnSignTargets = "Mark Arcane Sign targets",
+	AnnounceSign = "Announce Arcane Sign targets"
+})
+
+L:SetMiscLocalization({
+	YellPull = "Alert! You are marked for extermination!",
+	SignIcon = "Arcane Sign {rt%d} on %s"
+})
+
+L = DBM:GetModLocalization("KaelThas")
+
+L:SetTimerLocalization({
+	TimerNextAdd = "%s",
+	TimerPhase3 = "Phase 3",
+	TimerPhase4 = "Phase 4",
+	TimerTalaTarget = "Gaze on %s",
+	Keltac = "Kael'thas"
+})
+
+L:SetWarningLocalization({
+	WarnNextAdd = "%s soon",
+	WarnPhase = "%s",
+	WarnTalaTarget = "Thaladred is watching %s",
+	SpecWarnTalaTarget = "Thaladred is watching you - run!"
+})
+
+L:SetOptionLocalization({
+	WarnNextAdd = "Show warning for target soon",
+	TimerNextAdd = "Show timer for next add",
+	WarnPhase = "Show warning for target",
+	TimerPhase3 = "Show timer for Phase 3",
+	TimerPhase4 = "Show timer for Phase 4",
+	WarnTalaTarget = "Show warning for Thaladred is watching target",
+	SpecWarnTalaTarget = "Show warning for Thaladred is watching you - run!",
+	TimerTalaTarget = "Show timer for Gaze on next add",
+	SetIconOnMC = "Mark mind-controlled players",
+	SayBoom = "Announce explosions in say",
+	BoomIcon = "Mark explosion targets",
+	SayBomb = "Announce bombs in say",
+	SetIconOnBombTargets = "Mark bomb targets",
+	Avenger = "Show Avenger's Shield",
+	YellOnAvenger = "Yell when targeted by Avenger's Shield",
+	AvengerLatencyCheck = "Check latency for Avenger's Shield",
+	Keltac = "Show timer for Kael'thas"
+})
+
+L:SetMiscLocalization({
+	YellTelon = "Well done. You have proven worthy to test your skills against my master engineer, Telonicus.",
+	NamesAdds = {Thaladred = "Thaladred", ["Lord Sanguinar"] = "Lord Sanguinar", Capernian = "Capernian", Telonicus = "Telonicus"},
+	WarnPhase1 = "Phase 1 - Thaladred",
+	WarnPhase2 = "Phase 2 - Weapons",
+	WarnPhase3 = "Phase 3 - Advisors",
+	WarnPhase4 = "Phase 4 - Kael'thas",
+	WarnPhase5 = "Phase 5",
+	TalaTarget = "sets eyes on (%S+)",
+	Kel = "Kael'thas Sunstrider",
+	Vzriv = "Explosion {rt%d} on %s",
+	YellAvenger = "{rt8} Avenger's Shield on me! {rt8}"
+})
+
+L = DBM:GetModLocalization("Trash")
+
+L:SetGeneralLocalization({
+	name = "Tempest Keep trash"
+})
+
+L = DBM:GetModLocalization("KaelThas")
+L:SetWarningLocalization({
+	StopCastingNear = "Avenger's Shield nearby - stop casting!"
+})
+L:SetOptionLocalization({
+	StopCastingNear = "Avenger's Shield nearby - stop casting!"
+})
+
+L = DBM:GetModLocalization("KaelThas")
+L:SetMiscLocalization({
+	YellBomb = "{rt8} Living Bomb of Terror on me! {rt8}"
+})

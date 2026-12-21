@@ -6,7 +6,6 @@ local RaidWarningPanel = DBM_GUI.Cat_Alerts:CreateNewPanel(L.Tab_RaidWarning, "o
 local raidwarnoptions = RaidWarningPanel:CreateArea(L.RaidWarning_Header)
 
 local check1 = raidwarnoptions:CreateCheckButton(L.ShowWarningsInChat, true, nil, "ShowWarningsInChat")
-raidwarnoptions:CreateCheckButton(L.ShowFakedRaidWarnings, true, nil, "ShowFakedRaidWarnings")
 local check2 = raidwarnoptions:CreateCheckButton(L.WarningIconLeft, true, nil, "WarningIconLeft")
 local check3 = raidwarnoptions:CreateCheckButton(L.WarningIconRight, true, nil, "WarningIconRight")
 local check4 = raidwarnoptions:CreateCheckButton(L.WarningIconChat, true, nil, "WarningIconChat")
@@ -25,11 +24,11 @@ local Fonts = DBM_GUI:MixinSharedMedia3("font", {
 	},
 	{
 		text	= "Skurri",
-		value	= "Fonts\\skurri.ttf"
+		value	= "Fonts\\SKURRI.TTF"
 	},
 	{
 		text	= "Morpheus",
-		value	= "Fonts\\MORPHEUS.ttf"
+		value	= "Fonts\\MORPHEUS.TTF"
 	}
 })
 
@@ -38,7 +37,7 @@ local FontDropDown = raidwarnoptions:CreateDropdown(L.FontType, Fonts, "DBM", "W
 	DBM:UpdateWarningOptions()
 	DBM:AddWarning(CL.MOVE_WARNING_MESSAGE)
 end)
-FontDropDown:SetPoint("TOPLEFT", check6, "BOTTOMLEFT", 0, -20)
+FontDropDown:SetPoint("TOPLEFT", check6, "BOTTOMLEFT", 0, -10)
 
 -- RaidWarn Font Style
 local FontStyles = {
@@ -82,7 +81,7 @@ FontShadow:SetScript("OnClick", function()
 	DBM:UpdateWarningOptions()
 	DBM:AddWarning(CL.MOVE_WARNING_MESSAGE)
 end)
-FontShadow:SetPoint("LEFT", FontStyleDropDown, "RIGHT", 0, 3)
+FontShadow:SetPoint("LEFT", FontStyleDropDown, "RIGHT", 35, 0)
 
 -- RaidWarn Sound
 local Sounds = DBM_GUI:MixinSharedMedia3("sound", {
@@ -230,5 +229,5 @@ UpdateColorFrames(color2, color2text, color2reset, 2)
 UpdateColorFrames(color3, color3text, color3reset, 3)
 UpdateColorFrames(color4, color4text, color4reset, 4)
 
-local infotext = raidwarncolors:CreateText(L.InfoRaidWarning, 500, false, GameFontNormalSmall, "LEFT", 0)
+local infotext = raidwarncolors:CreateText(L.InfoRaidWarning, nil, false, GameFontNormalSmall, "LEFT", 0)
 infotext:SetPoint("BOTTOMLEFT", raidwarncolors.frame, "BOTTOMLEFT", 10, 10)

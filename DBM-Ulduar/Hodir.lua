@@ -1,8 +1,9 @@
-local mod	= DBM:NewMod("Hodir", "DBM-Ulduar")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Hodir", addon)
+local L = mod:GetLocalizedStrings()
 local CL = DBM_COMMON_L
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(32845,32926)
 mod:SetUsedIcons(7, 8)
 
@@ -16,7 +17,6 @@ mod:RegisterEventsInCombat(
 	"SPELL_DAMAGE 62038 62188 312466 312819"
 )
 
---TODO, refactor biting cold to track unit aura stacks and start spaming at like 4-5
 local warnStormCloud		= mod:NewTargetNoFilterAnnounce(312831)
 
 local specWarnFlashFreeze	= mod:NewSpecialWarningSpell(312818, nil, nil, nil, 3, 2)
@@ -29,7 +29,6 @@ local enrageTimer			= mod:NewBerserkTimer(475)
 local timerFlashFreeze		= mod:NewCastTimer(9, 312818, nil, nil, nil, 2)
 local timerFrozenBlows		= mod:NewBuffActiveTimer(20, 63512, nil, nil, nil, 5, nil, CL.TANK_ICON)
 local timerFlashFrCD		= mod:NewCDTimer(60, 312818, nil, nil, nil, 2)
---local timerAchieve			= mod:NewAchievementTimer(179, 3182)
 
 mod:AddSetIconOption("SetIconOnStormCloud", 65123, true, false, {8, 7})
 
@@ -39,7 +38,7 @@ function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 32845, "Hodir")
 
 	enrageTimer:Start(-delay)
---	timerAchieve:Start()
+
 	timerFlashFrCD:Start(-delay)
 	self.vb.stormCloudIcon = 8
 end
@@ -72,7 +71,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		if self.Options.SetIconOnStormCloud then
 			self:SetIcon(args.destName, self.vb.stormCloudIcon)
 		end
-		if self.vb.stormCloudIcon == 8 then	-- There is a chance 2 ppl will have the buff on 25 player, so we are alternating between 2 icons
+		if self.vb.stormCloudIcon == 8 then
 			self.vb.stormCloudIcon = 7
 		else
 			self.vb.stormCloudIcon = 8

@@ -2,15 +2,6 @@ local L		= DBM_GUI_L
 
 DBM_GUI.Cat_General = DBM_GUI:CreateNewPanel(L.TabCategory_Options, "option")
 
---This is still needed in first options panel to load to avoid model viewer errors
-if DBM.Options.EnableModels then
-	local mobstyle = CreateFrame("PlayerModel", "DBM_BossPreview", _G["DBM_GUI_OptionsFramePanelContainer"])
-	mobstyle:SetPoint("BOTTOMRIGHT", "DBM_GUI_OptionsFramePanelContainer", "BOTTOMRIGHT", -5, 5)
-	mobstyle:SetSize(300, 230)
-	mobstyle:SetRotation(0)
-	mobstyle:SetClampRectInsets(0, 0, 24, 0)
-end
-
 local GeneralArea1		= DBM_GUI.Cat_General:CreateArea(L.Area_BasicSetup)
 GeneralArea1:CreateText("|cFF73C2FBhttps://github.com/DeadlyBossMods/DeadlyBossMods/wiki/%5BNew-User-Guide%5D-Initial-Setup-Tips|r", nil, true, nil, "LEFT", 0)
 GeneralArea1.frame:SetScript("OnMouseUp", function()

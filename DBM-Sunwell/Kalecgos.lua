@@ -1,8 +1,9 @@
-local mod = DBM:NewMod("Kal", "DBM-Sunwell")
+local addon = ...
+local mod = DBM:NewMod("Kal", addon)
 local Kal = DBM:GetModByName("Kal")
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(24850)
 
 mod:RegisterCombat("combat")
@@ -28,15 +29,10 @@ local specWarnBuffet = mod:NewSpecialWarningStack(45018, nil, 10, nil, nil, 1, 6
 local specWarnWildMagic = mod:NewSpecialWarning("SpecWarnWildMagic")
 
 local timerNextPortal = mod:NewNextCountTimer(25, 46021, nil, nil, nil, 5)
-local timerBreathCD   = mod:NewCDTimer(15, 44799, nil, false, nil, 5, nil, DBM_COMMON_L.TANK_ICON) --Tanks?
+local timerBreathCD   = mod:NewCDTimer(15, 44799, nil, false, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 local timerBuffetCD   = mod:NewCDTimer(8, 45018, nil, nil, nil, 2)
 local timerPorted     = mod:NewBuffActiveTimer(60, 46021, nil, nil, nil, 6)
 local timerExhausted  = mod:NewBuffActiveTimer(60, 44867, nil, nil, nil, 6)
-
-local berserkTimer
---[[if mod:IsTimewalking() then
-	berserkTimer		= mod:NewBerserkTimer(300) -- Doesn't exist on retail
-end]]
 
 mod:AddRangeFrameOption("12")
 mod:AddBoolOption("ShowRespawn", true)
@@ -54,9 +50,7 @@ mod.vb.portCount = 1
 
 function mod:OnCombatStart(delay)
 	self.vb.portCount = 1
-	--[[if self:IsTimewalking() then
-		berserkTimer:Start(-delay)
-	end]]
+
 	if self.Options.ShowFrame then
 		Kal:CreateFrame()
 	end
@@ -107,7 +101,7 @@ function mod:SPELL_AURA_APPLIED(args)
 					end
 				end
 			else
-				-- solo raid
+
 				grp = 0
 				class = select(2, UnitClass("player"))
 			end

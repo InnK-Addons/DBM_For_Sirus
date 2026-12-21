@@ -1,10 +1,8 @@
-local mod	= DBM:NewMod("Hakkar", "DBM-ZG", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Hakkar", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(14834)
-
-
 
 mod:RegisterCombat("combat")
 
@@ -14,14 +12,9 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_REMOVED 24328 24689"
 )
 
---TODO, get a buff check for starting initial hard mode timers
---TODO, an infoframe showing list of players silenced by Jeklik on hard mode instead uf using a spammy timer
---[[
-(ability.id = 24324 or ability.id = 24686 or ability.id = 24687 or ability.id = 24688 or ability.id = 24689 or ability.id = 24690) and type = "cast"
---]]
 local warnSiphonSoon			= mod:NewSoonAnnounce(24324)
 local warnInsanity				= mod:NewTargetNoFilterAnnounce(24327, 4)
-local warnBlood					= mod:NewTargetAnnounce(24328, 2)--Not excempt from filter since it could be spammy
+local warnBlood					= mod:NewTargetAnnounce(24328, 2)
 local warnAspectOfMarli			= mod:NewTargetNoFilterAnnounce(24686, 2)
 local warnAspectOfThekal		= mod:NewSpellAnnounce(24689, 3, nil, "Tank|RemoveEnrage|Healer", 4)
 local warnAspectOfArlokk		= mod:NewTargetNoFilterAnnounce(24690, 3)
@@ -32,14 +25,14 @@ local specWarnAspectOfThekal	= mod:NewSpecialWarningDispel(24689, "RemoveEnrage"
 
 local timerSiphon				= mod:NewNextTimer(90, 24324, nil, nil, nil, 2)
 local timerAspectOfMarli		= mod:NewTargetTimer(6, 24686, nil, nil, nil, 5)
-local timerAspectOfMarliCD		= mod:NewCDTimer(16, 24686, nil, nil, nil, 2)--16-20
-local timerAspectOfJeklik		= mod:NewTargetTimer(5, 24687, nil, false, 2, 5)--Could be spammy so off by default. Users can turn it on who want to see this
-local timerAspectOfJeklikCD		= mod:NewCDTimer(23, 24687, nil, nil, nil, 2)--23-24
-local timerAspectOfVenoxisCD	= mod:NewCDTimer(16.2, 24688, nil, nil, nil, 2)--16.2-18.3
+local timerAspectOfMarliCD		= mod:NewCDTimer(16, 24686, nil, nil, nil, 2)
+local timerAspectOfJeklik		= mod:NewTargetTimer(5, 24687, nil, false, 2, 5)
+local timerAspectOfJeklikCD		= mod:NewCDTimer(23, 24687, nil, nil, nil, 2)
+local timerAspectOfVenoxisCD	= mod:NewCDTimer(16.2, 24688, nil, nil, nil, 2)
 local timerAspectOfThekal		= mod:NewBuffActiveTimer(8, 24689, nil, "Tank|RemoveEnrage|Healer", 3, 5, nil, DBM_COMMON_L.TANK_ICON)
 local timerAspectOfThekalCD		= mod:NewCDTimer(15.8, 24689, nil, nil, nil, 2)
 local timerAspectOfArlokk		= mod:NewTargetTimer(2, 24690, nil, nil, nil, 2)
-local timerAspectOfArlokkCD		= mod:NewNextTimer(30, 24690, nil, nil, nil, 2)--Needs more data to verify it's a next timer, rest aren't
+local timerAspectOfArlokkCD		= mod:NewNextTimer(30, 24690, nil, nil, nil, 2)
 local timerInsanity				= mod:NewTargetTimer(10, 24327, nil, nil, nil, 5)
 local timerInsanityCD			= mod:NewCDTimer(20, 24327, nil, nil, nil, 3)
 
@@ -74,7 +67,7 @@ local function IsHardMode(self)
 				end
 			end
 		end
-	else--Solo Raid?, maybe in classic TBC or classic WRATH. Future proofing the mod
+	else
 		local guid = UnitGUID("target")
 		if guid then
 			local cid = self:GetCIDFromGUID(guid)
@@ -92,9 +85,7 @@ function mod:OnCombatStart(delay)
 	enrageTimer:Start(-delay)
 	warnSiphonSoon:Schedule(80-delay)
 	timerSiphon:Start(-delay)
-	--Hard Mode Timers
-	--This just checks if Hakkar has 1079325 health
-	--Can't just start these on all normal mode pulls
+
 	if IsHardMode(self) then
 		timerAspectOfMarliCD:Start(10-delay)
 		timerAspectOfThekalCD:Start(10-delay)

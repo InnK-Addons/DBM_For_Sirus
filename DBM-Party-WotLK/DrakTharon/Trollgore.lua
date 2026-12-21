@@ -1,25 +1,20 @@
-local mod	= DBM:NewMod("Trollgore", "DBM-Party-WotLK", 4)
-local L		= mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(26630)
-
+local _, P = ...
+local mod, L = P.New("Trollgore", 4, 26630)
 mod:RegisterCombat("combat")
-
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 49555",
 	"SPELL_CAST_SUCCESS 59803",
 	"CHAT_MSG_RAID_BOSS_EMOTE"
 )
 
-local warnConsume		= mod:NewSpellAnnounce(59803,1)
+local warnConsume = mod:NewSpellAnnounce(59803, 1)
 
-local timerExplosionCD	= mod:NewCDTimer(16, 49555)
-local timerNextConsume	= mod:NewNextTimer(15, 59803)
+local timerExplosionCD = mod:NewCDTimer(16, 49555)
+local timerNextConsume = mod:NewNextTimer(15, 59803)
 
-function mod:OnCombatStart()
-	timerExplosionCD:Start(3)
-	timerNextConsume:Start()
+function mod:OnCombatStart(delay)
+	P.Open(timerExplosionCD, 3, delay)
+	P.Open(timerNextConsume, 15, delay)
 end
 
 function mod:SPELL_CAST_START(args)
@@ -36,7 +31,7 @@ function mod:SPELL_CAST_SUCCESS(args)
 end
 
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
-	if msg == L.YellExplosion or msg:find(L.YellExplosion) then
+	if msg:find(L.YellExplosion, 1, true) then
 		timerExplosionCD:Start()
 	end
 end

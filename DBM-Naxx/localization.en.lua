@@ -1,8 +1,5 @@
 local L
 
--------------------
---  Anub'Rekhan  --
--------------------
 L = DBM:GetModLocalization("Anub'Rekhan")
 
 L:SetGeneralLocalization({
@@ -19,9 +16,6 @@ L:SetMiscLocalization({
 	Pull2				= "Just a little taste..."
 })
 
-----------------------------
---  Grand Widow Faerlina  --
-----------------------------
 L = DBM:GetModLocalization("Faerlina")
 
 L:SetGeneralLocalization({
@@ -37,12 +31,10 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
-	Pull					= "Kneel before me, worm!"--Not actually pull trigger, but often said on pull
+	AbsorbSlime = "begins absorbing poisonous slime",
+	Pull					= "Kneel before me, worm!"
 })
 
----------------
---  Maexxna  --
----------------
 L = DBM:GetModLocalization("Maexxna")
 
 L:SetGeneralLocalization({
@@ -68,9 +60,6 @@ L:SetMiscLocalization({
 	ArachnophobiaTimer	= "Arachnophobia"
 })
 
-------------------------------
---  Noth the Plaguebringer  --
-------------------------------
 L = DBM:GetModLocalization("Noth")
 
 L:SetGeneralLocalization({
@@ -100,9 +89,6 @@ L:SetMiscLocalization({
 	AddsTwo				= "raises more skeletons!"
 })
 
---------------------------
---  Heigan the Unclean  --
---------------------------
 L = DBM:GetModLocalization("Heigan")
 
 L:SetGeneralLocalization({
@@ -128,9 +114,6 @@ L:SetMiscLocalization({
 	Pull				= "You are mine now."
 })
 
----------------
---  Loatheb  --
----------------
 L = DBM:GetModLocalization("Loatheb")
 
 L:SetGeneralLocalization({
@@ -151,9 +134,10 @@ L:SetOptionLocalization({
 	Duration			= "Sort by duration"
 })
 
------------------
---  Patchwerk  --
------------------
+L:SetMiscLocalization({
+	SporeDamage = "%s is damaging a spore (%d)."
+})
+
 L = DBM:GetModLocalization("Patchwerk")
 
 L:SetGeneralLocalization({
@@ -170,27 +154,18 @@ L:SetMiscLocalization({
 	HatefulStrike	= "Hateful Strike --> %s [%s]"
 })
 
------------------
---  Grobbulus  --
------------------
 L = DBM:GetModLocalization("Grobbulus")
 
 L:SetGeneralLocalization({
 	name = "Grobbulus"
 })
 
--------------
---  Gluth  --
--------------
 L = DBM:GetModLocalization("Gluth")
 
 L:SetGeneralLocalization({
 	name = "Gluth"
 })
 
-----------------
---  Thaddius  --
-----------------
 L = DBM:GetModLocalization("Thaddius")
 
 L:SetGeneralLocalization({
@@ -212,6 +187,9 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
+	Active1 = "Kill...",
+	Active2 = "Eat... your... bones...",
+	Active3 = "Break you!",
 	Yell	= "Stalagg crush you!",
 	Emote	= "%s overloads!",
 	Emote2	= "Tesla Coil overloads!",
@@ -221,9 +199,6 @@ L:SetMiscLocalization({
 	Charge2 = "positive"
 })
 
-----------------------------
---  Instructor Razuvious  --
-----------------------------
 L = DBM:GetModLocalization("Razuvious")
 
 L:SetGeneralLocalization({
@@ -245,9 +220,6 @@ L:SetMiscLocalization({
 	Yell4 = "Sweep the leg... Do you have a problem with that?"
 })
 
-----------------------------
---  Gothik the Harvester  --
-----------------------------
 L = DBM:GetModLocalization("Gothik")
 
 L:SetGeneralLocalization({
@@ -263,11 +235,13 @@ L:SetWarningLocalization({
 })
 
 L:SetTimerLocalization({
+	TimerGate = "Gate opens",
 	TimerWave	= "Wave %d",
 	TimerPhase2	= "Phase 2"
 })
 
 L:SetOptionLocalization({
+	TimerGate = "Show time until the gate opens",
 	TimerWave			= "Show timer for next wave",
 	TimerPhase2			= "Show timer for Phase 2",
 	WarningWaveSoon		= "Show pre-warning for wave",
@@ -277,6 +251,7 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
+	Ground = "teleports into the fray",
 	yell			= "Foolishly you have sought your own demise.",
 	WarningWave1	= "%d %s",
 	WarningWave2	= "%d %s and %d %s",
@@ -286,9 +261,6 @@ L:SetMiscLocalization({
 	Rider			= "Riders"
 })
 
----------------------
---  Four Horsemen  --
----------------------
 L = DBM:GetModLocalization("Horsemen")
 
 L:SetGeneralLocalization({
@@ -312,9 +284,6 @@ L:SetMiscLocalization({
 	Zeliek		= "Sir Zeliek"
 })
 
------------------
---  Sapphiron  --
------------------
 L = DBM:GetModLocalization("Sapphiron")
 
 L:SetGeneralLocalization({
@@ -343,12 +312,10 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
+	Ground = "resumes his attack",
 	EmoteBreath			= "%s takes a deep breath."
 })
 
-------------------
---  Kel'Thuzad  --
-------------------
 L = DBM:GetModLocalization("Kel'Thuzad")
 
 L:SetGeneralLocalization({
@@ -361,21 +328,18 @@ L:SetWarningLocalization({
 })
 
 L:SetTimerLocalization({
+	TimerSpecial = "Special ability",
 	TimerPhase2	= "Phase 2"
 })
 
 L:SetOptionLocalization({
+	TimerSpecial = "Show time until the next special ability",
 	TimerPhase2			= "Show timer for Phase 2",
 	specwarnP2Soon		= "Show special warning 10 seconds before Kel'Thuzad engages",
-	warnAddsSoon		= "Show pre-warning for Guardians of Icecrown",
-	EqUneqWeaponsKT		= "Automatically unequip and equip weapons before and after $spell:28410. Requires equipment set named \"pve\"",
-	EqUneqWeaponsKT2	= "Automatically unequip and equip weapons when $spell:28410 is cast on YOU"
+	warnAddsSoon		= "Show pre-warning for Guardians of Icecrown"
 })
 
 L:SetMiscLocalization({
+	Engage = "Kel'Thuzad strikes",
 	Yell		= "Minions, servants, soldiers of the cold dark! Obey the call of Kel'Thuzad!",
---	YellMC1		= "Your soul is bound to me, now!",
---	YellMC2		= "There will be no escape!",
-	setMissing	= "ATTENTION! DBM automatic weapon unequipping/equipping will not work until you create a equipment set named pve",
-	EqUneqLineDescription	= "Automatic Equip/Unequip"
 })

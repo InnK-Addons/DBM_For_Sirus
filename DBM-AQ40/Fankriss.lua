@@ -1,10 +1,9 @@
-local mod	= DBM:NewMod("Fankriss", "DBM-AQ40", 1)
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod	= DBM:NewMod("Fankriss", addon)
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261220000000")
 mod:SetCreatureID(15510)
 
-mod:SetModelID(15510)
 mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(

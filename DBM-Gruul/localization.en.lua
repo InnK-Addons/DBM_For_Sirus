@@ -1,58 +1,46 @@
 local L
 
---Maulgar
 L = DBM:GetModLocalization("Maulgar")
 
 L:SetGeneralLocalization{
-	name = "Король Молгар"
+	name = "High King Maulgar"
 }
 
 L:SetTimerLocalization{
-	TimerWhirl = "Вихрь!",
-	timerActive = "%s активен"
+	TimerWhirl = "Whirlwind",
+	timerActive = "%s active"
 }
 
 L:SetWarningLocalization{
-	WarnMight = "%s активен",
-	Move = "%s отойдите!",
-	KickNow = "Прерывание %s"
+	WarnMight = "%s active",
+	Move = "%s - move away!",
+	KickNow = "Interrupt %s"
 }
 
 L:SetOptionLocalization{
-	WarnMight = "Обявлять активацию минибоссов",
-	Move = "Обявлять опасные способности для милизоны",
-	AnnounceToChat = "Анонсировать об активации в чат",
-	KickNow = "Обявлять прерывание заклинания",
-	TimerWhirl = "Отсчитывать время до окончания вихря"
+	WarnMight = "Announce active council members",
+	Move = "Warn melee players",
+	AnnounceToChat = "Report the active council member to the raid",
+	KickNow = "Warn when a cast can be interrupted",
+	TimerWhirl = "Show time until Whirlwind ends"
 }
 
-L:SetMiscLocalization{
-}
-
---Gruul
 L = DBM:GetModLocalization("Gruul")
 
 L:SetGeneralLocalization{
-	name = "Груул Драконобой"
+	name = "Gruul the Dragonkiller"
 }
 
 L:SetTimerLocalization{
-	Strike = "Хлопок!",
-	TimerFurnaceActive = "Печь активна",
-	TimerFurnaceInactive = "Печь не активна",
-	TimerBurnedFlesh = "Обожженная плоть (х2 урон)"
-}
-
-L:SetWarningLocalization{
-
+	Strike = "Stone Call impact",
+	TimerFurnaceActive = "Furnace active",
+	TimerFurnaceInactive = "Furnace inactive",
+	TimerBurnedFlesh = "Burned Flesh (double damage)"
 }
 
 L:SetOptionLocalization{
-	Strike = "Отсчет времени до хлопка",
-	TimerFurnaceActive = "Отсчет времени пока печь активна",
-	TimerFurnaceInactive = "Отсчет времени пока печь не активна",
-	TimerBurnedFlesh = "Отсчет времени пока длится х2 урон по боссу"
-}
-
-L:SetMiscLocalization{
+	Strike = "Show time until Stone Call hits",
+	TimerFurnaceActive = "Show active furnace duration",
+	TimerFurnaceInactive = "Show inactive furnace duration",
+	TimerBurnedFlesh = "Show remaining double damage duration"
 }

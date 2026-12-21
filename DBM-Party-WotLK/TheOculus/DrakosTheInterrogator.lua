@@ -1,24 +1,18 @@
-local mod	= DBM:NewMod("DrakosTheInterrogator", "DBM-Party-WotLK", 9)
-local L		= mod:GetLocalizedStrings()
-
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(27654)
-
+local _, P = ...
+local mod, L = P.New("DrakosTheInterrogator", 9, 27654)
 mod:RegisterCombat("combat")
-
-mod:RegisterEventsInCombat(
-	"UNIT_DIED"
-)
-
+mod:RegisterEventsInCombat("SPELL_CAST_SUCCESS 51336")
 mod:AddBoolOption("MakeitCountTimer", true, "timer")
 
-function mod:UNIT_DIED(args)
-	if not self:IsDifficulty("normal5") then
-		if self.Options.MakeitCountTimer and not DBT:GetBar(L.MakeitCountTimer) then
-			local cid = self:GetCIDFromGUID(args.destGUID)
-			if cid == 27654 then		-- Drakos The Interrogator
-				DBT:CreateBar(1200, L.MakeitCountTimer)
-			end
-		end
+local warningPull = mod:NewSpellAnnounce(51336, 3)
+
+function mod:SPELL_CAST_SUCCESS()
+	warningPull:Show()
+end
+
+function mod:OnCombatEnd(wipe, cleanup)
+	if wipe or cleanup or self:IsDifficulty("normal5") then return end
+	if self.Options.MakeitCountTimer and not DBT:GetBar(L.MakeitCountTimer) then
+		DBT:CreateBar(1200, L.MakeitCountTimer)
 	end
 end

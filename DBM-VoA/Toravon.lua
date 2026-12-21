@@ -1,7 +1,8 @@
-local mod	= DBM:NewMod("Toravon", "DBM-VoA")
-local L		= mod:GetLocalizedStrings()
+local addon = ...
+local mod = DBM:NewMod("Toravon", addon)
+local L = mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261219000000")
 mod:SetCreatureID(38433)
 
 mod:RegisterCombat("combat")
@@ -23,32 +24,30 @@ local timerFrostbite		= mod:NewTargetTimer(20, 72004, nil, "Tank|Healer", nil, 5
 local timerWhiteout			= mod:NewNextTimer(38, 72034, nil, nil, nil, 2)
 local timerNextOrb			= mod:NewNextTimer(32, 72091, nil, nil, nil, 1)
 
---local timerToravonEnrage	= mod:NewTimer(300, "ToravonEnrage", 26662)
-
 function mod:OnCombatStart(delay)
 	timerNextOrb:Start(13-delay)
 	timerWhiteout:Start(25-delay)
---	timerToravonEnrage:Start(-delay)
+
 end
 
 function mod:SPELL_CAST_START(args)
 	if args:IsSpellID(72096, 72034) then
 		warnWhiteout:Show()
 		timerWhiteout:Start()
-	elseif args:IsSpellID(72095, 72091) then	--Frozen Orb(add)
+	elseif args:IsSpellID(72095, 72091) then
 		warnOrb:Show()
 		timerNextOrb:Start()
 	end
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(72104, 72090) then			-- Freezing Ground (Aoe and damage debuff)
+	if args:IsSpellID(72104, 72090) then
 		warnFreezingGround:Show()
 	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(72098, 72004) then		-- Frostbite (tanks only debuff)
+	if args:IsSpellID(72098, 72004) then
 		warnFrostbite:Show(args.destName, args.amount or 1)
 		timerNextFrostbite:Start()
 		timerFrostbite:Start(args.destName)

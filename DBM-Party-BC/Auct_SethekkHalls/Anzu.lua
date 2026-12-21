@@ -1,44 +1,38 @@
-local mod = DBM:NewMod(542, "DBM-Party-BC", 9, 252)
-local L = mod:GetLocalizedStrings()
-
+local _, BC = ...
+local mod, L = BC.New("542", 9, 23035)
 mod.statTypes = "heroic,mythic"
 
-mod:SetRevision("20220518110528")
-mod:SetCreatureID(23035)
-
-mod:SetModelID(21492)
 mod:SetModelScale(0.5)
 mod:SetModelOffset(0, 1, 3)
-mod:RegisterCombat("combat")
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 40184",
 	"SPELL_AURA_APPLIED 40321 40184 40303",
-	"SPELL_AURA_REMOVED 40303",
-	"UNIT_HEALTH" ,
+	"SPELL_AURA_REMOVED 40303 40321",
+	"UNIT_HEALTH boss1 target focus",
 	"CHAT_MSG_MONSTER_EMOTE"
 )
 
-local warnBirds             = mod:NewAnnounce("warnBrood", 2, 32038)
-local warnStoned            = mod:NewAnnounce("warnStoned", 1, 32810, false)
-local warnCyclone           = mod:NewTargetAnnounce(40321, 2)
-local warnSpellBomb         = mod:NewTargetAnnounce(40303, 2)
+local warnBirds = mod:NewAnnounce("warnBrood", 2, 32038)
+local warnStoned = mod:NewAnnounce("warnStoned", 1, 32810, false)
+local warnCyclone = mod:NewTargetAnnounce(40321, 2)
+local warnSpellBomb = mod:NewTargetAnnounce(40303, 2)
 
-local specWarnScreech		= mod:NewSpecialWarningSpell(40184, nil, nil, nil, 2, 2)
+local specWarnScreech = mod:NewSpecialWarningSpell(40184, nil, nil, nil, 2, 2)
 
-local timerScreech          = mod:NewCastTimer(5, 40184, nil, nil, nil, 2)
-local timerScreechDebuff    = mod:NewBuffActiveTimer(6, 40184, nil, nil, nil, 3)
-local timerCyclone          = mod:NewTargetTimer(6, 40321, nil, nil, nil, 3)
-local timerSpellBomb        = mod:NewTargetTimer(8, 40303, nil, nil, nil, 3)
-local timerScreechCD        = mod:NewCDTimer(30, 40184, nil, nil, nil, 2)--Best guess on screech CD. Might need tweaking.
+local timerScreech = mod:NewCastTimer(5, 40184, nil, nil, nil, 2)
+local timerScreechDebuff = mod:NewBuffActiveTimer(6, 40184, nil, nil, nil, 3)
+local timerCyclone = mod:NewTargetTimer(6, 40321, nil, nil, nil, 3)
+local timerSpellBomb = mod:NewTargetTimer(8, 40303, nil, nil, nil, 3)
+local timerScreechCD = mod:NewCDTimer(30, 40184, nil, nil, nil, 2)
 
 mod.vb.warnedbirds1 = false
 mod.vb.warnedbirds2 = false
 
 function mod:OnCombatStart(delay)
-	timerScreechCD:Start()
-    self.vb.warnedbirds1 = false
-    self.vb.warnedbirds2 = false
+	BC.Open(timerScreechCD, 30, delay)
+	self.vb.warnedbirds1 = false
+	self.vb.warnedbirds2 = false
 end
 
 function mod:SPELL_CAST_START(args)
@@ -53,33 +47,36 @@ end
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 40321 then
 		warnCyclone:Show(args.destName)
-		timerCyclone:Start(args.destName)
+		timerCyclone:Start(nil, args.destName)
 	elseif args.spellId == 40184 then
-		timerScreechDebuff:Show()
+		if self:AntiSpam(1, 1) then timerScreechDebuff:Start() end
 	elseif args.spellId == 40303 then
 		warnSpellBomb:Show(args.destName)
-		timerSpellBomb:Start(args.destName)
+		timerSpellBomb:Start(nil, args.destName)
 	end
 end
 
 function mod:SPELL_AURA_REMOVED(args)
 	if args.spellId == 40303 then
 		timerSpellBomb:Stop(args.destName)
+	else
+		timerCyclone:Stop(args.destName)
 	end
 end
 
 function mod:UNIT_HEALTH(uId)
-	if not self.vb.warnedbirds1 and self:GetUnitCreatureId(uId) == 23035 and UnitHealth(uId) / UnitHealthMax(uId) <= 0.70 then
+	if self:GetUnitCreatureId(uId) ~= 23035 or UnitHealthMax(uId) <= 0 then return end
+	if not self.vb.warnedbirds1 and UnitHealth(uId) / UnitHealthMax(uId) <= 0.70 then
 		self.vb.warnedbirds1 = true
 		warnBirds:Show()
-	elseif not self.vb.warnedbirds2 and self:GetUnitCreatureId(uId) == 23035 and UnitHealth(uId) / UnitHealthMax(uId) <= 0.37 then
+	elseif not self.vb.warnedbirds2 and UnitHealth(uId) / UnitHealthMax(uId) <= 0.37 then
 		self.vb.warnedbirds2 = true
 		warnBirds:Show()
 	end
 end
 
 function mod:CHAT_MSG_MONSTER_EMOTE(msg, npc)
-	if msg == L.BirdStone or msg:find(L.BirdStone) then		-- Spirits returning to stone.
+	if msg:find(L.BirdStone, 1, true) then
 		warnStoned:Show(npc)
 	end
 end
