@@ -18,7 +18,7 @@
 ## X-DBM-Mod-LoadZone: The Eye of Eternity
 ## X-DBM-Mod-LoadZone-ruRU: Око Вечности
 ## Author: Accidev
-## Version: 10.1.16-Sirus
+## Version: 10.1.17-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua

@@ -18,7 +18,7 @@
 ## X-DBM-Mod-LoadZone: Blackrock Depths,Scarlet Monastery,Shadowfang Keep,The Slave Pens,Snowman Summit
 ## X-DBM-Mod-LoadZone-ruRU: Глубины Черной горы,Монастырь Алого ордена,Крепость Темного Клыка,Узилище,Логово замерзшего снеговика
 ## Author: Accidev
-## Version: 10.1.16-Sirus
+## Version: 10.1.17-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua
