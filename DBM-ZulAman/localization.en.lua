@@ -148,6 +148,7 @@ L:SetOptionLocalization({
 L:SetMiscLocalization({
 	YellBombs = "I burn ya now!",
 	YellHatcher = "Where ma hatcha? Get to work on dem eggs!",
+	YellHatchAll = "I show you strength... in numbers!",
 	YellPullJan = "Spirits of da wind be your doom!"
 })
 
@@ -164,7 +165,7 @@ L:SetWarningLocalization({
 })
 
 L:SetOptionLocalization({
-	TimerSpecial = "Show timer for Special ability: next add",
+	TimerSpecial = "Show timer for the next stolen ability",
 	SpecWarnMelee = "Show warning for target - move away!",
 	SpecWarnMove = "Show warning for target - move away!",
 	WarnSiphon = "Show warning for Malacrass steals abilities from target"
@@ -188,10 +189,12 @@ L:SetMiscLocalization({
 
 L:SetWarningLocalization({
 	WarnJump = "Bleed on >%s<!",
+	WarnNextPhaseSoon = "%s form soon",
 	WarnFlamePillar = "Pillar of Fire on >%s<!"
 })
 
 L:SetOptionLocalization({
 	WarnJump = "Show warning for Bleed on >target<!",
+	WarnNextPhaseSoon = "Show warning before a form change",
 	WarnFlamePillar = "Show warning for Pillar of Fire on >target<!"
 })

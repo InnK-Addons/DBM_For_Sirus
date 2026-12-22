@@ -2,7 +2,7 @@ local addon = ...
 local mod = DBM:NewMod("Malacrass", addon)
 local L   = mod:GetLocalizedStrings()
 
-mod:SetRevision("20261220000000")
+mod:SetRevision("20261222000000")
 
 mod:SetCreatureID(24239)
 mod:RegisterCombat("yell", L.YellPullMal)
@@ -10,7 +10,8 @@ mod:RegisterCombat("yell", L.YellPullMal)
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 43442 43548 43451 43431",
 	"SPELL_CAST_SUCCESS 43383 43429",
-	"SPELL_AURA_APPLIED 43501 43439 43440 305658 43421",
+	"SPELL_AURA_APPLIED 43501 44131 43439 43429 43440 305658 43421",
+	"SPELL_AURA_REMOVED 43383 43501",
 	"SPELL_SUMMON 43436"
 )
 
@@ -27,7 +28,8 @@ local specWarnHeal3	= mod:NewSpecialWarningInterrupt(43431, "HasInterrupt", nil,
 local specWarnHeal4	= mod:NewSpecialWarningDispel(43421, "MagicDispeller", nil, nil, 1, 2)
 
 local timerBolts      = mod:NewCDTimer(40, 43383)
-local timerSpecial    = mod:NewTimer(10, "TimerSpecial", 43501)
+local timerBoltsCast  = mod:NewCastTimer(10, 43383)
+local timerSpecial    = mod:NewTimer("v8-10", "TimerSpecial", 43501)
 local specWarnDecurse = mod:NewSpecialWarningDispel(43439, isDecurser)
 local specWarnMelee   = mod:NewSpecialWarning("SpecWarnMelee", "Melee")
 local specWarnMove    = mod:NewSpecialWarning("SpecWarnMove")
@@ -35,14 +37,10 @@ local specWarnTotem		= mod:NewSpecialWarningSwitch(43436, "Dps", nil, nil, 1, 2)
 local warnSiphon      = mod:NewAnnounce("WarnSiphon", 4, 43501)
 local timerSiphon	= mod:NewTargetTimer(30, 43501, nil, nil, nil, 6)
 
-mod:AddBoolOption("TimerSpecial", true)
-mod:AddBoolOption("SpecWarnMelee", true)
-mod:AddBoolOption("SpecWarnMove", true)
-mod:AddBoolOption("WarnSiphon", true)
-
-function mod:OnCombatStart()
+function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 24239, "Hex Lord Malacrass")
-	timerBolts:Start(20)
+	self.vb.draining = false
+	timerBolts:Start(20 - delay)
 end
 
 function mod:OnCombatEnd(wipe)
@@ -78,8 +76,10 @@ end
 
 function mod:SPELL_CAST_SUCCESS(args)
 	if args:IsSpellID(43383) then
-		timerBolts:Start()
-	elseif args:IsSpellID(43429) then
+		timerSpecial:Cancel()
+		timerBoltsCast:Start()
+		timerBolts:Start(self.vb.draining and "v40-53" or 40)
+	elseif args:IsSpellID(43429) and self.Options.SpecWarnMelee and self:AntiSpam(3, "move") then
 		specWarnMelee:Show(args.spellName)
 	end
 end
@@ -88,19 +88,21 @@ function mod:SPELL_AURA_APPLIED(args)
 	if args:IsSpellID(43501) then
 		local unit = DBM:GetRaidUnitId(args.destName)
 		local class = unit and UnitClass(unit) or args.destName
+		if not timerBolts:IsStarted() then
+			timerBolts:Start(self.vb.draining and "v30-43" or 30)
+		end
 		warnSiphon:Show(args.destName)
+		timerSpecial:Cancel()
 		timerSpecial:Start(class)
-		timerSpecial:Schedule(8, class)
-		timerSpecial:Schedule(16, class)
+		timerSpecial:Schedule(9, class)
+		timerSpecial:Schedule(18, class)
 		timerSiphon:Start(args.destName)
+	elseif args:IsSpellID(44131) then
+		self.vb.draining = true
 	elseif args:IsSpellID(43439) then
 		specWarnDecurse:Show(args.destName)
-	elseif args:IsSpellID(43440) then
-		if args:IsPlayer() then
-			specWarnMove:Show(args.spellName)
-		end
-	elseif args:IsSpellID(305658) then
-		if args:IsPlayer() then
+	elseif args:IsSpellID(43429, 43440, 305658) then
+		if args:IsPlayer() and self:AntiSpam(3, "move") then
 			specWarnMove:Show(args.spellName)
 		end
 	elseif args:IsSpellID(43421) and not args:IsDestTypePlayer() then
@@ -112,6 +114,15 @@ function mod:SPELL_AURA_APPLIED(args)
 		end
 	end
 end
+
+function mod:SPELL_AURA_REMOVED(args)
+	if args:IsSpellID(43383) then
+		timerBoltsCast:Stop()
+	elseif args:IsSpellID(43501) then
+		timerSiphon:Stop(args.destName)
+	end
+end
+
 function mod:SPELL_SUMMON(args)
 	if args:IsSpellID(43436) then
 		specWarnTotem:Show()

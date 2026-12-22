@@ -21,7 +21,7 @@ L:SetTimerLocalization({
 })
 
 L:SetOptionLocalization({
-	WarnBear      = "Предупреждение при форме тролля",
+	WarnBear      = "Предупреждение при форме медведя",
 	WarnBearSoon  = "Предупреждать заранее о следующей форме медведя",
 	WarnTroll     = "Предупреждение при форме тролля",
 	WarnTrollSoon = "Предупреждать заранее о следующей форме тролля",
@@ -76,6 +76,7 @@ L:SetOptionLocalization {
 L:SetMiscLocalization({
 	YellBombs   = "Щас я вас сожгу!",
 	YellHatcher = "Эй, хранители! Займитесь яйцами!",
+	YellHatchAll = "Я покажу вам... что такое численное превосходство!",
 	YellPullJan = "Духи ветра станут вашей погибелью!"
 })
 
@@ -96,8 +97,8 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
-	YellSpirit = "Со мною дикий дух...",
-	YellNormal = "О дух, вернись ко мне!"
+	YellSpirit = "Сейчас я тебя располосую!",
+	YellNormal = "Дух мой, вернись ко мне!"
 })
 
 L = DBM:GetModLocalization("Malacrass")
@@ -111,15 +112,15 @@ L:SetTimerLocalization {
 }
 
 L:SetWarningLocalization {
-	WarnSiphon = "Малакрасс крадет способности у %s ",
+	WarnSiphon = "Малакрасс крадёт способности у %s",
 	SpecWarnMelee = "%s отойдите!",
 	SpecWarnMove = "%s отойдите!"
 }
 
 L:SetOptionLocalization {
-	TimerSpecial = "Отсчитывать время между спец-способности",
-	SpecWarnMelee = "Обьявлять опасные способности для мдд",
-	SpecWarnMove = "Обьявлять опасные способности для рдд",
+	TimerSpecial = "Отсчитывать время до применения украденной способности",
+	SpecWarnMelee = "Предупреждать об опасных способностях в ближнем бою",
+	SpecWarnMove = "Предупреждать, если нужно выйти из опасной зоны",
 	WarnSiphon = DBML.AUTO_ANNOUNCE_OPTIONS.spell:format(43501, GetSpellInfo(43501))
 
 }
@@ -138,28 +139,28 @@ L:SetMiscLocalization({
 	Bear          = "медведя",
 	Hawk          = "орла",
 	Lynx          = "рыси",
-	Dragon        = "драконодора",
+	Dragon        = "дракондора",
 	YellBearZul   = "Сейчас-сейчас. Выучил вот пару новых фокусов... вместе с братишкой-медведем.",
 	YellLynx      = "Знакомьтесь, мои новые братишки: клык и коготь!",
 	FrostPresence = "Власть льда",
 	DriudBearForm = "Облик лютого медведя",
-	YellPhase2    = "Выучил новый фокус… прямо как братишка-медведь...",
-	YellPhase3    = "От орла нигде не скрыться!",
-	YellPhase4    = "Позвольте представить моих двух братцев: клык и коготь!",
-	YellPhase5    = "Для того чтобы увидеть дракондора, в небо смотреть необязательно!",
+	YellPhase2    = "Несколько новых трюков от брата медведя!",
+	YellPhase3    = "Вам никуда не спрятаться от орла!",
+	YellPhase4    = "Познакомьтесь с моими новыми братьями: клык и коготь!",
+	YellPhase5    = "Не нужно смотреть в небо, чтобы увидеть дракондора!",
 	YellPullZul   =
 	"У нас вечно хотят что-то отнять. Теперь мы вернем себе все. Любой, кто встанет у нас на пути, захлебнется в собственной крови! Империя Амани возрождается...ради мщения. И начнем мы...с вас!"
 })
 L:SetWarningLocalization {
 	WarnThrow = "Кровотечение на >%s<!",
 	WarnJump = "Кровотечение на >%s<!",
-	WarnNextPhaseSoon = "Скоро фаза %s",
-	WarnFlamePillar = "КОЛОННА ОГНЯ НА >%s<!"
+	WarnNextPhaseSoon = "Скоро облик %s",
+	WarnFlamePillar = "Столб огня на >%s<!"
 }
 
 L:SetOptionLocalization {
 	WarnThrow = "Анонсировать цели кровотечения на фазе тролля",
 	WarnJump = "Анонсировать цели кровотечения на фазе рыси",
 	WarnNextPhaseSoon = "Предупреждать о скорой смене облика",
-	WarnFlamePillar = "Объявлять на ком Колонна огня"
+	WarnFlamePillar = "Объявлять цель Столба огня"
 }

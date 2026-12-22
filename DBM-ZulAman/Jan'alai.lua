@@ -2,33 +2,27 @@ local addon = ...
 local mod	= DBM:NewMod("Janalai", addon)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20261220000000")
+mod:SetRevision("20261222000000")
 
 mod:SetCreatureID(23578)
 mod:RegisterCombat("yell", L.YellPullJan)
 
-mod:RegisterEvents(
+mod:RegisterEventsInCombat(
+	"SPELL_CAST_START 43140",
 	"CHAT_MSG_MONSTER_YELL"
 )
-mod:RegisterEventsInCombat(
-	"SPELL_CAST_START 43140"
-)
-local timerHatchers			= mod:NewTimer(145, "Hatchers", 26297)
-local timerBombs			= mod:NewTimer(50, "Bombs", 31961)
-local timerExplosion		= mod:NewTimer(11, "Explosion", 66313)
-local timerNextBreath		= mod:NewCDTimer(12, 43140)
 
-local berserkTimer					= mod:NewBerserkTimer(360)
-
-mod:AddBoolOption("Hatchers", true)
-mod:AddBoolOption("Bombs", true)
-mod:AddBoolOption("Explosion",true)
+local timerHatchers   = mod:NewTimer("v10-13", "Hatchers", 26297)
+local timerBombs      = mod:NewTimer("v39-53", "Bombs", 42630)
+local timerExplosion  = mod:NewTimer(11, "Explosion", 42630)
+local timerNextBreath = mod:NewCDTimer("v8-16", 43140)
+local berserkTimer    = mod:NewBerserkTimer(360)
 
 function mod:OnCombatStart(delay)
 	DBM:FireCustomEvent("DBM_EncounterStart", 23578, "Jan'alai")
-	timerHatchers:Start(15)
-	timerBombs:Start(40)
-	timerNextBreath:Start()
+	timerHatchers:Start(-delay)
+	timerBombs:Start(-delay)
+	timerNextBreath:Start(-delay)
 	berserkTimer:Start(-delay)
 end
 
@@ -38,15 +32,18 @@ end
 
 function mod:SPELL_CAST_START(args)
 	if args:IsSpellID(43140) then
-		timerNextBreath:Start()
+		timerNextBreath:Start("v11-12")
 	end
 end
 
 function mod:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L.YellBombs then
+		timerNextBreath:Stop()
 		timerExplosion:Start()
-		timerBombs:Start()
+		timerBombs:Start("v32-43")
 	elseif msg == L.YellHatcher then
-		timerHatchers:Start()
+		timerHatchers:Start(159)
+	elseif msg == L.YellHatchAll then
+		timerHatchers:Stop()
 	end
 end
