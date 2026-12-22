@@ -20,7 +20,7 @@
 ## X-DBM-Mod-LoadZone: Blackfathom Deeps,Blackrock Depths,Lower Blackrock Spire,Upper Blackrock Spire,The Deadmines,Dire Maul,Gnomeregan,Maraudon,Ragefire Chasm,Razorfen Downs,Razorfen Kraul,Scarlet Monastery,Scholomance,Shadowfang Keep,Stormwind Stockade,Stratholme,Sunken Temple,Uldaman,Wailing Caverns,Zul'Farrak,Blackrock Spire,The Stockade,The Temple of Atal'Hakkar
 ## X-DBM-Mod-LoadZone-ruRU: Непроглядная Пучина,Глубины Черной горы,Нижняя часть пика Черной горы,Верхняя часть пика Черной горы,Мертвые копи,Забытый город,Гномреган,Мародон,Огненная Пропасть,Курганы Иглошкурых,Лабиринты Иглошкурых,Монастырь Алого ордена,Некроситет,Крепость Темного Клыка,Тюрьма Штормграда,Стратхольм,Затонувший храм,Ульдаман,Пещеры Стенаний,Зул'Фаррак,Пик Черной горы,Тюрьма,Храм Атал'Хаккара
 ## Author: Accidev
-## Version: 10.1.17-Sirus
+## Version: 10.1.18-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua

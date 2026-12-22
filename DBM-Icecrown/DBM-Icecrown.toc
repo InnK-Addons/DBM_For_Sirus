@@ -20,7 +20,7 @@
 ## X-DBM-Mod-LoadZone: Icecrown Citadel
 ## X-DBM-Mod-LoadZone-ruRU: Цитадель Ледяной Короны
 ## Author: Accidev
-## Version: 10.1.17-Sirus
+## Version: 10.1.18-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua

@@ -18,7 +18,7 @@
 ## X-DBM-Mod-LoadZone: Trial of the Crusader
 ## X-DBM-Mod-LoadZone-ruRU: Испытание крестоносца
 ## Author: Accidev
-## Version: 10.1.17-Sirus
+## Version: 10.1.18-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua

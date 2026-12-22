@@ -11,7 +11,7 @@
 ## DefaultState: enabled
 ## Author: Accidev
 ## X-Credits: Barsoom, Bunny67, Zidras, DBM-Frostmourne contributors, original DBM team
-## Version: 10.1.17-Sirus
+## Version: 10.1.18-Sirus
 ## X-InnK: 1
 ## X-InnK-Name: DBM
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus

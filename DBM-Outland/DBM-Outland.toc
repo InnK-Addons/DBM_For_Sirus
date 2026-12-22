@@ -18,7 +18,7 @@
 ## X-DBM-Mod-Name-ruRU: Запределье
 ## X-DBM-Mod-LoadCID: 17711,18728,18166,20130
 ## Author: Accidev
-## Version: 10.1.17-Sirus
+## Version: 10.1.18-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua
