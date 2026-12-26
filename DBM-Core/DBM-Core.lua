@@ -2897,9 +2897,6 @@ do
 		self:LoadModsOnDemand("mapId", mapID)
 		if self:HasMapRestrictions() then
 			self.Arrow:Hide()
-			if self.RangeCheck:IsRadarShown() then
-				self.RangeCheck:Hide(true)
-			end
 		end
 	end
 

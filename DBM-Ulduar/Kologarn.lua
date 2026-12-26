@@ -49,20 +49,22 @@ mod:AddSetIconOption("SetIconOnGripTarget", 64292, true, false, {7, 6, 5})
 mod:AddSetIconOption("SetIconOnEyebeamTarget", 63346, true, false, {8})
 
 mod.vb.disarmActive = false
+mod.vb.gripIcon = 7
 
 local function armReset(self)
 	self.vb.disarmActive = false
 end
 
 function mod:OnCombatStart(delay)
+	self.vb.disarmActive = false
 	DBM:FireCustomEvent("DBM_EncounterStart", 32930, "Kologarn")
-	timerNextShockwave:Start(15.7)
 	timerNextSmash:Start(10-delay)
 	timerNextEyebeam:Start(11-delay)
 	timerNextShockwave:Start(15.7-delay)
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 32930, "Kologarn", wipe)
 end
 
@@ -83,6 +85,7 @@ function mod:UNIT_DIED(args)
 		end
 	elseif self:GetCIDFromGUID(args.destGUID) == 32933 then
 		timerRespawnLeftArm:Start()
+		timerNextShockwave:Cancel()
 		if not self.vb.disarmActive then
 			self.vb.disarmActive = true
 			timerTimeForDisarmed:Start(12)
@@ -92,15 +95,19 @@ function mod:UNIT_DIED(args)
 end
 
 function mod:SPELL_DAMAGE(_, _, _, _, _, destFlags, spellId)
-	if ((spellId == 312399 or spellId == 312752 or spellId == 63783 or spellId == 63982) and (bband(destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and bband(destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0)) then
-		timerNextShockwave:Start()
-	elseif ((spellId == 312412 or spellId == 312765 or spellId == 63346 or spellId == 63976) and (bband(destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) ~= 0 and bband(destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) ~= 0)) then
+	if bband(destFlags, COMBATLOG_OBJECT_TYPE_PLAYER) == 0 then return end
+	if spellId == 312399 or spellId == 312752 or spellId == 63783 or spellId == 63982 then
+		if self:AntiSpam(2, 312752) then timerNextShockwave:Start() end
+	elseif spellId == 312412 or spellId == 312765 or spellId == 63346 or spellId == 63976 then
+		if self:AntiSpam(12, 63346) then timerNextEyebeam:Start() end
+		if bband(destFlags, COMBATLOG_OBJECT_AFFILIATION_MINE) == 0 or not self:AntiSpam(2, "beamDamage") then return end
 		specWarnEyebeam:Show()
 	end
 end
 
 function mod:CHAT_MSG_RAID_BOSS_WHISPER(msg)
-	if msg:find(L.FocusedEyebeam) then
+	if self:IsInCombat() and msg:find(L.FocusedEyebeam) then
+		if self:AntiSpam(12, 63346) then timerNextEyebeam:Start() end
 		specWarnEyebeam:Show()
 		specWarnEyebeam:Play("justrun")
 		specWarnEyebeam:ScheduleVoice(1, "keepmove")
@@ -110,6 +117,7 @@ end
 
 function mod:OnSync(msg, target)
 	if msg == "EyeBeamOn" then
+		if self:AntiSpam(12, 63346) then timerNextEyebeam:Start() end
 		warnFocusedEyebeam:Show(target)
 		if target == UnitName("player") then
 			specWarnEyebeam:Show()
@@ -118,41 +126,39 @@ function mod:OnSync(msg, target)
 			end
 		end
 		if self.Options.SetIconOnEyebeamTarget then
-			self:SetIcon(target, 5, 8)
+			self:SetIcon(target, 8, 8)
 		end
 	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args:IsSpellID(312758, 312757, 312760, 312407, 312405, 312404, 64290, 64292) then
-		if self.Options.SetIconOnGripTarget then
-			self:SetIcon(args.destName, 8, 10)
+		if args.event == "SPELL_AURA_APPLIED_DOSE" then return end
+		if self:AntiSpam(1, 64292) then
+			timerNextGrip:Start()
+			self.vb.gripIcon = 7
+		end
+		if self.Options.SetIconOnGripTarget and self.vb.gripIcon >= 5 then
+			self:SetIcon(args.destName, self.vb.gripIcon, 10)
+			self.vb.gripIcon = self.vb.gripIcon - 1
 		end
 		warnGrip:Show(args.destName)
 	elseif args:IsSpellID(312748, 312395, 64002, 63355) then
-        warnCrunchArmor:Show(args.destName)
-		if mod:IsDifficulty("heroic10") then
-            timerCrunch10:Start(args.destName)
-		end
-	elseif args:IsSpellID(312748, 64002) then
+		if self:IsDifficulty("heroic10") then timerCrunch10:Start(args.destName) end
 		local amount = args.amount or 1
-		if args.amount >= 2 then
-			if args:IsPlayer() then
-				specWarnCrunchArmor2:Show(amount)
-				specWarnCrunchArmor2:Play("stackhigh")
-			else
-				warnCrunchArmor:Show(args.destName, amount)
-			end
+		if amount >= 2 and args:IsSpellID(312748, 64002) and args:IsPlayer() then
+			specWarnCrunchArmor2:Show(amount)
+			specWarnCrunchArmor2:Play("stackhigh")
 		else
-			warnCrunchArmor:Show(args.destName, amount)
+			warnCrunchArmor:Show(args.destName)
 		end
 	end
 end
 
 function mod:SPELL_AURA_REMOVED(args)
 	if args:IsSpellID(312758, 312757, 312760, 312407, 312405, 312404, 64290, 64292) then
-		self:RemoveIcon(args.destName)
-    end
+		if self.Options.SetIconOnGripTarget then self:RemoveIcon(args.destName) end
+	end
 end
 
 mod.SPELL_AURA_APPLIED_DOSE = mod.SPELL_AURA_APPLIED

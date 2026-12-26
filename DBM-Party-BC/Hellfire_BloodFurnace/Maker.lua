@@ -9,6 +9,7 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_REMOVED 30923"
 )
 
+DBM.MindControl:Register(mod, 30923)
 local warnControl = mod:NewTargetAnnounce(30923, 4)
 local bomb = mod:NewCDTimer(10, 30925, nil, nil, nil, 2)
 local controlCD = mod:NewCDTimer(30, 30923, nil, nil, nil, 2)
@@ -22,7 +23,8 @@ function mod:OnCombatStart(delay)
 	BC.Open(controlCD, 34.5, delay)
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 17381, "The Maker", wipe)
 end
 

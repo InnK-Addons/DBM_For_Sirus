@@ -68,8 +68,8 @@ function mod:OnCombatStart(delay)
 	self.vb.debuffIcon = 1
 end
 
-function mod:OnCombatEnd()
-	DBM:FireCustomEvent("DBM_EncounterStart", 34497, "The Twin Val'kyr")
+function mod:OnCombatEnd(wipe, cleanup)
+	if not cleanup then DBM:FireCustomEvent("DBM_EncounterEnd", 34497, "The Twin Val'kyr", wipe) end
 	if self.Options.InfoFrame then
 		DBM.InfoFrame:Hide()
 	end

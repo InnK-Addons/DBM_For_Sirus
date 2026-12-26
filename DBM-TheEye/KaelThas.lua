@@ -85,6 +85,7 @@ local timerVzrivCast  = mod:NewCastTimer(5, 308797, nil, nil, nil, 3)
 local timerAvengerS   = mod:NewCDTimer(22, 308743, nil, nil, nil, 3)
 local berserkTimer    = mod:NewBerserkTimer(392)
 
+DBM.MindControl:Register(mod, 36797)
 mod:AddBoolOption("SetIconOnMC", true)
 mod:AddBoolOption("SayBoom", true)
 mod:AddBoolOption("BoomIcon", true)
@@ -98,8 +99,6 @@ mod:AddNamePlateOption("Nameplate1", 308749, true)
 mod:AddNamePlateOption("Nameplate2", 308797, true)
 
 local dominateMindTargets = {}
-local dominateMindIcon = 8
-local mincControl = {}
 local DeadTelon = false
 local axe = true
 local BombTargets = {}
@@ -118,19 +117,18 @@ end
 function mod:OnCombatStart()
 	DBM:FireCustomEvent("DBM_EncounterStart", 19622, "Kael'thas Sunstrider")
 	self:SetStage(1)
-	dominateMindIcon = 8
 	axe = true
 	DeadTelon = false
 	warnPhase:Show(L.WarnPhase1)
 	timerNextAdd:Start(L.NamesAdds["Thaladred"])
 	table.wipe(dominateMindTargets)
-	table.wipe(mincControl)
 	if mod:IsDifficulty("heroic25") then
 		timerAxeCD:Start(52)
 	end
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 19622, "Kael'thas Sunstrider", wipe)
 	DBM.RangeCheck:Hide()
 end
@@ -298,6 +296,28 @@ function mod:Timer()
 	DBM.RangeCheck:Hide()
 end
 
+local function announceControl(self)
+	warnMC:Show(table.concat(dominateMindTargets, "<, >"))
+	if self.Options.SetIconOnMC then
+		table.sort(dominateMindTargets, function(a, b) return DBM:GetRaidSubgroup(a) < DBM:GetRaidSubgroup(b) end)
+		for i, name in ipairs(dominateMindTargets) do
+			self:SetIcon(name, 9 - i, 12)
+		end
+	end
+	table.wipe(dominateMindTargets)
+end
+
+local function mindControl(self, name)
+	if self:AntiSpam(2, 36797) then
+		timerMCCD:Start()
+		warnMCSoon:Cancel()
+		warnMCSoon:Schedule(65)
+	end
+	if not name or tContains(dominateMindTargets, name) then return end
+	if #dominateMindTargets == 0 then self:Schedule(0.3, announceControl, self) end
+	dominateMindTargets[#dominateMindTargets + 1] = name
+end
+
 function mod:SPELL_CAST_SUCCESS(args)
 	if args:IsSpellID(37018) then
 		warnConflagrate:Show(args.destName)
@@ -324,9 +344,7 @@ function mod:SPELL_CAST_SUCCESS(args)
 	elseif args:IsSpellID(308734) then
 		timerAxeCD:Start()
 	elseif args:IsSpellID(36797) then
-		dominateMindTargets[#dominateMindTargets + 1] = args.destName
-		self:SetIcon(args.destName, dominateMindIcon, 12)
-		dominateMindIcon = dominateMindIcon - 1
+		mindControl(self, args.destName)
 	end
 end
 
@@ -454,21 +472,7 @@ function mod:SPELL_AURA_APPLIED(args)
 			yellvzriv:Yell()
 		end
 	elseif args:IsSpellID(36797) then
-		timerMCCD:Start()
-		warnMCSoon:Schedule(65)
-		mincControl[#mincControl + 1] = args.destName
-		if #mincControl >= 3 then
-			warnMC:Show(table.concat(mincControl, "<, >"))
-			if self.Options.SetIconOnMC then
-				table.sort(mincControl, function(v1, v2) return DBM:GetRaidSubgroup(v1) < DBM:GetRaidSubgroup(v2) end)
-				local MCIcons = 8
-				for _, v in ipairs(mincControl) do
-					self:SetIcon(v, MCIcons)
-					MCIcons = MCIcons - 1
-				end
-			end
-			table.wipe(mincControl)
-		end
+		mindControl(self, args.destName)
 	end
 end
 
@@ -479,7 +483,7 @@ function mod:SPELL_AURA_REMOVED(args)
 		if self.Options.SetIconOnBombTargets then
 			self:RemoveIcon(args.destName)
 		end
-	elseif args:IsSpellID(36797) then
+	elseif args:IsSpellID(36797) and self.Options.SetIconOnMC then
 		self:RemoveIcon(args.destName)
 	elseif args:IsSpellID(308749) then
 		if self.Options.Nameplate1 then

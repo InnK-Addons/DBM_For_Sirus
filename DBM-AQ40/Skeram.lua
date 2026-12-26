@@ -17,6 +17,7 @@ mod:RegisterEventsInCombat(
 	"UNIT_HEALTH mouseover target"
 )
 
+DBM.MindControl:Register(mod, 785)
 local warnMindControl	= mod:NewTargetNoFilterAnnounce(785, 4)
 local warnTeleport		= mod:NewSpellAnnounce(20449, 3)
 local warnSummon		= mod:NewSpellAnnounce(747, 3)

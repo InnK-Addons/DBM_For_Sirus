@@ -15,6 +15,7 @@ mod:RegisterEventsInCombat(
 	"SPELL_SUMMON 43436"
 )
 
+DBM.MindControl:Register(mod, 43550)
 local warnHeal1		= mod:NewCastAnnounce(43548, 3)
 local warnHeal2		= mod:NewCastAnnounce(43451, 3)
 local warnHeal3		= mod:NewCastAnnounce(43431, 3)
@@ -43,7 +44,8 @@ function mod:OnCombatStart(delay)
 	timerBolts:Start(20 - delay)
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 24239, "Hex Lord Malacrass", wipe)
 end
 

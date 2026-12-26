@@ -422,6 +422,16 @@ DBM:RegisterMapSize("ZulDrak",				0, 4993.75, 3329.16650391)
 DBM:RegisterMapSize("ZulFarrak",			0, 1383.3332214359998, 922.91662597) -- Zul'Farrak (Party-Classic)
 DBM:RegisterMapSize("ZulGurub",				0, 2120.83325195, 1414.5830078) -- Zul'Gurub (Raid-Classic)
 
+-- Sirus
+DBM:RegisterMapSize("BronzeSanctuary",		0, 2399.850, 1599.901)
+DBM:RegisterMapSize("VIP",					0, 733.63, 491.25)
+DBM:RegisterMapSize("VIP-PRIME",			0, 3199.8, 2133.2)
+DBM:RegisterMapSize("vip_location_map",		0, 2134, 2667)
+DBM:RegisterMapSize("Zort",					0, 470.03, 470.08)
+DBM:RegisterMapSize("TolGarodJail",			0, 585, 390)
+DBM:RegisterMapSize("TolGarod",				0, 2325.89, 1860.19)
+DBM:RegisterMapSize("VaultofArchavon2",		1, 2600, 1733.333)
+
 local _, private = ...
 
 ---------------
@@ -436,6 +446,7 @@ local L = DBM_CORE_L
 local rangeCheck = DBM.RangeCheck
 local mainFrame = CreateFrame("Frame")
 local textFrame, radarFrame, updateIcon, updateRangeFrame, initializeDropdown, dropdownFrame
+local restoreRange, restoreFilter, restoreThreshold, restoreReverse
 local RAID_CLASS_COLORS = _G["CUSTOM_CLASS_COLORS"] or RAID_CLASS_COLORS -- For Phanx' Class Colors
 
 ---------------------------
@@ -495,9 +506,9 @@ local HarmItems = { -- for BossMode, to avoid iterating thru pairs of lib harmRC
 	},
 }
 
-local function getUnitRange(unit)
+local function getUnitRange(unit, restrictionsActive)
 	rangeX, rangeY = nil, nil
-	local restrictionsActive = DBM:HasMapRestrictions()
+	if restrictionsActive == nil then restrictionsActive = DBM:HasMapRestrictions() end
 	if not restrictionsActive and (UnitInRaid(unit) or UnitInParty(unit)) and UnitIsPlayer(unit) then
 		local mapX, mapY = DBM:GetMapSize()
 
@@ -516,6 +527,20 @@ end
 ---------------------
 --  Dropdown Menu  --
 ---------------------
+local function applyFrameMode()
+	local mode = DBM.Options.RangeFrameFrames
+	if mode == "text" or mode == "both" then
+		textFrame:Show()
+	else
+		textFrame:Hide()
+	end
+	if mode == "text" then
+		radarFrame:Hide()
+	else
+		radarFrame:Show()
+	end
+end
+
 do
 	local sounds = {
 		"none",
@@ -531,19 +556,21 @@ do
 	end
 
 	local function setRange(self, range)
-		rangeCheck:Hide(true)
-		rangeCheck:Show(range, mainFrame.filter, true, mainFrame.redCircleNumPlayers or 1)
+		mainFrame.range = range
+		if mainFrame.manual then restoreRange = range end
+		updateRangeFrame()
 	end
 
 	local function setThreshold(self, threshold)
-		rangeCheck:Hide(true)
-		rangeCheck:Show(mainFrame.range, mainFrame.filter, true, threshold)
+		mainFrame.redCircleNumPlayers = threshold
+		if mainFrame.manual then restoreThreshold = threshold end
+		updateRangeFrame()
 	end
 
 	local function setFrames(self, option)
 		DBM.Options.RangeFrameFrames = option
-		rangeCheck:Hide(true)
-		rangeCheck:Show(mainFrame.range, mainFrame.filter, true, mainFrame.redCircleNumPlayers or 1)
+		applyFrameMode()
+		updateRangeFrame()
 	end
 
 	-- local function setSpeed(self, option)
@@ -891,8 +918,9 @@ end
 do
 	local UnitExists, UnitIsUnit, UnitIsDeadOrGhost, UnitIsConnected, GetPlayerFacing, UnitClass, IsInRaid, GetNumGroupMembers, GetRaidTargetIndex = UnitExists, UnitIsUnit, UnitIsDeadOrGhost, UnitIsConnected, GetPlayerFacing, UnitClass, IsInRaid, GetNumGroupMembers, GetRaidTargetIndex
 	local max, min, sin, cos, pi2 = math.max, math.min, math.sin, math.cos, math.pi * 2
-	local circleColor, rotation, pixelsperyard, activeDots, prevRange, prevThreshold, prevNumClosePlayer, prevclosestRange, prevColor, prevType = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	local bossMode
+	local pixelsperyard, activeDots = 0, 0
+	local prevRange, prevThreshold, prevReverse, prevBossMode, prevColor
+	local prevNumClosePlayer, prevClosestRange, prevName, prevEstimated
 	local unitList = {}
 	local BLIP_TEX_COORDS = {
 		["WARRIOR"]		 = { 0, 0.125, 0, 0.25 },
@@ -936,9 +964,9 @@ do
 					dot:SetDrawLayer("OVERLAY", 1)
 				else
 					dot.icon = nil
-					class = class or "PRIEST"
+					local coords = BLIP_TEX_COORDS[class] or BLIP_TEX_COORDS.PRIEST
 					dot:SetTexture("Interface\\Minimap\\PartyRaidBlips") -- 249183
-					dot:SetTexCoord(BLIP_TEX_COORDS[class][1], BLIP_TEX_COORDS[class][2], BLIP_TEX_COORDS[class][3], BLIP_TEX_COORDS[class][4])
+					dot:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
 					dot:SetSize(24, 24)
 					dot:SetDrawLayer("OVERLAY", 0)
 				end
@@ -954,7 +982,7 @@ do
 			return
 		end
 		local activeRange = mainFrame.range
---		local restricted = mainFrame.restrictions -- GetPlayerFacing() was only protected in 7.1.0
+		local restricted = DBM:HasMapRestrictions()
 		local tEnabled = textFrame:IsShown()
 		local rEnabled = radarFrame:IsShown()
 		local reverse = mainFrame.reverse
@@ -982,13 +1010,14 @@ do
 				end
 			end
 		end
-		if rEnabled and (prevRange ~= activeRange or prevThreshold ~= mainFrame.redCircleNumPlayers) then
-			prevRange = activeRange
+		local headerChanged = prevRange ~= activeRange or prevThreshold ~= warnThreshold or prevReverse ~= reverse or prevBossMode ~= mainFrame.bossMode
+		if rEnabled and headerChanged then
+			prevRange, prevThreshold, prevReverse, prevBossMode = activeRange, warnThreshold, reverse, mainFrame.bossMode
 			pixelsperyard = min(radarFrame:GetWidth(), radarFrame:GetHeight()) / (activeRange * 3)
 			radarFrame.circle:SetSize(activeRange * pixelsperyard * 2, activeRange * pixelsperyard * 2)
 			if mainFrame.bossMode then
-				if bossMode ~= mainFrame.bossMode then
-					bossMode = mainFrame.bossMode
+				for i = 1, activeDots do
+					radarFrame.dots[i]:Hide()
 				end
 				radarFrame.text:SetText(L.RANGERADAR_BOSS_HEADER:format(activeRange))
 			else
@@ -1000,30 +1029,25 @@ do
 			end
 		end
 
-		rotation = pi2 - (GetPlayerFacing() or 0)
+		local rotation = pi2 - (GetPlayerFacing() or 0)
 		local sinTheta = sin(rotation)
 		local cosTheta = cos(rotation)
 		local closePlayer = 0
 		local closestRange = nil -- declare as nil to prevent luacheck error
 		local closetName
 		local filter = mainFrame.filter
-		local type = reverse and 2 or filter and 1 or 0
+		local estimated = restricted
 		local onlySummary = mainFrame.onlySummary
 
 		if mainFrame.bossMode then
 			local uId = mainFrame.bossUnit
-			local range = getUnitRange(uId)
-			if uId and range and range <= activeRange and (not filter or filter(uId)) then
+			local range = getUnitRange(uId, restricted)
+			if uId and range and range < activeRange + (rangeX and 0.5 or 0) and (not filter or filter(uId)) then
 				closePlayer = closePlayer + 1
 				local color = NORMAL_FONT_COLOR
 				closetName = UnitName(uId)
-				if rEnabled then -- Only used by radar
-					if not closestRange then
-						closestRange = range
-					elseif range < closestRange then
-						closestRange = range
-					end
-				end
+				closestRange = range
+				estimated = not rangeX
 
 				if tEnabled and not onlySummary and closePlayer < 6 then -- Display up to 5 players in text range frame.
 					textFrame.lines[closePlayer]:SetText(closetName, color.r, color.g, color.b)
@@ -1037,11 +1061,12 @@ do
 				local uId = unitList[i]
 				local dot = radarFrame.dots[i]
 				if UnitExists(uId) and not UnitIsUnit(uId, "player") and not UnitIsDeadOrGhost(uId) and UnitIsConnected(uId) and (not filter or filter(uId)) then
-					local range = getUnitRange(uId)
+					local range = getUnitRange(uId, restricted)
 					local inRange = false
-					if range and range < activeRange + 0.5 then
+					if range and range < activeRange + (rangeX and 0.5 or 0) then
 						closePlayer = closePlayer + 1
 						inRange = true
+						if not rangeX then estimated = true end
 						if rEnabled then -- Only used by radar
 							if not closestRange then
 								closestRange = range
@@ -1077,11 +1102,13 @@ do
 			end
 		end
 
+		local enough = closePlayer >= warnThreshold
+		local warning = (reverse and not enough) or (not reverse and enough)
 		if tEnabled then
 			-- Green Text (Regular range frame and not near too many players, or reverse range frame and we ARE near enough)
 			textFrame.inRangeText:SetText(L.RANGECHECK_IN_RANGE_TEXT:format(closePlayer, activeRange))
 			textFrame.inRangeText:Show()
-			if (reverse and closePlayer >= warnThreshold) or (not reverse and closePlayer < warnThreshold) then
+			if not warning then
 				textFrame.inRangeText:SetTextColor(0, 1, 0)
 			-- Red Text (Regular range frame and we are near too many players, or reverse range frame and we aren't near enough)
 			else
@@ -1091,9 +1118,12 @@ do
 			textFrame:Show()
 		end
 		if rEnabled then
-			if prevNumClosePlayer ~= closePlayer or prevclosestRange ~= closestRange or prevType ~= type then
-				if closePlayer >= warnThreshold then -- Only show the text if the circle is red
-					circleColor = reverse and 1 or 2
+			local circleColor = warning and 2 or 1
+			if headerChanged or prevNumClosePlayer ~= closePlayer or prevClosestRange ~= closestRange or prevName ~= closetName or prevEstimated ~= estimated then
+				if estimated then
+					radarFrame.inRangeText:SetText("~ " .. L.RANGECHECK_IN_RANGE_TEXT:format(closePlayer))
+					radarFrame.inRangeText:Show()
+				elseif enough then
 					if closePlayer == 1 then
 						radarFrame.inRangeText:SetText(L.RANGERADAR_IN_RANGE_TEXTONE:format(closetName, closestRange))
 					else
@@ -1101,12 +1131,11 @@ do
 					end
 					radarFrame.inRangeText:Show()
 				else
-					circleColor = reverse and 2 or 1
 					radarFrame.inRangeText:Hide()
 				end
 				prevNumClosePlayer = closePlayer
-				prevclosestRange = closestRange
-				prevType = type
+				prevClosestRange = closestRange
+				prevName, prevEstimated = closetName, estimated
 			end
 
 			if UnitIsDeadOrGhost("player") then
@@ -1204,8 +1233,6 @@ end
 ---------------
 --  Methods  --
 ---------------
-local restoreRange, restoreFilter, restoreThreshold, restoreReverse
-
 function rangeCheck:Show(range, filter, forceshow, redCircleNumPlayers, reverse, hideTime, onlySummary, bossUnit)
 	DBM:Debug(("Range Frame called. #members: %d ; Options: %s + %s + %s ; forceshow: %s ; MapRestrictions: %s"):format(DBM:GetNumRealGroupMembers(), tostring(DBM.Options.DontShowRangeFrame), tostring(DBM.Options.SpamSpecInformationalOnly), DBM.Options.RangeFrameFrames or "nil", tostring(forceshow) or "nil", tostring(DBM:HasMapRestrictions())), 3)
 	if (DBM:GetNumRealGroupMembers() < 2 or DBM.Options.DontShowRangeFrame or DBM.Options.SpamSpecInformationalOnly) and not forceshow then
@@ -1214,7 +1241,7 @@ function rangeCheck:Show(range, filter, forceshow, redCircleNumPlayers, reverse,
 	if type(range) == "function" then -- The first argument is optional
 		return self:Show(nil, range)
 	end
-	range = range or 10
+	range = type(range) == "number" and range > 0 and range or 10
 	redCircleNumPlayers = redCircleNumPlayers or 1
 	if not textFrame then
 		createTextFrame()
@@ -1223,26 +1250,17 @@ function rangeCheck:Show(range, filter, forceshow, redCircleNumPlayers, reverse,
 		createRadarFrame()
 	end
 	mainFrame.previouslyShown = self:IsShown()
-	local restrictionsActive = DBM:HasMapRestrictions()
-	if (DBM.Options.RangeFrameFrames == "text" or DBM.Options.RangeFrameFrames == "both" or restrictionsActive) and not textFrame:IsShown() then
-		DBM:Debug("Range TEXT frame shown", 3)
-		textFrame:Show()
-	end
-	-- TODO, add check for restricted area here so we can prevent radar frame loading.
-	if not restrictionsActive and (DBM.Options.RangeFrameFrames == "radar" or DBM.Options.RangeFrameFrames == "both") and not radarFrame:IsShown() then
-		DBM:Debug("Range RADAR frame shown", 3)
-		radarFrame:Show()
-	end
+	applyFrameMode()
 	mainFrame.previousRange = mainFrame.range or range
 	mainFrame.range = range
 	mainFrame.filter = filter
 	mainFrame.redCircleNumPlayers = redCircleNumPlayers
 	mainFrame.reverse = reverse
 	mainFrame.hideTime = hideTime and (GetTime() + hideTime) or 0
-	mainFrame.restrictions = restrictionsActive
 	mainFrame.onlySummary = onlySummary
 	mainFrame.bossUnit = bossUnit
 	mainFrame.bossMode = bossUnit ~= nil
+	mainFrame.manual = forceshow and not DBM.Options.DontRestoreRange
 	if not mainFrame.eventRegistered then
 		mainFrame.eventRegistered = true
 		updateIcon()
@@ -1252,7 +1270,8 @@ function rangeCheck:Show(range, filter, forceshow, redCircleNumPlayers, reverse,
 	end
 	updater:SetScript("OnLoop", updateRangeFrame)
 	updater:Play()
-	if forceshow and not DBM.Options.DontRestoreRange then -- Force means user activated range frame, store user value for restore function
+	updateRangeFrame()
+	if mainFrame.manual then -- Force means user activated range frame, store user value for restore function
 		restoreRange, restoreFilter, restoreThreshold, restoreReverse = mainFrame.range, mainFrame.filter, mainFrame.redCircleNumPlayers, mainFrame.reverse
 	end
 end
@@ -1328,7 +1347,7 @@ do
 		if rangeCheck:IsShown() then
 			rangeCheck:Hide(true)
 		else
-			if DBM:HasMapRestrictions() then
+			if DBM.Options.RangeFrameFrames ~= "text" and DBM:HasMapRestrictions() then
 				DBM:AddMsg(L.NO_RANGE)
 			end
 			rangeCheck:Show((r and r < 201) and r or 10, nil, true, nil, reverse)

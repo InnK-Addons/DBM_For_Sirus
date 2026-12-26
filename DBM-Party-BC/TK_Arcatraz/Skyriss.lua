@@ -8,6 +8,7 @@ mod:RegisterEventsInCombat(
 	"UNIT_HEALTH boss1 target focus"
 )
 
+DBM.MindControl:Register(mod, 39019, 37162)
 local warnSplitSoon = mod:NewAnnounce("warnSplitSoon", 2)
 local warnSplit = mod:NewAnnounce("warnSplit", 3)
 local warnMindControl = mod:NewTargetNoFilterAnnounce(39019, 4)

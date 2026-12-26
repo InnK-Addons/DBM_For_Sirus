@@ -44,7 +44,7 @@ function mod:OnCombatStart()
 end
 
 function mod:SPELL_CAST_START(args)
-	if args.spellId == 23023 and args:IsDestTypePlayer() then
+	if args.spellId == 22425 then
 		if self.Options.SpecWarn22425moveto then
 			specWarnFireballVolley:Show(DBM_COMMON_L.BREAK_LOS)
 			specWarnFireballVolley:Play("findshelter")

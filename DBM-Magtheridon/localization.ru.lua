@@ -24,6 +24,7 @@ L:SetOptionLocalization{
 }
 
 L:SetMiscLocalization{
+	YellPullAcolytes 		= "начинает ослабевать!",
 	YellPullShort 			= "удалось почти освободиться от пут!",
 	YellPhase2 				= "Меня так просто не возьмешь! Пусть стены темницы содрогнутся... и падут!",
 	YellHand				= "Печать Магтеридона на мне!",

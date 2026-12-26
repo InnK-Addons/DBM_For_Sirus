@@ -13,6 +13,7 @@ do
 	)
 
 	local warningCurseofTongues			= mod:NewTargetNoFilterAnnounce(12889, 2, nil, "RemoveCurse")
+	DBM.MindControl:Register(mod, 12888)
 	local warningCauseInsanity			= mod:NewTargetNoFilterAnnounce(12888, 4)
 
 	local timerCurseofTonguesCD			= mod:NewAITimer(180, 12889, nil, nil, nil, 3, nil, DBM_COMMON_L.CURSE_ICON)

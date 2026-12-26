@@ -50,6 +50,8 @@ local timerDominateMindCD			= mod:NewCDTimer(40, 71289, nil, nil, nil, 3)
 mod:AddInfoFrameOption(70842, false)
 mod:AddSetIconOption("SetIconOnDeformedFanatic", 70900, true, true, {8})
 mod:AddSetIconOption("SetIconOnEmpoweredAdherent", 70901, true, true, {7})
+DBM.MindControl:Register(mod, 71289)
+mod:AddBoolOption("EqUneqTimer", false, nil, nil, nil, nil, 71289)
 mod:AddSetIconOption("SetIconOnDominateMind", 71289, true, false, {4, 5, 6})
 
 mod:AddTimerLine(DBM_CORE_L.SCENARIO_STAGE:format(2))
@@ -81,7 +83,6 @@ mod:AddBoolOption("AnnounceVengefulShadeTargets", true)
 local function showDominateMindWarning(self)
 	warnDominateMind:Show(table.concat(dominateMindTargets, "<, >"))
 	timerDominateMind:Start()
-	timerDominateMindCD:Start()
 	table.wipe(dominateMindTargets)
 	self.vb.dominateMindIcon = 6
 end
@@ -130,8 +131,9 @@ function mod:OnCombatStart(delay)
 	timerAdds:Start(5.5)
 	warnAddsSoon:Schedule(2.5)
 	self:Schedule(5.5, addsTimer, self)
-	if not self:IsDifficulty("normal10") then
-		timerDominateMindCD:Start(27.5)
+	if not self:IsDifficulty("normal10") and delay < 27.5 then
+		timerDominateMindCD:Start(27.5 - delay)
+		DBM.MindControl:Prepare(self, 26.5 - delay)
 	end
 	table.wipe(dominateMindTargets)
 	self.vb.dominateMindIcon = 6
@@ -148,7 +150,8 @@ function mod:OnCombatStart(delay)
 	)
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 36855, "Lady Deathwhisper",wipe)
 	DBM.BossHealth:Clear()
 	self:UnregisterShortTermEvents()
@@ -194,7 +197,9 @@ end
 function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
 
-	if args:IsSpellID(71001, 72108, 72109, 72110) then
+	if spellId == 71289 then
+		self:SPELL_CAST_SUCCESS(args)
+	elseif args:IsSpellID(71001, 72108, 72109, 72110) then
 		if args:IsPlayer() then
 			specWarnDeathDecay:Show()
 			specWarnDeathDecay:Play("watchfeet")
@@ -269,22 +274,20 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args.spellId == 71289 then
+	if args.spellId ~= 71289 then return end
+	if self:AntiSpam(2, 71289) then
 		timerDominateMindCD:Start()
-
-		dominateMindTargets[#dominateMindTargets + 1] = args.destName
-		if self.Options.SetIconOnDominateMind then
-			self:SetIcon(args.destName, self.vb.dominateMindIcon, 12)
-		end
-		self.vb.dominateMindIcon = self.vb.dominateMindIcon - 1
-		self:Unschedule(showDominateMindWarning)
-		if self:IsDifficulty("heroic10", "normal25") or (self:IsDifficulty("heroic25") and #dominateMindTargets >= 3) then
-			showDominateMindWarning(self)
-		else
-			self:Schedule(0.9, showDominateMindWarning, self)
-		end
+		DBM.MindControl:Prepare(self, 39)
 	end
+	if not args.destName or tContains(dominateMindTargets, args.destName) then return end
+	if #dominateMindTargets == 0 then self:Schedule(0.3, showDominateMindWarning, self) end
+	dominateMindTargets[#dominateMindTargets + 1] = args.destName
+	if self.Options.SetIconOnDominateMind then
+		self:SetIcon(args.destName, self.vb.dominateMindIcon, 12)
+	end
+	self.vb.dominateMindIcon = self.vb.dominateMindIcon - 1
 end
+
 local extraSpellIds = {
 	[71420]= true,
 	[72007]= true,

@@ -186,6 +186,7 @@ do
 		"UNIT_DIED"
 	)
 
+	DBM.MindControl:Register(mod, 17405)
 	local warningDomination					= mod:NewTargetNoFilterAnnounce(17405, 4)
 
 	local warningPsychicScream				= mod:NewSpellAnnounce(13704, 3)
@@ -239,6 +240,7 @@ do
 	local warningBansheeCurse		= mod:NewTargetNoFilterAnnounce(16867, 2, nil, "RemoveCurse")
 	local warningSilence			= mod:NewTargetNoFilterAnnounce(18327, 2, nil, "RemoveMagic")
 
+	DBM.MindControl:Register(mod, 17244)
 	local specWarnPossess			= mod:NewSpecialWarningTargetChange(17244, nil, nil, nil, 1, 2)
 
 	function mod:SPELL_AURA_APPLIED(args)

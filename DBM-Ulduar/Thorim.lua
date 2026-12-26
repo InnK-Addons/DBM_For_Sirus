@@ -65,8 +65,8 @@ local function sortFails1C(e1, e2)
 	return (lastcharge[e1] or 0) > (lastcharge[e2] or 0)
 end
 
-function mod:OnCombatEnd()
-	DBM:FireCustomEvent("DBM_EncounterStart", 32865, "Thorim", wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if not cleanup then DBM:FireCustomEvent("DBM_EncounterEnd", 32865, "Thorim", wipe) end
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Hide()
 	end

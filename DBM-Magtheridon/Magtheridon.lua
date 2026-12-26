@@ -5,14 +5,13 @@ local L   = mod:GetLocalizedStrings()
 mod:SetRevision("20261221000000")
 mod:SetCreatureID(17257)
 
-mod:RegisterCombat("yell", L.YellPhase1)
-mod:RegisterCombat("combat", 17257)
+mod:RegisterCombat("combat_yell", L.YellPhase1)
 
 mod:RegisterEvents("CHAT_MSG_MONSTER_EMOTE")
 mod:RegisterEventsInCombat(
 	"CHAT_MSG_MONSTER_YELL",
 	"SPELL_CAST_START 305158 305159 305160 305165 305134 30616",
-	"SPELL_CAST_SUCCESS 30572 305166",
+	"SPELL_CAST_SUCCESS 30572 305166 305158 305159 305160 305165",
 	"UNIT_SPELLCAST_SUCCEEDED",
 	"SPELL_AURA_APPLIED 305131 305132 305135 44032 30168",
 	"SPELL_AURA_REFRESH 305135",
@@ -23,6 +22,7 @@ mod:RegisterEventsInCombat(
 
 mod:AddBoolOption("AnnounceSeal", false)
 mod:AddInfoFrameOption(44032, true)
+DBM.MindControl:Register(mod, 305139)
 
 mod:AddTimerLine(DBM_CORE_L.NORMAL_MODE)
 
@@ -62,6 +62,7 @@ local warnPhase3Soon			= mod:NewPrePhaseAnnounce(3)
 local warnPhase3				= mod:NewPhaseAnnounce(3)
 
 local MgDebuff = DBM:GetSpellInfoNew(44032)
+local shortPullOnly = (GetRealmName() or ""):lower():find("x5", 1, true)
 
 local function setGates(remaining)
 	timerGates:Stop()
@@ -70,6 +71,23 @@ local function setGates(remaining)
 		timerGates:Start(remaining)
 		if remaining > 5 then warnGatesSoon:Schedule(remaining - 5) end
 	end
+end
+
+local function finalPhase(self)
+	if self:IsStage(3) then return end
+	setGates()
+	self:SetStage(3)
+	warnPhase3:Show()
+end
+
+local function openGate(self, spellId, completed)
+	if self:IsStage(3) or not self:AntiSpam(2, spellId) then return end
+	gateWarnings[spellId]:Show()
+	if not completed then
+		timerHandOfMagtCD:DelayUntilCastEnds(2.4)
+		timerDevastatingStrikeCD:DelayUntilCastEnds(2.4)
+	end
+	setGates(80)
 end
 
 local function suspend(timer)
@@ -136,12 +154,14 @@ function mod:ExtendQuake(extendBy)
 end
 
 function mod:OnCombatStart(delay)
-	self.vb.warned_preP2, self.vb.warned_preP3 = false, false
+	timerPull:Stop()
+	self.vb.warned_preP2 = false
 	table.wipe(warnHandOfMagt.combinedtext)
 	self.sealDue, self.strikeDue = nil, nil
 	lastQuake = GetTime()
 	DBM:FireCustomEvent("DBM_EncounterStart", 17257, "Magtheridon")
 	self:SetStage(1)
+	if delay < berserkTimer.timer then berserkTimer:Start(berserkTimer.timer - delay) end
 	if self:IsHeroic() then
 		setGates(80 - delay)
 		if delay < 20 then timerHandOfMagtCD:Start(20 - delay) end
@@ -150,25 +170,23 @@ function mod:OnCombatStart(delay)
 		fakeQuake = false
 		self:Quake(30)
 		self:Nova()
-		berserkTimer:Start()
 	end
 end
 
 function mod:CHAT_MSG_MONSTER_EMOTE(msg)
+	if self:IsInCombat() then return end
 	if msg:find(L.YellPullShort, 1, true) then
-		timerPull:Start()
+		timerPull:Restart()
+	elseif not shortPullOnly and msg:find(L.YellPullAcolytes, 1, true) and not timerPull:IsStarted() then
+		timerPull:Start(120)
 	end
 end
 
 function mod:SPELL_CAST_START(args)
-	local gate = gateWarnings[args.spellId]
-	if gate then
-		gate:Show()
-		timerHandOfMagtCD:DelayUntilCastEnds(2.4)
-		timerDevastatingStrikeCD:DelayUntilCastEnds(2.4)
-		setGates(args.spellId ~= 305160 and 80 or nil)
+	if gateWarnings[args.spellId] then
+		openGate(self, args.spellId)
 	elseif args.spellId == 305165 then
-		setGates()
+		finalPhase(self)
 	elseif args.spellId == 305134 then
 		local target = self:GetBossTarget(17257)
 		warnDevastatingStrike:Show(target)
@@ -187,7 +205,11 @@ function mod:SPELL_DAMAGE(_, _, _, _, _, destFlags, spellId)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(305166) then
+	if gateWarnings[args.spellId] then
+		openGate(self, args.spellId, true)
+	elseif args.spellId == 305165 then
+		finalPhase(self)
+	elseif args:IsSpellID(305166) then
 		timerHandOfMagtCD:Start()
 	elseif args:IsSpellID(30572) then
 		fakeQuake = true
@@ -232,28 +254,17 @@ function mod:UNIT_SPELLCAST_SUCCEEDED(unit, spellName, ...)
 end
 
 function mod:UNIT_HEALTH(uId)
-	if self:GetUnitCreatureId(uId) == 17257 then
-		if self:IsHeroic() then
-			local hp = DBM:GetBossHP(17257)
-			if not hp then return end
-			if not self.vb.warned_preP2 and hp <= 53 then
-				self.vb.warned_preP2 = true
-				warnPhase3Soon:Show()
-			elseif not self.vb.warned_preP3 and hp <= 50 then
-				self.vb.warned_preP3 = true
-				warnPhase3:Show()
-				self:SetStage(3)
-			end
-		elseif self:IsNormal() then
-			if  not self.vb.warned_preP2 and DBM:GetBossHP(17257) <= 33 then
-				self.vb.warned_preP2 = true
-				warnPhase3Soon:Show()
-			elseif not self.vb.warned_preP3 and DBM:GetBossHP(17257) <= 30 then
-				self.vb.warned_preP3 = true
-				self:SetStage(3)
-				warnPhase3:Show()
-			end
-		end
+	if self:IsStage(3) then return end
+	local cid = self:GetUnitCreatureId(uId)
+	if cid ~= 17257 and cid ~= 74794 then return end
+	local hp = DBM:GetBossHP(cid)
+	if not hp then return end
+	local threshold = self:IsHeroic() and 50 or 30
+	if hp <= threshold then
+		finalPhase(self)
+	elseif not self.vb.warned_preP2 and hp <= threshold + 3 then
+		self.vb.warned_preP2 = true
+		warnPhase3Soon:Show()
 	end
 end
 
@@ -265,12 +276,13 @@ function mod:CHAT_MSG_MONSTER_YELL(msg)
 			self:ExtendNova(13)
 			self:ExtendQuake(13)
 		elseif self:IsHeroic() then
-			setGates()
+			finalPhase(self)
 		end
 	end
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 17257, "Magtheridon", wipe)
 	self:UnscheduleMethod("Quake")
 	self:UnscheduleMethod("Nova")

@@ -8,7 +8,7 @@ mod:RegisterCombat("combat", 15690)
 
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 305425 305443 305447 30852",
-	"SPELL_AURA_APPLIED 305433 305435 305429",
+	"SPELL_AURA_APPLIED 305433 305434 305435 305429",
 	"CHAT_MSG_MONSTER_YELL",
 	"UNIT_HEALTH"
 )
@@ -36,33 +36,29 @@ local warnPorch          = mod:NewTargetAnnounce(305429, 3)
 local yellPorch          = mod:NewYell(305429, nil, nil, nil, "YELL")
 local yellPorchFades     = mod:NewShortFadesYell(305429)
 
-local flameTargets       = {}
 local PorchTargets       = {}
-mod.vb.PorchIcons        = 8
-
-local aoe_count          = 0
-local need_4             = false
-local need_loop          = false
+mod.vb.flameCount        = 0
+DBM.MindControl:Register(mod, 305447)
+mod:SetUsedIcons(7, 8)
+mod:AddSetIconOption("SetIconOnPorchTargets", 305429, false, false, {7, 8})
 mod:AddBoolOption("AnnouncePorch", false)
 
 function mod:OnCombatStart(delay)
-	aoe_count = 0
-	need_4 = false
-	need_loop = false
+	self.vb.flameCount = 0
 	self:SetStage(1)
 	DBM:FireCustomEvent("DBM_EncounterStart", 15690, "Prince Malchezaar")
 	if self:IsDifficulty("normal10") then
 		timerInfernal:Start()
 		timerNova:Start(35)
 	elseif self:IsDifficulty("heroic10") then
-		self.vb.PorchIcons = 8
+		table.wipe(PorchTargets)
 		timerCurseCD:Start(20 - delay)
 		timerNovaCD:Start()
-		table.wipe(flameTargets)
 	end
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 15690, "Prince Malchezaar", wipe)
 end
 
@@ -104,26 +100,15 @@ end
 function mod:SPELL_AURA_APPLIED(args)
 	local spellId = args.spellId
 	if args:IsSpellID(305433, 305434) then
-		if (not need_loop) then
-			need_loop = true
-		else
-			aoe_count = aoe_count + 1
-			if aoe_count >= 3 then
-				need_4 = true
-			end
-			if aoe_count >= 4 then
-				need_4 = false
-				aoe_count = 0
-			end
+		local early = self:GetStage() < 3
+		if self:AntiSpam(1, 305433) then
+			self.vb.flameCount = self.vb.flameCount + 1
+			timerFlameCD:Start(early and (self.vb.flameCount % 4 == 0 and 48 or 36) or 10)
 		end
-		timerFlameCD:Start(self:GetStage() < 3 and (need_4 and 48 or 36) or 10)
-		flameTargets[#flameTargets + 1] = args.destName
-		if #flameTargets >= 2 and self:GetStage() < 3 then
-			warnFlame:Show(table.concat(flameTargets, "<, >"))
-			table.wipe(flameTargets)
-		elseif self:GetStage() >= 3 then
+		if early then
+			warnFlame:CombinedShow(0.3, args.destName)
+		else
 			warnFlame:Show(args.destName)
-			table.wipe(flameTargets)
 		end
 		if args:IsPlayer() then
 			specWarnFlame:Show()
@@ -131,8 +116,9 @@ function mod:SPELL_AURA_APPLIED(args)
 	elseif args:IsSpellID(305435) then
 		timerCurseCD:Start(self:GetStage() == 2 and 30 or 20)
 	elseif args:IsSpellID(305429) then
+		if not args.destName or tContains(PorchTargets, args.destName) then return end
+		if #PorchTargets == 0 then self:ScheduleMethod(0.1, "SetPorchIcons") end
 		PorchTargets[#PorchTargets + 1] = args.destName
-		self:ScheduleMethod(0.1, "SetPorchIcons")
 		if args:IsPlayer() then
 			yellPorch:Yell()
 			yellPorchFades:Countdown(spellId)
@@ -192,27 +178,14 @@ function mod:UNIT_HEALTH(uId)
 	end
 end
 
-do
-
-	function mod:SetPorchIcons()
-		table.sort(PorchTargets, function(v1, v2) return DBM:GetRaidSubgroup(v1) < DBM:GetRaidSubgroup(v2) end)
-		for _, v in ipairs(PorchTargets) do
-			if mod.Options.AnnouncePorch then
-				if DBM:GetRaidRank() > 0 then
-					SendChatMessage(L.Porch:format(self.vb.PorchIcons, UnitName(v)), "RAID_WARNING")
-				else
-					SendChatMessage(L.Porch:format(self.vb.PorchIcons, UnitName(v)), "RAID")
-				end
-			end
-			if self.Options.SetIconOnPorchTargets then
-				self:SetIcon(UnitName(v), self.vb.PorchIcons, 10)
-			end
-			self.vb.PorchIcons = self.vb.PorchIcons - 1
+function mod:SetPorchIcons()
+	table.sort(PorchTargets, function(a, b) return DBM:GetRaidSubgroup(a) < DBM:GetRaidSubgroup(b) end)
+	for i, name in ipairs(PorchTargets) do
+		if self.Options.AnnouncePorch and IsInRaid() then
+			SendChatMessage(L.Porch:format(9 - i, name), DBM:GetRaidRank() > 0 and "RAID_WARNING" or "RAID")
 		end
-		if #PorchTargets <= 2 then
-			warnPorch:Show(table.concat(PorchTargets, "<, >"))
-			table.wipe(PorchTargets)
-			self.vb.PorchIcons = 7
-		end
+		if self.Options.SetIconOnPorchTargets then self:SetIcon(name, 9 - i, 10) end
 	end
+	warnPorch:Show(table.concat(PorchTargets, "<, >"))
+	table.wipe(PorchTargets)
 end

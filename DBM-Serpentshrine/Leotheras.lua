@@ -13,9 +13,9 @@ mod:RegisterEventsInCombat(
 	"CHAT_MSG_MONSTER_YELL",
 	"SPELL_CAST_START 37676 310510 310508 310503 310487 310521 310514",
 	"UNIT_HEALTH",
-	"SPELL_AURA_APPLIED 37640 37676 310480 310502 310502 310521 310496 310497 310514",
-	"SPELL_AURA_APPLIED_DOSE 37640 37676 310480 310502 310502 310521 310496 310497 310514",
-	"SPELL_AURA_REMOVED 37676",
+	"SPELL_AURA_APPLIED 37640 37676 310480 310502 310521 310496 310497 310514",
+	"SPELL_AURA_APPLIED_DOSE 37640 37676 310480 310502 310521 310496 310497",
+	"SPELL_AURA_REMOVED 37676 310514",
 	"SPELL_HEAL",
 	"SPELL_PERIODIC_HEAL"
 )
@@ -77,8 +77,7 @@ mod:AddBoolOption("AnnouncePepel", false)
 mod.vb.phase = 0
 mod.vb.PepelCount = 0
 local demonTargets = {}
-local warned_preP1 = false
-local warned_preP2 = false
+local warnedPhase2Soon = false
 local PepelTargets = {}
 local KleiIcons = 8
 local PowerTr = false
@@ -140,7 +139,8 @@ do
 		updatePepelTargets()
 	end
 
-	function clearPepelTarget(guid, name)
+	function clearPepelTarget(guid)
+		if not incinerateTarget[guid] then return end
 		incinerateTarget[guid] = nil
 		healed[guid] = nil
 		PowerTr = true
@@ -149,7 +149,7 @@ do
 
 	function clearPepelVariables()
 		table.wipe(incinerateTarget)
-		table.wipe(incinerateTarget)
+		table.wipe(healed)
 		updatePepelTargets()
 	end
 end
@@ -202,6 +202,9 @@ end
 function mod:OnCombatStart()
 	DBM:FireCustomEvent("DBM_EncounterStart", 21215, "Leotheras the Blind")
 	table.wipe(demonTargets)
+	table.wipe(PepelTargets)
+	warnedPhase2Soon = false
+	PowerTr = false
 	self:SetStage(1)
 	if mod:IsDifficulty("heroic25") then
 		self.vb.PepelCount = 0
@@ -218,7 +221,8 @@ function mod:OnCombatStart()
 	end
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 21215, "Leotheras the Blind", wipe)
 end
 
@@ -267,9 +271,9 @@ function mod:SPELL_AURA_APPLIED(args)
 		end
 	elseif spellId == 310496 or spellId == 310497 then
 		warnKlei:Show(args.destName)
+		timerKlei:Start(args.destName)
 		if self.Options.KleiIcon then
 			self:SetIcon(args.destName, 8, 30)
-			timerKlei:Start(args.destName)
 		end
 		if args:IsPlayer() then
 			specWarnKlei:Show()
@@ -292,7 +296,7 @@ function mod:SPELL_AURA_APPLIED(args)
 		self:ScheduleMethod(0.1, "SetPepelIcons")
 		if self.Options.PepelShieldFrame then
 			setPepelTarget(args.destGUID, args.destName)
-			self:Schedule(12, clearPepelTarget, args.destGUID, args.destName)
+			self:Schedule(12, clearPepelTarget, args.destGUID)
 		end
 		if PowerTr then
 			PowerTr = false
@@ -306,7 +310,11 @@ function mod:SPELL_AURA_REMOVED(args)
 	if spellId == 37676 then
 		self:RemoveIcon(args.destName)
 	elseif spellId == 310514 then
-		self.vb.PepelCount = self.vb.PepelCount - 1
+		self.vb.PepelCount = math.max(0, self.vb.PepelCount - 1)
+		if self.Options.PepelShieldFrame then
+			self:Unschedule(clearPepelTarget, args.destGUID)
+			clearPepelTarget(args.destGUID)
+		end
 	end
 end
 
@@ -334,26 +342,16 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:UNIT_HEALTH(uId)
-	if self:GetUnitCreatureId(uId) == 2121 then
-		if self:GetStage() == 1 and not warned_preP1 then
-			if mod:IsDifficulty("heroic25") and DBM:GetBossHPByUnitID(uId) <= 37 then
-				warned_preP1 = true
-				warnPhase2Soon:Show()
-			elseif DBM:GetBossHPByUnitID(uId) <= 27 then
-				warned_preP1 = true
-				warnPhase2Soon:Show()
-			end
-		elseif self:GetStage() == 1 and not warned_preP2 then
-			if mod:IsDifficulty("heroic25") and DBM:GetBossHPByUnitID(uId) <= 35 then
-				warned_preP2 = true
-				self:SetStage(2)
-				warnPhase2:Show()
-			elseif DBM:GetBossHPByUnitID(uId) <= 25 then
-				warned_preP2 = true
-				self:SetStage(2)
-				warnPhase2:Show()
-			end
-		end
+	if self:GetStage() ~= 1 or self:GetUnitCreatureId(uId) ~= 21215 then return end
+	local hp = DBM:GetBossHPByUnitID(uId)
+	if not hp then return end
+	local threshold = self:IsDifficulty("heroic25") and 35 or 25
+	if hp <= threshold then
+		self:SetStage(2)
+		warnPhase2:Show()
+	elseif hp <= threshold + 2 and not warnedPhase2Soon then
+		warnedPhase2Soon = true
+		warnPhase2Soon:Show()
 	end
 end
 

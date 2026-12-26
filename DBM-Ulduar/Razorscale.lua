@@ -86,8 +86,8 @@ function mod:OnCombatStart()
 	end
 end
 
-function mod:OnCombatEnd(wipe)
-	DBM:FireCustomEvent("DBM_EncounterStart", 33186, "Razorscale", wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if not cleanup then DBM:FireCustomEvent("DBM_EncounterEnd", 33186, "Razorscale", wipe) end
 end
 
 function mod:SPELL_CAST_START(args)

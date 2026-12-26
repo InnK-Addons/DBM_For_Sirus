@@ -13,6 +13,7 @@ mod:RegisterEventsInCombat(
 	"SPELL_SUMMON 24309 24262"
 )
 
+DBM.MindControl:Register(mod, 24261)
 local warnDelusion			= mod:NewTargetNoFilterAnnounce(24306, 2, nil, "RemoveCurse")
 local warnHex				= mod:NewTargetNoFilterAnnounce(17172, 2, nil, "RemoveMagic|Healer")
 local warnBrainWash			= mod:NewTargetNoFilterAnnounce(24261, 4)

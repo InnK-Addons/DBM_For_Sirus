@@ -24,6 +24,7 @@ local passion = DBM:GetSpellInfo(374691)
 mod:SetUsedIcons(3, 4, 5, 6, 7, 8)
 mod:AddSetIconOption("SetIconOnFatalAttraction", 374699, true, 0, {6, 7, 8})
 mod:AddSetIconOption("SetIconOnDustructiveBond", 374706, true, 0, {3, 4, 5})
+DBM.MindControl:Register(mod, 374693, 374692, 374694, 374695)
 mod:AddBoolOption("RemoveHealthBuffs", true)
 mod:AddInfoFrameOption(374691, true)
 

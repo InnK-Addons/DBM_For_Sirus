@@ -52,6 +52,7 @@ local berserkTimer					= mod:NewBerserkTimer(330)
 
 mod:AddRangeFrameOption("8")
 mod:AddInfoFrameOption(70867, true)
+DBM.MindControl:Register(mod, 70923)
 mod:AddSetIconOption("BloodMirrorIcon", 71510, false, false, {7})
 mod:AddSetIconOption("SwarmingShadowsIcon", 71266, true, false, {8})
 mod:AddSetIconOption("SetIconOnDarkFallen", 71340, true, false, {4, 5, 6})
@@ -95,7 +96,8 @@ function mod:OnCombatStart(delay)
 	end
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 37955, "Blood-Queen Lana'thel",wipe)
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Hide()

@@ -40,7 +40,7 @@ L.LOAD_MOD_DISABLED_PLURAL				= "%s are installed but currently disabled. These 
 
 L.COPY_URL_DIALOG						= "Copy URL"
 
-L.NO_RANGE								= "Range Radar can not be used in instances with no map support (download a map patch or deal with it). Legacy text range frame used instead"
+L.NO_RANGE								= "Map coordinates unavailable. The radar will show an estimated player count without dots."
 L.NO_ARROW								= "Arrow can not be used in instances with no map support (download a map patch or deal with it)"
 
 -- L.DYNAMIC_DIFFICULTY_CLUMP				= L.DBM .. " has disabled dynamic range frame on this fight do to insufficient information about number of players needed to affect clump check for a group of your size."
@@ -146,6 +146,10 @@ L.OPTION_TIMER_BERSERK					= "Show timer for $spell:26662"
 L.GENERIC_TIMER_COMBAT					= "Combat starts"
 L.OPTION_TIMER_COMBAT					= "Show timer for combat start"
 L.BAD									= "Bad"
+L.OPTION_MC_WEAPONS = "Unequip weapons when mind controlled and re-equip them when freed"
+L.OPTION_MC_PREPARE = "Unequip before the predicted cast, even before targets are known (requires automatic weapon removal)"
+L.MC_NO_SPACE = "Weapons stayed equipped. Free up space in your regular bags."
+L.MC_RESTORE_FAILED = "Could not restore all weapons. Check your equipment."
 L.OPTION_HEALTH_FRAME					= "Show boss health frame"
 
 L.OPTION_CATEGORY_TIMERS				= "Bars"

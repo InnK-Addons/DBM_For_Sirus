@@ -49,6 +49,7 @@ DBM-TimerTracker.lua
 
 # Modules
 modules\Dungeons.lua
+modules\MindControl.lua
 modules\Commands.lua
 modules\Hyperlinks.lua
 modules\MinimapButton.lua

@@ -222,8 +222,11 @@ local function NextPhase(self, delay)
 	local heroic25 = self:IsDifficulty("heroic25")
 	phaseTwoStart = heroic25 and self.vb.phase == 2 and GetTime() or nil
 	if self.vb.phase == 1 then
-		delay = heroic25 and (delay or 0) or 0
-		berserkTimer:Start(berserkTimer.timer - delay)
+		local heroic10 = self:IsDifficulty("heroic10")
+		local duration = heroic10 and 900 or berserkTimer.timer
+		local elapsed = (heroic10 or heroic25) and (delay or 0) or 0
+		if elapsed < duration then berserkTimer:Start(duration - elapsed) end
+		delay = heroic25 and elapsed or 0
 		if delay < 15 then warnShamblingSoon:Schedule(15-delay) end
 		if delay < 20 then timerShamblingHorror:Start(20-delay) end
 		if delay < 10 then timerDrudgeGhouls:Start(10-delay) end
@@ -279,7 +282,8 @@ function mod:OnCombatStart(delay)
 	table.wipe(enrageCasts)
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	RestoreWipeTime(self)
 	lastValk = nil
 	phaseTwoStart = nil

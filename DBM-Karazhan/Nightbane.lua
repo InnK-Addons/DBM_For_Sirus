@@ -34,6 +34,7 @@ mod.vb.conflCount       = 0
 mod.vb.isPyroFirst      = true
 mod.vb.isStart          = true
 
+DBM.MindControl:Register(mod, 305388, 305389)
 mod:AddSetIconOption("SetIconOnPyromancer", 305382, true, true, { 6, 7, 8 })
 mod:AddBoolOption("AnnouncePyromancerIcons", true)
 
@@ -52,7 +53,8 @@ function mod:OnCombatStart()
 	end
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 17225, "Nightbane", wipe)
 end
 
@@ -68,6 +70,9 @@ function mod:SPELL_CAST_START(args)
 			self.vb.conflCount = 0
 		end
 	elseif args:IsSpellID(305386) then
+		if DBM:UnitDebuff("player", 305382, 305383, 305384, 305385) then
+			DBM.MindControl:Disarm(self, 305388, 5)
+		end
 		table.wipe(pyromancerTargets)
 		self.vb.isPyroFirst = true
 		self.vb.groundPhase = 0

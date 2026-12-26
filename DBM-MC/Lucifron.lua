@@ -15,6 +15,7 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_REMOVED 20604"
 )
 
+DBM.MindControl:Register(mod, 20604)
 local warnDoom		= mod:NewSpellAnnounce(19702, 2)
 local warnCurse		= mod:NewSpellAnnounce(19703, 3)
 local warnMC		= mod:NewTargetNoFilterAnnounce(20604, 4)

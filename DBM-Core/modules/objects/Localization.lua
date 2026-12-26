@@ -39,6 +39,8 @@ local defaultOptionLocalization = {
 	__index = setmetatable({
 		timer_berserk = L.OPTION_TIMER_BERSERK,
 		timer_combat = L.OPTION_TIMER_COMBAT,
+		RemoveWeaponOnMindControl = L.OPTION_MC_WEAPONS,
+		EqUneqTimer = L.OPTION_MC_PREPARE,
 		HealthFrame = L.OPTION_HEALTH_FRAME -- Old mod health frame localization
 	}, returnKey)
 }

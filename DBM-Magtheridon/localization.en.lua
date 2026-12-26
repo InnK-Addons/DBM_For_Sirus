@@ -22,6 +22,7 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
+	YellPullAcolytes = "begins to weaken",
 	YellPullShort = "is nearly free of his bonds",
 	YellPhase2 = "I will not be taken so easily! Let the walls of this prison tremble... and fall!",
 	YellHandfail = "My Seal of Magtheridon exploded!",

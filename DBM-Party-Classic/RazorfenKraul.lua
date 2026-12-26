@@ -74,6 +74,7 @@ do
 		"SPELL_AURA_APPLIED 14515"
 	)
 
+	DBM.MindControl:Register(mod, 14515)
 	local warningMCCast			= mod:NewCastAnnounce(14515, 3)
 	local warningMC				= mod:NewTargetNoFilterAnnounce(14515, 4, nil, false, 2)
 

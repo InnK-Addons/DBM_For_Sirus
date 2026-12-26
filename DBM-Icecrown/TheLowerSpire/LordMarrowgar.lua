@@ -29,7 +29,7 @@ local timerWhirlwindCD		= mod:NewCDTimer(90, 69076, nil, nil, nil, 2, nil, DBM_C
 local timerWhirlwind		= mod:NewBuffActiveTimer(20, 69076, nil, nil, nil, 6)
 
 local timerBoneSpikeUp		= mod:NewCastTimer(69057)
-local timerWhirlwindStart	= mod:NewCastTimer(69076)
+local timerWhirlwindStart	= mod:NewCastTimer(3, 69076)
 
 local soundBoneSpike		= mod:NewSound(69057)
 local soundBoneStorm		= mod:NewSound(69076)
@@ -48,12 +48,14 @@ function mod:OnCombatStart(delay)
 	berserkTimer:Start(-delay)
 end
 
-function mod:OnCombatEnd(wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
 	DBM:FireCustomEvent("DBM_EncounterEnd", 36612, "Lord Marrowgar",wipe)
 	DBM.BossHealth:Clear()
 end
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 69076 then
+		timerWhirlwindStart:Stop()
 		specWarnWhirlwind:Show()
 		specWarnWhirlwind:Play("justrun")
 		timerWhirlwindCD:Start()
@@ -93,7 +95,16 @@ function mod:SPELL_CAST_START(args)
 		timerBoneSpikeUp:Start()
 		soundBoneSpike:Play("Interface\\AddOns\\DBM-Core\\sounds\\RaidAbilities\\Bone_Spike_cast.mp3")
 	elseif args.spellId == 69076 then
-
+		timerWhirlwindCD:Stop()
+		local unit = self:GetUnitIdFromGUID(args.sourceGUID)
+		local remaining
+		if unit then
+			local name, _, _, _, _, endTime = UnitCastingInfo(unit)
+			if name == args.spellName and endTime then
+				remaining = endTime / 1000 - GetTime()
+			end
+		end
+		if not remaining or remaining > 0 then timerWhirlwindStart:Start(remaining) end
 		soundBoneStorm:Play("Interface\\AddOns\\DBM-Core\\sounds\\RaidAbilities\\Bone_Storm_cast.mp3")
 	end
 end

@@ -113,6 +113,7 @@ do
 		"SPELL_AURA_APPLIED 7645"
 	)
 
+	DBM.MindControl:Register(mod, 7645)
 	local warningDominateMind			= mod:NewTargetNoFilterAnnounce(7645, 2)
 
 	local specWarnHeal					= mod:NewSpecialWarningInterrupt(12039, "HasInterrupt", nil, nil, 1, 2)

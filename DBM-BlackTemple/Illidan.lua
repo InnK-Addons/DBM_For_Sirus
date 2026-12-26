@@ -60,24 +60,29 @@ local function flight(self)
 	warnFlight:Show()
 end
 
-local function demonForm(self)
+local function demonForm(self, fromAura)
 	if self.vb.demon then return end
+	if not self:IsStage(3) and not self:IsStage(4) then self:SetStage(3) end
 	self.vb.demon = true
+	self.vb.formCycle = true
 	self.vb.seenDemon = true
 	self.vb.soulDraws = 0
 	self.vb.flameBursts = 0
 	warnDemon:Show()
 	nextDemon:Stop()
 	changeForm:Cancel()
-	changeForm:Start(6)
-	nextSoul:Start(33)
-	nextParasite:Start(43)
+	if not fromAura then changeForm:Start(6) end
+	nextSoul:Restart(fromAura and 27 or 33)
+	nextParasite:Restart(fromAura and 37 or 43)
 end
 
 local function final(self)
 	if self:IsStage(4) then return end
 	self:SetStage(4)
 	self.vb.warnedFinal = true
+	self.vb.formCycle = false
+	self.vb.demon = false
+	self.vb.soulDraws = 0
 	nextSoul:Stop()
 	nextParasite:Stop()
 	parasite:Cancel()
@@ -98,6 +103,7 @@ local function resetState(self)
 	self.vb.warnedFlight = false
 	self.vb.warnedFinal = false
 	self.vb.seenDemon = false
+	self.vb.formCycle = false
 	self.vb.demon = false
 	self.vb.soulDraws = 0
 	BT.ResetHealing(self, 583200640)
@@ -133,10 +139,7 @@ end
 
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 376285 then
-		self.vb.demon = true
-		self.vb.seenDemon = true
-		self.vb.soulDraws = 0
-		nextDemon:Stop()
+		demonForm(self, true)
 		changeForm:Cancel()
 		nextHuman:Start(76)
 	else
@@ -163,9 +166,9 @@ function mod:SPELL_AURA_REMOVED(args)
 		nextBurst:Stop()
 		shadowDemon:Stop()
 		warnHuman:Show()
-		if self:IsStage(3) then
-			nextSoul:Start(29.5)
-			nextParasite:Start(67)
+		if self:IsStage(3) or self:IsStage(4) then
+			nextSoul:Restart(29.5)
+			nextParasite:Restart(67)
 			nextDemon:Start(69.5)
 		end
 	else
@@ -178,12 +181,16 @@ end
 function mod:SPELL_CAST_START(args)
 	if args.spellId == 376249 then
 		self:BossTargetScanner(args.sourceGUID, "FingerTarget", 0.1, 12, true, nil, nil, nil, true, true)
-		if self:IsStage(3) then
+		if self:IsStage(3) or (self:IsStage(4) and self.vb.formCycle) then
 			self.vb.soulDraws = self.vb.soulDraws + 1
 			if self.vb.soulDraws == 1 then
 				nextSoul:Start(self.vb.demon and 23 or 21.3)
 			else
-				nextSoul:Stop()
+				-- The next draw follows the form change, even if its own bar is disabled.
+				local demon = self.vb.demon
+				local remaining = (demon and nextHuman or nextDemon):GetRemaining()
+				if remaining <= 0 then remaining = demon and (76 - 27 - 23) or (69.5 - 29.5 - 21.3) end
+				nextSoul:Start(remaining + (demon and 29.5 or 33))
 			end
 		elseif not self:IsStage(2) then
 			nextSoul:Start()

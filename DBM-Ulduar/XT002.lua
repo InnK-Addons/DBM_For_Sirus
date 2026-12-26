@@ -54,8 +54,8 @@ function mod:OnCombatStart(delay)
 	end
 end
 
-function mod:OnCombatEnd()
-	DBM:FireCustomEvent("DBM_EncounterStart", 33293, "XT-002 Deconstructor", wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if not cleanup then DBM:FireCustomEvent("DBM_EncounterEnd", 33293, "XT-002 Deconstructor", wipe) end
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Hide()
 	end

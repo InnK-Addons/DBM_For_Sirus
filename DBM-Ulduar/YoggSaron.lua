@@ -38,6 +38,7 @@ local warnSanity = mod:NewAnnounce("WarningSanity", 3, 63050, nil, nil, nil, 630
 
 local specWarnSanity = mod:NewSpecialWarning("SpecWarnSanity", nil, nil, nil, nil, nil, nil, 63050, 63050)
 
+DBM.MindControl:Register(mod, 63120)
 mod:AddInfoFrameOption(63050)
 local warnBrainLink              = mod:NewTargetAnnounce(312995, 3)
 local warnSqueeze                = mod:NewTargetAnnounce(313031, 3)
@@ -114,8 +115,9 @@ function mod:OnCombatStart(delay)
 	end
 end
 
-function mod:OnCombatEnd(wipe)
-	DBM:FireCustomEvent("DBM_EncounterStart", 33288, "YoggSaron", wipe)
+function mod:OnCombatEnd(wipe, cleanup)
+	if cleanup then return end
+	DBM:FireCustomEvent("DBM_EncounterEnd", 33288, "YoggSaron", wipe)
 	if self.Options.InfoFrame then
 		DBM.InfoFrame:Hide()
 	end
@@ -129,6 +131,11 @@ function mod:FervorTarget(targetname)
 	end
 end
 
+local function nextRoar(self)
+	self.vb.RoarCount = self.vb.RoarCount + 1
+	timerNextDeafeningRoar:Start(nil, self.vb.RoarCount + 1)
+end
+
 local function warnBrainLinkWarning(self)
 	warnBrainLink:Show(table.concat(brainLinkTargets, "<, >"))
 	timerBrainLinkCD:Start()
@@ -140,11 +147,10 @@ function mod:SPELL_CAST_START(args)
 	if args:IsSpellID(312650, 313003, 64059) then
 		warnMadness:Show()
 		specWarnMadnessOutNow:Schedule(55)
-	elseif args:IsSpellID(313000, 64189, 312647) then
-		self.vb.RoarCount = self.vb.RoarCount + 1
+	elseif args:IsSpellID(313000, 64189, 312647) and self:AntiSpam(5, 313000) then
+		nextRoar(self)
 		timerCastDeafeningRoar:Start()
 		specWarnDeafeningRoar:Show(self.vb.RoarCount)
-		timerNextDeafeningRoar:Start(nil, self.vb.RoarCount + 1)
 		specWarnDeafeningRoar:Play("silencesoon")
 	elseif args:IsSpellID(312989) then
 		self:BossTargetScanner(args.sourceGUID, "FervorTarget", 0.1, 12, true, nil, nil, nil, true)
@@ -154,7 +160,7 @@ function mod:SPELL_CAST_START(args)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(64144) and self:GetUnitCreatureId(args.sourceGUID) == 33966 then
+	if args:IsSpellID(64144) and self:GetCIDFromGUID(args.sourceGUID) == 33966 then
 		warnCrusherTentacleSpawned:Show()
 	elseif args.spellId == 64465 and self:AntiSpam(3, 4) then
 		timerEmpower:Start()
@@ -166,8 +172,8 @@ function mod:SPELL_CAST_SUCCESS(args)
 		brainportal2:Start(90)
 
 		warnBrainPortalSoon:Schedule(55)
-	elseif args:IsSpellID(313000, 64189, 312647) then
-		timerNextDeafeningRoar:Start()
+	elseif args:IsSpellID(313000, 64189, 312647) and self:AntiSpam(5, 313000) then
+		nextRoar(self)
 	end
 end
 
@@ -309,7 +315,7 @@ function mod:OnSync(msg)
 		timerEmpower:Cancel()
 		warnP3:Show()
 		warnEmpowerSoon:Schedule(40)
-		timerNextDeafeningRoar:Start()
+		timerNextDeafeningRoar:Start(nil, self.vb.RoarCount + 1)
 		warnDeafeningRoarSoon:Schedule(15)
 	end
 end

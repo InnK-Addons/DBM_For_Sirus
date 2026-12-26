@@ -45,6 +45,8 @@ local timerMC				= mod:NewBuffActiveTimer(20, 28410, nil, nil, nil, 3)
 local timerMCCD				= mod:NewCDTimer(90, 28410, nil, nil, nil, 3)
 local timerPhase2			= mod:NewTimer(227, "TimerPhase2", nil, nil, nil, 6)
 
+DBM.MindControl:Register(mod, 28410)
+mod:AddBoolOption("EqUneqTimer", false, nil, nil, nil, nil, 28410)
 mod:AddSetIconOption("SetIconOnMC", 28410, true, false, {1, 2, 3})
 mod:AddSetIconOption("SetIconOnManaBomb", 27819, false, false, {8})
 mod:AddSetIconOption("SetIconOnFrostTomb", 28169, true, false, {1, 2, 3, 4, 5, 6, 7, 8})
@@ -99,6 +101,20 @@ local function AnnounceBlastTargets(self)
 	table.wipe(frostBlastTargets)
 end
 
+local function scheduleChains(self, duration, lead)
+	timerMCCD:Start(duration)
+	warnMindControlSoon:Cancel()
+	warnMindControlSoon:Schedule(duration - 5)
+	DBM.MindControl:Prepare(self, duration - lead)
+end
+
+local function chainsCast(self)
+	if self:AntiSpam(2, 28410) then
+		timerMC:Start()
+		scheduleChains(self, 60, 2)
+	end
+end
+
 local function StartPhase2(self)
 	if self.vb.phase == 1 then
 		self:SetStage(2)
@@ -110,10 +126,9 @@ local function StartPhase2(self)
 			timerFissureCD:Start(10)
 			timerTombCD:Start(40)
 			timerManaBomb:Start()
-			timerMCCD:Start()
+			scheduleChains(self, 90, 1)
 		elseif self:IsDifficulty("normal25") then
-			timerMCCD:Start(61)
-			warnMindControlSoon:Schedule(56)
+			scheduleChains(self, 61, 1)
 		end
 		if self.Options.RangeFrame then
 			DBM.RangeCheck:Show(12)
@@ -157,8 +172,8 @@ function mod:SPELL_CAST_SUCCESS(args)
 		else
 			warnFissure:Show(args.destName)
 		end
-	elseif args.spellId == 28410 then
-		timerMCCD:Start()
+	elseif spellId == 28410 then
+		chainsCast(self)
 	elseif spellId == 27819 then
 		timerManaBomb:Start()
 	elseif spellId == 27808 then
@@ -210,12 +225,9 @@ function mod:SPELL_AURA_APPLIED(args)
 			warnMana:Show(args.destName)
 		end
 	elseif spellId == 28410 then
+		chainsCast(self)
+		if not args.destName or tContains(chainsTargets, args.destName) then return end
 		chainsTargets[#chainsTargets + 1] = args.destName
-		if self:AntiSpam() then
-			timerMC:Start()
-			timerMCCD:Start()
-			warnMindControlSoon:Schedule(60)
-		end
 		if self.Options.SetIconOnMC then
 			self:SetIcon(args.destName, self.vb.MCIcon)
 		end

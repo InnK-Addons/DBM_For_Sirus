@@ -9,6 +9,7 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_REMOVED 199033 199471 30923"
 )
 
+DBM.MindControl:Register(mod, 30923, 199471)
 local dodgeAcid = mod:NewSpecialWarningDodge(199033, nil, nil, nil, 2, 2)
 local acidCD = mod:NewCDTimer("v25-30", 199033, nil, nil, nil, 3)
 local acidCast = mod:NewCastTimer(5, 199033, nil, nil, nil, 3)

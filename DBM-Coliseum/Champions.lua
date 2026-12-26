@@ -140,11 +140,7 @@ function mod:SPELL_CAST_SUCCESS(args)
 
 	if args:IsSpellID(66017, 68753, 68754, 68755) and args:IsDestTypePlayer() then
 		warnDeathgrip:Show(args.destName)
-		if self:IsDifficulty("heroic25") then
-			timerShadowstepCD:Start(20)
-		else
-			timerShadowstepCD:Start()
-		end
+		timerDeathgripCD:Start(self:IsDifficulty("heroic25") and 20 or nil)
 	elseif spellId == 66020 and args:IsDestTypePlayer() then
 		warnChainsofIce:Show(args.destName)
 
@@ -206,6 +202,7 @@ function mod:SPELL_CAST_SUCCESS(args)
 		warnDispersion:Show()
 	elseif spellId == 65543 then
 		warnPsychicScream:Show()
+		timerPsychicScreamCD:Start()
 	elseif spellId == 65545 then
 		warnPsychicHorror:Show(args.destName)
 	elseif spellId == 65542 then

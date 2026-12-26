@@ -127,6 +127,7 @@ do
 		"SPELL_AURA_APPLIED 7621"
 	)
 
+	DBM.MindControl:Register(mod, 7621)
 	local warningArugalsCurse			= mod:NewTargetNoFilterAnnounce(7621, 2)
 	local warningShadowPort				= mod:NewSpellAnnounce(7587, 2)
 

@@ -14,6 +14,7 @@ mod:RegisterEventsInCombat(
 	"UNIT_DIED"
 )
 
+DBM.MindControl:Register(mod, 322728, 322739, 322740, 322741)
 local warnPhase = mod:NewPhaseAnnounce(2)
 local warnMind = mod:NewTargetAnnounce(322728, 3)
 local warnDom = mod:NewCastAnnounce(322739, 3, 1)

@@ -10,9 +10,9 @@ mod:EnableWBEngageSync()
 mod:RegisterCombat("yell", L.Pull)
 
 mod:RegisterEventsInCombat(
-
-	"SPELL_CAST_SUCCESS 24814 24813"
-
+	"SPELL_CAST_SUCCESS 24814 24813",
+	"SPELL_AURA_APPLIED 24818",
+	"SPELL_AURA_APPLIED_DOSE 24818"
 )
 
 local warnNoxiousBreath			= mod:NewStackAnnounce(24818, 2, nil, "Tank", 2)

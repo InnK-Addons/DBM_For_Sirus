@@ -38,6 +38,7 @@ local timerInsanityCD			= mod:NewCDTimer(20, 24327, nil, nil, nil, 3)
 
 local enrageTimer				= mod:NewBerserkTimer(585)
 
+DBM.MindControl:Register(mod, 24327)
 mod:AddRangeFrameOption(10, 24328)
 
 local function IsHardMode(self)
