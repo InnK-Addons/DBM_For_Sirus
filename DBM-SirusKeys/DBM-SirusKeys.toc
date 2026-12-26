@@ -20,7 +20,7 @@
 ## X-DBM-Mod-SubCategories: Utgarde Keep,The Slave Pens,Drak'Tharon Keep,Halls of Lightning,The Blood Furnace,Mana-Tombs,Auchenai Crypts
 ## X-DBM-Mod-SubCategories-ruRU: Крепость Утгард,Узилище,Крепость Драк'Тарон,Чертоги Молний,Кузня Крови,Гробницы Маны,Аукенайские гробницы
 ## Author: Accidev
-## Version: 10.1.18-Sirus
+## Version: 10.1.19-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua

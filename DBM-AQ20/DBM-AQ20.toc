@@ -18,7 +18,7 @@
 ## X-DBM-Mod-LoadZone: Ruins of Ahn'Qiraj
 ## X-DBM-Mod-LoadZone-ruRU: Руины Ан'Киража
 ## Author: Accidev
-## Version: 10.1.18-Sirus
+## Version: 10.1.19-Sirus
 ## X-Website: https://github.com/InnK-Addons/DBM_For_Sirus
 
 localization.en.lua
